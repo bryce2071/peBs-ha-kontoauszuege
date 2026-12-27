@@ -170,12 +170,20 @@
 - Amazon-Bestellbestätigungen (ab 1.43.0, `haendler_belege._amazon`/`_amazon_anwenden`): `bestellungen` [{nr, summe,
   posten [[Artikel, Preis]]}] je Mail; zugeordnet über die Bestellnummer im Verwendungszweck („nummer“), sonst Endbetrag
   („betrag“, `FENSTER_AMAZON`); was peBs Bestellliste zugeordnet hat (`_bestellung`), bleibt.
+  Zwei Mailformate: bis Ende 2024 („Endbetrag“, „Verkauft von:“) und ab 2025 („Bestellt: …“, „Verkauf durch“, „Summe“ –
+  gilt nur bei einer Bestellung je Mail, ab 1.43.1). Temu schickt Mails ohne Artikelnamen, dort gibt es nichts zu lesen.
+  Ändert sich das Lesen dieser Mails, wie bei PayPal `paypal_belege.LESER_VERSION` erhöhen (liest dann alle neu, dauert
+  viele Minuten).
 - Wofür war die Buchung (ab 1.43.0, `zweck.py`): `setzen` in `gesamt.berechnen` nach den Verträgen → `_zweck_fund` {art
   notiz|beleg|bank|name|vertrag|kategorie|umbuchung|unklar, text, quelle, grund}; Text „“ bei art „bank“ (dann zeigt die
   Karte den Verwendungszweck). `kurz` gibt `zweck_fund` über `zweck.fund` (Belege des Assistenten zählen ohne neue
   Auswertung). Filter `zweck: unklar`, Übersicht `pruefungen.zweck`, Hinweis `pruefungen.zweck_unklar` (je Monat, Kennung am
   Monat). Karte: `_zweckZeile`, `_zweckAbschnitt`. Neue Belegquelle: in `zweck._beleg` ergänzen. Tests:
   `tests/test_zweck.py`, `tests/test_haendler_belege.py`.
+  Reihenfolge der Quellen: Notiz → Beleg → Zahlung des PayPal-Paars → klarer Banktext (`_SAGT`) → Name → Vertrag →
+  Umbuchung → Kategorie → sonstiger Banktext; danach die übliche Kategorie des Ladens (`_ueblich`, nicht bei `_SAMMEL`).
+  Offen: Kurze Banktexte mit nur einem eigenen Wort (z. B. „fuer Musterding“) gelten noch als „unklar“, weil `_bank_text`
+  zwei Wörter verlangt; nichtssagende wie „bekannt“ oder „Verschiedenes“ sollen unklar bleiben.
 - Ende eines Vertrags (ab 1.24, `vertraege._ende_anwenden`, aus `anpassen` mit `stand`): `anpassungen.vertraege[id].beendet`
   = Tag der letzten Zahlung beim Markieren (Dienst `vertrag` mit `beendet: true` – den Tag setzt
   `koordinator.async_vertrag` aus dem letzten Ergebnis) → Status „beendet“, `naechste` None, `beendet_eigen`; eine
