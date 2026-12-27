@@ -98,7 +98,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Verwendungszweck); „Kopieren“ und die CSV-Datei nehmen sie mit.
 - **Auszug für alle Konten** (ab 1.37): Im Tab „Auszug“ steht in der Kontoauswahl oben „Alle Konten“ – alle Buchungen
   eines Monats in einer Liste, an jeder das Konto als Marke und der Stand dieses Kontos. Umbuchungen stehen darin,
-  zählen in den Summen aber nicht.
+  zählen in den Summen aber nicht. Ab 1.51 ist „Alle Konten“ beim Öffnen gewählt.
 - **PayPal-Belege aus dem Postfach** (ab 1.40): liest über den peBs Assistenten die Mails von PayPal und zeigt an der
   Buchung, wofür sie war – Händler, Artikel, Bestellnummer, Mitteilung, bei Raten und „Bezahlung nach 30 Tagen“ den offenen
   Rest und den Kauf dahinter. Alle 3 Stunden, „Jetzt holen“ im Tab „Import & Hilfe“. Für ein anderes PayPal-Konto

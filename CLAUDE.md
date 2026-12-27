@@ -74,7 +74,7 @@
   mitziehen. Test: `test_gleiche_offene_hinweise_und_antworten_ohne_auswertung`.
 - Auszug für alle Konten (ab 1.37.0): `buchungen.auszug_alle` (Dienst `auszug` ohne `konto`, Antwort `konto` „“) – Zeilen je
   Konto aus `auszug`, nach Tag gemischt, `stand` = Stand des jeweiligen Kontos; Summen ohne Umbuchungen. Karte:
-  `_auszugKonto` „“ = alle (null = noch nichts gewählt), Monate aus `_auszugMonate`, Konto als Marke
+  `_auszugKonto` „“ = alle (ab 1.51.0 Vorgabe beim Öffnen, Wunsch des Nutzers; vorher das erste Konto), Monate aus `_auszugMonate`, Konto als Marke
   (`_buchungZeile(b, mitStand, mitKonto)`). Test: `test_auszug_alle_konten`.
 - Andere Integrationen nutzen `pebs_kontoauszuege.buchungen` (Suche, Zeitraum, Richtung, Betrag, `empfaenger`, `beleg`, `bestellung`, `ids`, `vertraege`, `gebuehren`, `auswertung`, `kennung`) mit `return_response`.
 - Kennung prüfen (ab 1.49.0, für den GiroCode im peBs Assistenten): Feld `kennung` im Dienst `buchungen` =

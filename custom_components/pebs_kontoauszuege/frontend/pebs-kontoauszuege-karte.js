@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.50.1";
+  const VERSION = "1.51.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -4206,8 +4206,8 @@
     async _auszugLaden(neu) {
       const d = this._d;
       if (!d || !d.auszuege || !d.auszuege.length) return;
-      // „“ = alle Konten (ab 1.37)
-      if (this._auszugKonto !== "" && !d.auszuege.some((a) => a.konto === this._auszugKonto)) this._auszugKonto = d.auszuege[0].konto;
+      // „“ = alle Konten (ab 1.37), seit 1.51 auch am Anfang
+      if (this._auszugKonto !== "" && !d.auszuege.some((a) => a.konto === this._auszugKonto)) this._auszugKonto = "";
       const monate = this._auszugMonate(this._auszugKonto);
       if (!this._auszugMonat || !monate.some((m) => m.monat === this._auszugMonat)) this._auszugMonat = monate[0]?.monat;
       if (!this._auszugMonat) return;
@@ -4382,7 +4382,7 @@
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
           "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
           "<b>Unterschied zu „Buchungen“:</b> Der <b>Auszug</b> ist das Blatt der Bank – ein Monat vom ersten bis zum letzten Tag, mit laufendem Kontostand und allen Umbuchungen, gut zum Vergleichen und Ablegen. <b>Buchungen</b> ist zum Suchen und Auswerten – alle Konten über beliebige Zeiträume, mit Filtern und Summen, neueste zuerst. Es sind dieselben Buchungen.",
-          "<b>Alle Konten in einer Liste (neu in 1.37):</b> In der Kontoauswahl ganz oben „Alle Konten“ wählen. Dann stehen alle Buchungen des Monats untereinander, nach Tag sortiert; an jeder steht das <b>Konto als farbige Marke</b>, und „Stand“ ist der Stand dieses Kontos nach der Buchung. Umbuchungen stehen grau darin, zählen bei Gutschriften, Abbuchungen und Saldo aber nicht mit – sonst zählte Geld zwischen deinen eigenen Konten doppelt. Anfangs- und Endstand gibt es nur beim einzelnen Konto.",
+          "<b>Alle Konten in einer Liste (neu in 1.37):</b> Beim Öffnen der Karte ist „Alle Konten“ gewählt (seit 1.51, vorher ein einzelnes Konto); ein einzelnes Konto wählst du in der Kontoauswahl darunter. Alle Buchungen des Monats stehen untereinander, nach Tag sortiert; an jeder steht das <b>Konto als farbige Marke</b>, und „Stand“ ist der Stand dieses Kontos nach der Buchung. Umbuchungen stehen grau darin, zählen bei Gutschriften, Abbuchungen und Saldo aber nicht mit – sonst zählte Geld zwischen deinen eigenen Konten doppelt. Anfangs- und Endstand gibt es nur beim einzelnen Konto.",
           "Konto und Monat wählst du oben; „Als CSV herunterladen“ speichert den Auszug.",
           "<b>Farben der Beträge (neu in 1.21):</b> wie unter „Buchungen“ – Gutschriften <span class=\"plus\">grün</span>, Abbuchungen ab 100 € <span style=\"color:" + ORANGE + "\">orange</span>, ab 1.000 € <span class=\"minus\">rot</span>.",
           "<b>Umbuchungen (neu in 1.23):</b> Im Auszug stehen sie immer – wie bei der Bank, damit der laufende Kontostand nachvollziehbar bleibt –, aber blass auf grauem Grund, der Betrag in Klammern und ohne Farbe.",
@@ -5356,8 +5356,8 @@
       const d = this._d;
       const liste = d.auszuege || [];
       if (!liste.length) return `<div class="leer">Noch keine Buchungen</div>${this._ablageBox()}`;
-      const alle = this._auszugKonto === "";
-      const konto = alle ? "" : (liste.find((a) => a.konto === this._auszugKonto) || liste[0]).konto;
+      const alle = !liste.some((a) => a.konto === this._auszugKonto);
+      const konto = alle ? "" : this._auszugKonto;
       const a = this._auszug;
       const ohneUmb = (x) => (x?.anzahl ? `ohne ${x.anzahl === 1 ? "1 Umbuchung" : `${zahlF(x.anzahl)} Umbuchungen`} (${eur(x.summe)})` : "");
       const monate = this._auszugMonate(konto).map((m) => `<option value="${m.monat}" ${m.monat === this._auszugMonat ? "selected" : ""}>${monatL(m.monat)} (${m.anzahl})</option>`).join("");
