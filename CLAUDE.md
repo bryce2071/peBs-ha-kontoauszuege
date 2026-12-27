@@ -78,6 +78,33 @@
   `_auszugKonto` „“ = alle (ab 1.51.0 Vorgabe beim Öffnen, Wunsch des Nutzers; vorher das erste Konto), Monate aus `_auszugMonate`, Konto als Marke
   (`_buchungZeile(b, mitStand, mitKonto)`). Test: `test_auszug_alle_konten`.
 - Andere Integrationen nutzen `pebs_kontoauszuege.buchungen` (Suche, Zeitraum, Richtung, Betrag, `empfaenger`, `beleg`, `bestellung`, `ids`, `vertraege`, `gebuehren`, `auswertung`, `kennung`) mit `return_response`.
+- Wer `buchungen`/`daten` von außen nutzt (Abgleich seit 7.12.2026; Felder und Antwort nicht ändern, ohne dort
+  mitzuziehen): peBs Bestellliste (Karte, Erstattungen bei Storno/Rücksendung: `suche`, `von`, `pro_seite`, `seite`,
+  `umbuchungen`, dazu `daten` → `kennzahlen.von`/`stand`), peBs Leasingrechner (`kern.async_konto_laden`: Raten des
+  Leasinggebers, hört auf das Ereignis `pebs_kontoauszuege_import`), peBs Fahrtenbuch (`konto.py`, Tankzahlungen).
+- Suche über Wortgrenzen (ab 1.0.2): `buchungen._passt` vergleicht jedes Suchwort auch mit dem Text ohne Leerzeichen
+  („mediamarkt“ findet „Media Markt“). Das macht die Suche breiter (auch „arval“ in „Tar Vala“) – wer damit eine
+  Gegenpartei zuordnet, prüft selbst auf Wortanfänge (so Bestellliste und Leasingrechner).
+- Einträge pro Seite (ab 1.1.0, Wunsch vom 7.12.2026): Auswahl `PRO_SEITE_AUSWAHL` unter der Buchungsliste (`_seitenHtml`,
+  `data-proseite`, dazu « und » für erste und letzte Seite); `_proSeiteJetzt` gilt nur in der geöffneten Ansicht,
+  „Als Standard speichern“ (`_a_proseitespeichern`) ruft den Dienst `einstellungen` (`pro_seite` 5–500) – gespeichert in
+  `daten["einstellungen"]` des Speichers, damit auf allen Geräten gleich; der Dienst `daten` liefert den Teil
+  `einstellungen` (Vorgabe `PRO_SEITE_STANDARD` = 50). Weitere Ansicht-Einstellungen dort ergänzen, nicht im Browser.
+- Doppelte Abbuchung (ab 1.0.3, `pruefungen.doppelte`): gleiche Abbuchung binnen 2 Tagen oder mit gleicher
+  Rechnungsnummer im Verwendungszweck (`_referenz`: mindestens 5 Ziffern) bis 45 Tage auseinander; kommt binnen 60 Tagen
+  eine Gutschrift desselben Händlers mit gleichem Betrag, kein Hinweis; `frist` = zweite Abbuchung + 56 Tage
+  (SEPA-Rückgabe), Schwere „hoch“, solange die Frist läuft. Anlass: doppelt eingezogene Leasingrate (Nov. 2026).
+- Zusätzliche Abbuchung im Vertrag (ab 1.0.3): `vertraege._ohne_zusatz` nimmt einzelne Buchungen kurz nach der vorigen
+  (unter 35 % des üblichen Abstands, höchstens 15 % der Reihe) aus der Zykluserkennung – vorher verhinderte eine doppelte
+  Abbuchung den ganzen Vertrag; sie gehören trotzdem zum Vertrag (`uids`, `summe`) und stehen in `zusatz`
+  (Karte: „Zusätzlich abgebucht (nicht im Zyklus)“).
+- Gewinnsparen (ab 1.0.2): `kategorien.GEWINNSPAREN` – Lose der eigenen Bank zählen als „Sparen/Gewinnsparen“, nie als
+  Bankgebühr (`ist_gebuehr`), auch wenn Finanzguru sie als Gebühr führt.
+- „Nächste Abbuchung“/„Nächste Gutschrift“ (ab 1.0.2) nur aus laufenden Verträgen (Status „aktiv“, keine Umbuchung),
+  nicht aus überfälligen. Der Kalender „Zahlungen“ baut seine Termine nur neu, wenn sich das Ergebnis ändert (`_basis`).
+- `finanzguru.py` ist dieselbe Datei wie in Strom & Wasser und Versicherungen (seit 7.12.2026 überall mit
+  `ohne_iban`); Stand 27.12.2026 weicht Versicherungen ab: dort liefert `krypto_zahlungen` zusätzlich `umbuchung` –
+  beim Kopieren in beide Richtungen erhalten.
 - Kennung prüfen (ab 1.49.0, für den GiroCode im peBs Assistenten): Feld `kennung` im Dienst `buchungen` =
   `finanzguru.kennung(IBAN)` (Schema nimmt nur 12 Hex-Zeichen – nie eine IBAN). Filtert nichts, sondern hängt
   `kennung` an die Antwort (`buchungen.kennung_pruefen` über die Treffer samt Umbuchungen): `gleich`/`gleich_zuletzt`
