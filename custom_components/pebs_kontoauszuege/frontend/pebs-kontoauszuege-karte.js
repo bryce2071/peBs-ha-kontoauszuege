@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.45.0";
+  const VERSION = "1.45.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -521,10 +521,9 @@
     .umbleiste .t { flex:1; min-width:0; }
     .umbleiste .r { display:flex; align-items:center; gap:2px; color:var(--primary-color); font-weight:500; white-space:nowrap; }
     .zeile .bu { text-align:right; font-size:.76rem; color:var(--secondary-text-color); white-space:nowrap; }
-    .zeile .u.zt { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; word-break:break-word; margin-top:1px; }
-    .zeile .u.zt.ganz { display:block; }
-    .zeile .u.bankt { font-size:.72rem; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; word-break:break-all; }
-    .zeile .u.bankt.ganz { display:block; word-break:break-word; }
+    /* Zweck und Text der Bank immer ganz, auch zugeklappt (ab 1.45.1 – vorher drei bzw. eine Zeile) */
+    .zeile .u.zt { display:block; white-space:normal; word-break:break-word; margin-top:1px; }
+    .zeile .u.bankt { font-size:.72rem; display:block; white-space:normal; word-break:break-word; }
     .zeile .u.zt, .h-details .h-text { font-size:.84rem; font-weight:500; color:var(--info-color, #039be5); color:color-mix(in srgb, var(--info-color, #039be5) 70%, var(--primary-text-color, #212121)); }
     .zeile .u.zt.fehlt, .h-details .h-text.fehlt { color:${ROT}; }
     .zeile .u .technik, .h-details .technik { font-size:.72rem; font-weight:400; color:var(--secondary-text-color); }
@@ -4089,7 +4088,7 @@
         ],
         buchungen: [
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
-          "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. Aufgeklappt steht alles ganz da, mit Kopier-Symbol.",
+          "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
           "Die Suche findet Händler, eigene Namen, Verwendungszweck, Beträge und den Titel zugeordneter Rechnungen; mit -wort schließt du etwas aus. „In den Kontoauszügen ansehen“ im peBs Assistenten springt hierher und sucht die Zahlung gleich (alle Zeiträume). Filter nach Konto, Kategorie, Einnahmen oder Ausgaben und Zeitraum, dazu die Sortierung; „Filter zurücksetzen“ hebt sie auf.",
           "<b>Eigener Zeitraum mit Betrag und Empfänger (neu in 1.30):</b> In der Zeitraum-Auswahl ganz unten „Eigener Zeitraum …“ wählen. Darunter stehen dann <b>Von</b> und <b>Bis</b> – zuerst mit dem bisher gewählten Zeitraum bis heute, die Liste bleibt also gleich, bis du ein Datum änderst – und, wenn du willst, <b>Betrag</b>, <b>± Abweichung</b> und <b>Empfänger</b>. Leere Felder grenzen nichts ein; ohne Von und Bis sucht die Karte in allen Buchungen. Liegt Von nach Bis, werden beide getauscht.<ul><li><b>Betrag</b> ohne Vorzeichen, für Abbuchungen und Gutschriften (mit „nur Abbuchungen“ eingrenzen): 49,90 mit ± 5 findet alles von 44,90 € bis 54,90 €, ohne Abweichung genau 49,90 €. Komma oder Punkt gehen beide, „1.500“ sind 1.500 €.</li><li><b>Empfänger</b> sucht nur im Namen – Gegenpartei, eigener Name und bei PayPal der Händler –, nicht im Verwendungszweck (dafür ist die Suche oben da). Bei Gutschriften ist es der Absender. Beim Tippen schlägt die Karte Namen aus deinen Buchungen vor (die häufigsten zuerst); Wörter gelten wie in der Suche – kurze nur am Wortanfang, mit -wort ausschließen. Zahlungen über PayPal findest du auf beiden Seiten: die Zahlung im PayPal-Konto und die Abbuchung bei Bank oder Karte dafür (unter „Umbuchungen“, zugeklappt).</li><li>Die Zeile darunter zeigt, wonach gerade gesucht wird – ein unlesbarer Betrag steht dort rot, das Feld ist rot umrandet.</li><li>Betrag und Empfänger gelten nur, solange „Eigener Zeitraum“ gewählt ist. Wählst du zwischendurch einen anderen Zeitraum, bleiben die Angaben gemerkt und kommen mit „Eigener Zeitraum“ zurück; „Filter zurücksetzen“ löscht sie.</li></ul>",
           "<b>Farben der Beträge (neu in 1.21):</b> Gutschriften (+) stehen <span class=\"plus\">grün</span>, Abbuchungen ab 100 € <span style=\"color:" + ORANGE + "\">orange</span> und ab 1.000 € <span class=\"minus\">rot</span> – kleinere Abbuchungen in der normalen Schriftfarbe. Das gilt in der Liste, im Tab „Auszug“ und bei den Buchungen zu einem Hinweis – nur Umbuchungen stehen grau in Klammern (ab 1.23, siehe „Umbuchungen zugeklappt“).",
@@ -4116,7 +4115,7 @@
         auszug: [
           "Der Monatsauszug eines Kontos mit laufendem Kontostand – wie ein Kontoauszug der Bank.",
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
-          "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. Aufgeklappt steht alles ganz da, mit Kopier-Symbol.",
+          "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
           "<b>Unterschied zu „Buchungen“:</b> Der <b>Auszug</b> ist das Blatt der Bank – ein Monat vom ersten bis zum letzten Tag, mit laufendem Kontostand und allen Umbuchungen, gut zum Vergleichen und Ablegen. <b>Buchungen</b> ist zum Suchen und Auswerten – alle Konten über beliebige Zeiträume, mit Filtern und Summen, neueste zuerst. Es sind dieselben Buchungen.",
           "<b>Alle Konten in einer Liste (neu in 1.37):</b> In der Kontoauswahl ganz oben „Alle Konten“ wählen. Dann stehen alle Buchungen des Monats untereinander, nach Tag sortiert; an jeder steht das <b>Konto als farbige Marke</b>, und „Stand“ ist der Stand dieses Kontos nach der Buchung. Umbuchungen stehen grau darin, zählen bei Gutschriften, Abbuchungen und Saldo aber nicht mit – sonst zählte Geld zwischen deinen eigenen Konten doppelt. Anfangs- und Endstand gibt es nur beim einzelnen Konto.",
           "Konto und Monat wählst du oben; „Als CSV herunterladen“ speichert den Auszug.",
@@ -4652,7 +4651,7 @@
     }
 
     // Verwendungszweck farbig in eigener Zeile (ab 1.42), technische Nummern grau dahinter; fehlt er, steht das in Rot da.
-    // Zugeklappt höchstens drei Zeilen, aufgeklappt ganz und mit Kopier-Symbol.
+    // Immer der ganze Text, auch zugeklappt (ab 1.45.1, Wunsch: „ganzer Text“); aufgeklappt mit Kopier-Symbol.
     // Ab 1.43 steht zuerst, wofür die Buchung wirklich war (zweck_fund, zweck.py) mit Quelle, der Text der Bank darunter;
     // findet sich nichts, steht „Zweck unklar“ mit Grund in Rot da.
     _zweckZeile(b, auf) {
@@ -4661,14 +4660,14 @@
       if (fund && (fund.text || fund.art === "unklar")) {
         const bank = [text, technik].filter(Boolean).join(" ");
         const oben = fund.art === "unklar"
-          ? `<div class="u zt fehlt${auf ? " ganz" : ""}">Zweck unklar${fund.grund ? ` <span class="technik">${esc(fund.grund)}</span>` : ""}</div>`
-          : `<div class="u zt${auf ? " ganz" : ""}" title="${esc(`${fund.text} (${fund.quelle})`)}">${esc(fund.text)} <span class="technik">${esc(fund.quelle)}</span></div>`;
+          ? `<div class="u zt fehlt">Zweck unklar${fund.grund ? ` <span class="technik">${esc(fund.grund)}</span>` : ""}</div>`
+          : `<div class="u zt" title="${esc(`${fund.text} (${fund.quelle})`)}">${esc(fund.text)} <span class="technik">${esc(fund.quelle)}</span></div>`;
         const kop = auf && b.zweck ? ` <button class="kopie" data-aktion="kopieren|zweck|${esc(b.id)}" title="Text der Bank kopieren"><ha-icon icon="mdi:content-copy"></ha-icon></button>` : "";
-        return `${oben}${bank ? `<div class="u bankt${auf ? " ganz" : ""}" title="${esc(bank)}">Bank: ${esc(bank)}${kop}</div>` : ""}`;
+        return `${oben}${bank ? `<div class="u bankt" title="${esc(bank)}">Bank: ${esc(bank)}${kop}</div>` : ""}`;
       }
       const grau = technik ? ` <span class="technik">${esc(technik)}</span>` : "";
       const kopie = auf && b.zweck ? ` <button class="kopie" data-aktion="kopieren|zweck|${esc(b.id)}" title="Verwendungszweck kopieren"><ha-icon icon="mdi:content-copy"></ha-icon></button>` : "";
-      return `<div class="u zt${text ? "" : " fehlt"}${auf ? " ganz" : ""}" title="${esc(b.zweck || "")}">${text ? esc(text) : "Kein Verwendungszweck angegeben"}${grau}${kopie}</div>`;
+      return `<div class="u zt${text ? "" : " fehlt"}" title="${esc(b.zweck || "")}">${text ? esc(text) : "Kein Verwendungszweck angegeben"}${grau}${kopie}</div>`;
     }
 
     // SEPA-Angaben der Bank (ab 1.31) – gehören zum Buchungstext, Finanzguru führt sie in eigenen Spalten

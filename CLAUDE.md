@@ -37,7 +37,8 @@
 - Buchungstext (ab 1.31.0): `buchungen.kurz` gibt `mandatsreferenz`, `glaeubiger_id`, `eref` nur, wenn vorhanden
   (`sepa_angaben`: IBANs verdeckt, Platzhalter wie „NOTPROVIDED“ weg; `mandat` bleibt bool für andere Integrationen).
   Karte (ab 1.42.0): `_empfaengerZeile` (fett; bei PayPal `empfaenger` · für `paypal_fuer`, bei Eingang „Absender“) und
-  darunter `_zweckZeile` (farbig, fehlt er: rot) – immer, auf- und zugeklappt; `zweckTeile` trennt technische Nummern ab
+  darunter `_zweckZeile` (farbig, fehlt er: rot) – immer, auf- und zugeklappt, ab 1.45.1 immer ganz (`.zt`/`.bankt` ohne
+  `line-clamp`, vorher drei bzw. eine Zeile – Wunsch des Nutzers: „ganzer Text“, nicht wieder kürzen); `zweckTeile` trennt technische Nummern ab
   (grau dahinter, nichts geht verloren), auch in den Details unter Hinweisen. `_sepaTeile` im Detail,
   in `_buchungText` (Kopieren) und als letzte drei CSV-Spalten. Test: `tests/test_buchungstext.py`.
 - Claude hakt ab (ab 1.33.0, peBs Assistent ab 1.68.0): Dienst `eintrag_erledigt` (`koordinator.async_eintrag_erledigt`;

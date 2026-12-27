@@ -89,12 +89,13 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Namen – Gegenpartei, eigener Name, bei PayPal der Händler –, nicht im Verwendungszweck; Vorschläge aus den häufigsten
   Namen). Leere Felder grenzen nichts ein.
 - **Empfänger und Verwendungszweck** (ab 1.42): bei jeder Buchung der Empfänger fett in eigener Zeile, darunter farbig der
-  Verwendungszweck, technische Nummern grau dahinter; fehlt er, steht das in Rot da.
-- **Buchungstext gleich sichtbar** (ab 1.31): Unter Datum und Kategorie steht bei jeder Buchung der Originaltext aus
-  dem Kontoauszug – Verwendungszweck bzw. Buchungstext (IBANs verdeckt), bei eigenem Namen mit dem Namen aus dem
-  Export davor; zugeklappt auf höchstens zwei Zeilen, aufgeklappt ganz mit Kopier-Symbol. Bei Lastschriften stehen
-  aufgeklappt Mandatsreferenz, Gläubiger-ID und End-to-End-Referenz darunter (Finanzguru liefert sie getrennt vom
-  Verwendungszweck); „Kopieren“ und die CSV-Datei nehmen sie mit. Gilt auch im Auszug.
+  Verwendungszweck, technische Nummern grau dahinter; fehlt er, steht das in Rot da. Ab 1.45.1 stehen Verwendungszweck
+  und Text der Bank immer ganz da, auch zugeklappt (vorher drei bzw. eine Zeile); aufgeklappt mit Kopier-Symbol.
+  Gilt in „Buchungen“ und im Auszug.
+- **Buchungstext ohne Aufklappen** (ab 1.31, seit 1.42 in der Form oben): der Originaltext aus dem Kontoauszug
+  (Verwendungszweck bzw. Buchungstext, IBANs verdeckt) steht unter jeder Buchung. Bei Lastschriften stehen aufgeklappt
+  Mandatsreferenz, Gläubiger-ID und End-to-End-Referenz darunter (Finanzguru liefert sie getrennt vom
+  Verwendungszweck); „Kopieren“ und die CSV-Datei nehmen sie mit.
 - **Auszug für alle Konten** (ab 1.37): Im Tab „Auszug“ steht in der Kontoauswahl oben „Alle Konten“ – alle Buchungen
   eines Monats in einer Liste, an jeder das Konto als Marke und der Stand dieses Kontos. Umbuchungen stehen darin,
   zählen in den Summen aber nicht.
