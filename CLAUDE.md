@@ -10,6 +10,7 @@
 - Nach dem Push auf `main` legt die Action „Release“ (`.github/workflows/release.yml`) Tag und GitHub-Release mit dieser Nummer an (ohne „v“, z. B. `1.0.0`). Die Commit-Texte seit dem letzten Release werden zu den Release-Notes – deshalb als Betreff „x.y.z: Was ist neu“ und darunter kurz auf Deutsch, was sich ändert.
 - Ohne neue Nummer gibt es kein Release, und der Marketplace in Home Assistant bietet kein Update an. Tags und Releases nicht von Hand anlegen oder verschieben.
 - In Home Assistant installieren: warten, bis GitHub das Release zeigt (`git ls-remote --tags origin`), dann im Marketplace `update_information` und `download` für dieses Repo, danach Home Assistant neu starten.
+- Pushen andere Sitzungen gleichzeitig (so am 09.12.2026): vor dem Push `git fetch`, auf `origin/main` neu aufsetzen und die eigene Nummer über das neueste Release hinaus erhöhen – eine Nummer, die nicht höher als das letzte Release ist, lehnt die Action ab. Antwortet die MCP-Verbindung zu Home Assistant mit „Bad Gateway“, startet Home Assistant meist gerade neu: ein bis zwei Minuten warten, mit `ha_get_hacs_info` nachsehen, was schon installiert ist, erst dann wiederholen.
 
 ## Datenschutz
 
@@ -162,6 +163,14 @@
   Belege stehen. Ab Assistent 1.90.0 kommen auch Rechnungen aus E-Mails (id „m…“, Art mit „(E-Mail)“); der Link öffnet dort
   den Reiter E-Mails. Wunsch des Nutzers: möglichst jede Buchung hat ihre Rechnung und umgekehrt, Links in beide
   Richtungen; Rechnungen ohne Buchung zeigt der Assistent unter „Zahlungen“ › „Ohne Buchung“.
+  Ab 1.11.0 (Wunsch des Nutzers vom 09.12.2026: jede Rechnung automatisch auch hier der Buchung zuordnen): höchstens
+  `MAX_BELEGE` je Buchung, `entfernen` ohne `buchung` nimmt den Beleg von allen Buchungen, ein gleicher Beleg wird
+  übersprungen; `koordinator.async_belege` ändert unter der Sperre nur die vorbereiteten Buchungen (keine neue
+  Auswertung). Dienst `buchungen`: Filter `beleg` („mit“/„ohne“), die Suche findet auch Art und Titel der Rechnung.
+  Karte: grüne Marke „Rechnung“ an der Buchung, Kasten `_belegeHtml` (Link über `window.pebsAssistent.oeffnen` mit
+  `ansicht: "dokument"`, „Zuordnung lösen“), Auswahl „nur mit/ohne Rechnung“ (nur, wenn es Belege gibt), CSV-Spalte
+  „Rechnung“. `?pebs_suche=…` (`_sprungLesen`) zeigt die Buchungen mit diesem Suchtext über alle Zeiträume – so springt
+  „In den Kontoauszügen ansehen“ im Assistenten her; jede Adresse gilt nur einmal. Test: `test_belege_an_buchungen`.
 - Verträge (ab 1.16): `vertraege.nummern_zuordnen` erkennt Vertrags-/Kunden-/Ratenplannummern im Verwendungszweck
   (ohne SEPA-Felder, Telefon-, Bestell-, End-to-End-Nummern; „neu (bisher: alt)“ verbindet). Gruppen mit Nummer
   kommen vor Mandat/Gegenpartei, weil Versicherer oft alle Verträge über ein Sammelmandat einziehen; was in einer
