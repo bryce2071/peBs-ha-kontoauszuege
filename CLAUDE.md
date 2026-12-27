@@ -311,5 +311,7 @@
 - Dokumente (Paperless, Synology Drive) prüft und löscht nur peBs Assistent; hier geht es um die eigenen Einträge.
   Vorbild: Repo peBs-Assistent, `dubletten_logik.py`, `dubletten.py`, in der Karte `_dublettenHtml` und
   `_dubletteFrageHtml` (dort in der CLAUDE.md: „Dubletten ab“).
-- Diese Regel ist hier nur festgehalten. Was es in dieser Integration schon gegen Doppeltes gibt, steht oben; bei der
-  nächsten passenden Änderung angleichen. Verlangt eine Regel oben ausdrücklich ein OK vor dem Löschen, vorher fragen.
+- Stand hier (geprüft am 27.12.2026, nichts zu ändern): `buchungen.zusammenfuehren` übernimmt jede Buchung nur einmal –
+  über die Buchungs-ID, sonst über den Inhalt; zwei gleiche Zeilen im selben Export sind zwei echte Buchungen. Zwei
+  Buchungen nie von selbst zusammenlegen oder ausblenden: „Doppelt abgebucht?“ (`pruefungen.doppelte`) meint echtes Geld
+  (Händler hat zweimal abgebucht) und bleibt immer ein Hinweis zum Prüfen.
