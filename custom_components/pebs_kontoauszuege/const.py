@@ -6,7 +6,7 @@ from typing import Any
 
 DOMAIN = "pebs_kontoauszuege"
 NAME = "peBs Kontoauszüge"
-VERSION = "1.46.0"
+VERSION = "1.47.0"
 REPO = "https://github.com/bryce2071/peBs-kontoauszuege"
 
 # Ändert sich das Lesen des Exports so, dass alte Ergebnisse falsch wären: erhöhen → alle Exporte neu lesen
@@ -93,7 +93,10 @@ DIENST_PAYPAL_KONTO = "paypal_konto"  # ab 1.38.0: anderes PayPal-Konto (SEPA-Ma
 DIENST_ANTWORT = "antwort"
 # Ab 1.33.0: der peBs Assistent hakt einen Hinweis ab, wenn der Nutzer in seiner Rückfrage sagt, dass er erledigt ist
 DIENST_EINTRAG_ERLEDIGT = "eintrag_erledigt"
-ANTWORTEN = ("erledigt", "ignorieren", "spaeter", "notiz", "zuruecksetzen")
+# ab 1.47.0 die Zustände von „Zu tun“ im peBs Assistenten (hinweise.STATUS), dazu „spaeter“ (mit Tag) und „notiz“;
+# die alten Werte (ignorieren, zuruecksetzen) gelten weiter
+ANTWORTEN = ("offen", "zu_pruefen", "zu_klaeren", "wartet", "spaeter", "erledigt", "hat_sich_erledigt", "abgelehnt",
+             "ignoriert", "notiz", "ignorieren", "zuruecksetzen", "nichts_zu_tun", "nein")
 DIENST_EINSTELLUNGEN = "einstellungen"
 # peBs-Verbund (ab 1.32.0): Einträge an die Zentrale im peBs Assistenten, Status von dort, Suche nach Bezügen
 DIENST_VERBUND_EINTRAEGE = "verbund_eintraege"

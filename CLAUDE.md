@@ -289,7 +289,37 @@
   die Antwort mit `verbund` {von, von_name, status, zeit}, meldet nicht zurück), `verbund_suchen` (`verbund.suchen`:
   Buchungen/Verträge zu Bezügen). Eigene Antworten meldet `koordinator._verbund_melden` an `pebs_assistent.verbund_status`;
   nach jeder Auswertung Ereignis `pebs_verbund_geaendert`. Karte: gemeinsamer Baustein `PebsVerbund` (gleich in allen
-  peBs-Karten, nach „Weitergeben“) unter jedem Hinweis; Marke „erledigt in … am …“ aus `antwort.verbund`.
+  peBs-Karten, nach „Weitergeben“) unter jedem Hinweis; Marke „erledigt in … am …“ aus `antwort.verbund` (ab 1.47.0
+  mit dem Zustand, z. B. „ignoriert in … am …“).
+
+## Hinweise abhaken wie „Zu tun“ (ab 1.47.0)
+
+- Wunsch des Nutzers (20./27.12.2026): Hinweise in allen peBs-Integrationen im gleichen Stil und mit denselben Antworten
+  wie „Zu tun“ im peBs Assistenten. Vorlage: peBs Krankenkassenleistungen 1.14.0 (dort zuerst), gleich in peBs
+  Update-Überwachung, Logs-Auswertung, Strom & Wasser, Versicherungen, Google Play und Hausanalyse.
+- `hinweise.py` (ohne HA): `STATUS`/`ABSCHLUSS`/`OHNE_TUN`/`STATUS_TEXT` (Schlüssel wie `logik.AUFGABE_STATUS` im
+  Assistenten – `hat_sich_erledigt` = „nichts zu tun“, `abgelehnt` = „nein – mache ich nicht“), `ALIAS` (alte Werte
+  `ignorieren`, `zuruecksetzen` u. a.), `antwort_neu` („spaeter“ = status offen + `spaeter` ab morgen bis
+  `SPAETER_MAX_TAGE`; ohne Tag `SPAETER_STANDARD_TAGE` = 30 wie früher; „offen“ = Antwort weg), `stand` (status mit
+  „spaeter“ solange zurückgestellt, offen, zu, spaeter, wieder, zeit, von, notiz, auftrag, verbund), `VERBUND` (nichts zu
+  tun → erledigt, nein → ignoriert, zu prüfen/zu klären/wartet → offen), `text` (Rückmeldung).
+- Antworten in `daten["antworten"]` je Hinweis: {status, spaeter, zeit, von hand|claude|verbund, notiz, auftrag,
+  verbund}. Bis 1.46 {art, notiz, zeit}: `hinweise.umstellen` stellt beim Laden um (`async_laden`), `neu_lesen`/`stand`
+  lesen beide (Tests mit altem Format laufen weiter); altes „spaeter“ = 30 Tage ab `zeit`.
+- `pruefungen.antworten_anwenden`: `h["antwort"]` = `hinweise.stand(...)` (nur wenn beantwortet), `h["offen"]` =
+  stand.offen – zählt auch zu prüfen, zu klären, wartet; zurückgestellte bis zum Tag nicht. `verbund.status` aus
+  `hinweise.VERBUND`. Dienst `antwort` (Schema `const.ANTWORTEN`, Feld `spaeter`) → `koordinator.async_antwort` (Antwort
+  ok, status, spaeter, text, vorher – `vorher` für „Rückgängig“; „notiz“ ändert nur die Notiz). `verbund_status` aus der
+  Zentrale: spaeter ohne Tag = 30 Tage. `eintrag_erledigt` speichert `status: erledigt`, `von: claude`.
+- Karte: Konstanten `AUFGABE_STATUS`, `STATUS_NAME`, `STATUS_ABSCHLUSS`, `STATUS_OHNE_TUN`, `tagPlus`, `monatPlus`,
+  `tagText`, `SPAETER_WAHL`, `statusWahl` (gleich wie in den anderen peBs-Karten mit Hinweisen); `_hinweisHtml` (Kreis
+  `hhaken`, Chips „wieder da“ / „kommt … wieder“ + `hzurueckholen` / „erledigt am … · von Claude“ bzw. „… in … am …“,
+  `select.st-wahl[data-hinweis]` → `_aenderung` → `_hStatusWahl`, Formular `_hSpaeterHtml` mit `hspaeter`/
+  `hspaeterdatum`/`hspaeterweg`), `_hAntwort` (Dienst, neu laden, `_meldung(text, {aktion: "hzurueck", text:
+  "Rückgängig"})`, `_a_hzurueck`), `_meldung`/`_meldungInhalt`/`_meldungZeigen` (Knopf in der Meldung, übersteht das
+  Neuzeichnen), `_tab_pruefungen`: offene in den Bereichen, darunter `_hBereichHtml` „Zurückgestellt“ und „Erledigt“
+  (zugeklappt, `hbereich`, Zahl `.g-zahl.grau` – zählt nicht mit, Fußknopf „… zuklappen“). Hilfe: „Wichtig zu wissen“
+  und Tab „Prüfungen“. Test: `tests/test_hinweise_status.py`.
 
 ## Datum in der Karte
 

@@ -351,7 +351,7 @@
     },
     "antwort": {
       "name": "Answer hint",
-      "description": "Mark a hint done, ignore it, show later or add a note.",
+      "description": "Set the state of a hint – like “To do” in peBs Assistent (open, to check, to clarify, waiting for answer, later with a day, done, nothing to do, no – won't do, ignored) – or save a note.",
       "fields": {
         "hinweis_id": {
           "name": "Hint",
@@ -359,11 +359,15 @@
         },
         "antwort": {
           "name": "Answer",
-          "description": "erledigt, ignorieren, spaeter, notiz or zuruecksetzen."
+          "description": "offen, zu_pruefen, zu_klaeren, wartet, spaeter, erledigt, hat_sich_erledigt (nothing to do), abgelehnt (won't do), ignoriert or notiz. Older values like ignorieren and zuruecksetzen still work."
         },
         "notiz": {
           "name": "Note",
           "description": "Own note."
+        },
+        "spaeter": {
+          "name": "Later until",
+          "description": "Day from which the hint is shown again (with “spaeter”; without a day 30 days)."
         }
       }
     },

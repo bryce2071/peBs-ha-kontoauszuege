@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import hinweise as hs
 from . import wissen
 from .auswertung import LIQUIDE, fluss
 from .hilfen import datum_de as d
@@ -421,15 +422,15 @@ def finanzguru_abgleich(vertraege: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def antworten_anwenden(hinweise: list[dict[str, Any]], antworten: dict[str, dict[str, Any]], heute: str) -> None:
+    """Antworten an die Hinweise hängen (ab 1.47.0 mit den Zuständen von „Zu tun“, ``hinweise.stand``): ``antwort`` =
+    was die Karte zeigt (status, spaeter, wieder, zeit, von, notiz, verbund), ``offen`` = steht unter den offenen –
+    auch „zu prüfen“, „zu klären“ und „wartet auf Antwort“; zurückgestellte bis zu ihrem Tag nicht."""
     for h in hinweise:
         a = antworten.get(h["id"])
-        h["offen"] = True
-        if not a:
-            continue
-        h["antwort"] = a
-        spaeter = a.get("art") == "spaeter" and a.get("zeit") and tage(a["zeit"][:10], heute) < 30
-        if a.get("art") in ("erledigt", "ignorieren") or spaeter:
-            h["offen"] = False
+        st = hs.stand(a, heute)
+        h["offen"] = st["offen"]
+        if a:
+            h["antwort"] = st
 
 
 def antworten_neu_anwenden(hinweise: list[dict[str, Any]], antworten: dict[str, dict[str, Any]],

@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from . import buchungen as bu
 from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, paare, paypal_belege, \
     pruefungen, quellen, verbund
+from . import hinweise as hs
 from . import kategorien as kat
 from .const import (
     ORDNER_THEMEN,
@@ -106,7 +107,6 @@ LEER: dict[str, Any] = {
 IMPORTE_MAX = 60
 
 
-_ART_TEXT = {"erledigt": "erledigt", "ignorieren": "ignoriert", "spaeter": "auf später gelegt"}
 
 
 def _leer() -> dict[str, Any]:
@@ -155,6 +155,9 @@ class Kontoauszuege:
                 daten[k] = v
         for k, v in LEER["anpassungen"].items():
             daten["anpassungen"].setdefault(k, copy.deepcopy(v))
+        # Antworten auf Hinweise bis 1.46 (art) in die Zustände von „Zu tun“ (ab 1.47.0)
+        if hs.umstellen(daten["antworten"]):
+            self.speicher.async_delay_save(lambda: self.daten, 5)
         self.daten = daten
 
     def _speichern_spaeter(self) -> None:
@@ -849,22 +852,44 @@ class Kontoauszuege:
         return {"regeln": regeln}
 
     async def async_antwort(self, hid: str, antwort: str, notiz: str | None,
-                            verbund_von: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Antwort auf einen Hinweis. ``verbund_von`` = kommt aus einer anderen Integration über die Zentrale
-        (peBs-Verbund, ab 1.32.0) – dann nicht wieder an die Zentrale melden."""
+                            verbund_von: dict[str, Any] | None = None, spaeter: str | None = None) -> dict[str, Any]:
+        """Antwort auf einen Hinweis (ab 1.47.0 mit den Zuständen von „Zu tun“ im peBs Assistenten, ``hinweise``):
+        antwort = Zustand (offen, zu_pruefen, zu_klaeren, wartet, spaeter mit Tag, erledigt, hat_sich_erledigt,
+        abgelehnt, ignoriert; alte Werte wie „ignorieren“ und „zuruecksetzen“ gelten weiter) oder „notiz“ (nur die
+        Notiz ändern). ``verbund_von`` = kommt aus einer anderen Integration über die Zentrale (peBs-Verbund, ab
+        1.32.0) – dann nicht wieder an die Zentrale melden. Antwort {ok, hinweis, antwort, status, spaeter, text,
+        vorher} – vorher für „Rückgängig“ in der Karte."""
         antworten = self.daten["antworten"]
-        if antwort == "zuruecksetzen":
+        heute = self._heute()
+        alt = hs.neu_lesen(antworten.get(hid))
+        vor = hs.stand(alt, heute)
+        if antwort == "notiz":
+            neu: dict[str, Any] | None = {**alt} if alt else {"status": "offen", "zeit": self._jetzt(), "von": "hand"}
+            neu["notiz"] = notiz or ""
+            if not neu["notiz"] and neu.get("status") == "offen" and not neu.get("spaeter"):
+                neu = None
+        else:
+            try:
+                neu = hs.antwort_neu(antwort, spaeter, heute, self._jetzt(), "verbund" if verbund_von else "hand")
+            except ValueError as err:
+                return {"ok": False, "hinweis": hid, "fehler": str(err)}
+            if neu is not None:
+                n = notiz if notiz is not None else alt.get("notiz")
+                if n:
+                    neu["notiz"] = n
+                if verbund_von:
+                    neu["verbund"] = verbund_von
+        if neu is None:
             antworten.pop(hid, None)
         else:
-            alt = antworten.get(hid) or {}
-            antworten[hid] = {"art": antwort if antwort != "notiz" else (alt.get("art") or "notiz"),
-                              "notiz": notiz if notiz is not None else alt.get("notiz", ""), "zeit": self._jetzt()}
-            if verbund_von:
-                antworten[hid]["verbund"] = verbund_von
+            antworten[hid] = neu
         await self._antworten_uebernehmen(f"Antwort {antwort}")
         if not verbund_von and antwort != "notiz":
             self.hass.async_create_task(self._verbund_melden(hid))
-        return {"hinweis": hid, "antwort": antworten.get(hid)}
+        st = hs.stand(antworten.get(hid), heute)
+        return {"ok": True, "hinweis": hid, "antwort": antworten.get(hid), "status": st["status"],
+                "spaeter": st.get("spaeter", ""), "text": hs.text(st) if antwort != "notiz" else "Notiz gespeichert.",
+                "vorher": {"status": vor["status"], "spaeter": vor.get("spaeter", "")}}
 
     # ------------------------------------------------------------------ peBs-Verbund (ab 1.32.0)
 
@@ -887,11 +912,11 @@ class Kontoauszuege:
             return {"ok": False, "fehler": "Hinweis nicht gefunden"}
         if verbund.status(h) == status:
             return {"ok": True, "unveraendert": True}
-        antwort = {"erledigt": "erledigt", "ignoriert": "ignorieren", "spaeter": "spaeter"}.get(status, "zuruecksetzen")
+        antwort = {"erledigt": "erledigt", "ignoriert": "ignoriert", "spaeter": "spaeter"}.get(status, "offen")
         name = von_name or von
         text = notiz or (f"In {name} erledigt" if status == "erledigt" else
                          f"In {name} ignoriert" if status == "ignoriert" else "")
-        erg = await self.async_antwort(hid, antwort, text if antwort != "zuruecksetzen" else None,
+        erg = await self.async_antwort(hid, antwort, text if antwort != "offen" else None,
                                        verbund_von={"von": von, "von_name": name, "status": status,
                                                     "zeit": self._jetzt()})
         return {"ok": True, **erg}
@@ -962,13 +987,13 @@ class Kontoauszuege:
         if not treffer:
             h = next((x for x in hinweise if x.get("id") == hid), None)
             if h is not None:
-                art = (h.get("antwort") or {}).get("art") or "erledigt"
-                return {"ok": True, "ziele": [], "text": f"Hinweis „{titel}“ war schon {_ART_TEXT.get(art, art)}."}
+                st = (h.get("antwort") or {}).get("status") or "erledigt"
+                return {"ok": True, "ziele": [], "text": f"Hinweis „{titel}“ ist schon „{hs.STATUS_TEXT.get(st, st)}“."}
             return {"ok": False, "ziele": [], "text": "Den Hinweis gibt es nicht mehr (etwa nach einem neuen Export)."}
         jetzt = self._jetzt()
         notiz = (f"Von Claude abgehakt – deine Antwort: {grund}" if grund else "Von Claude abgehakt")[:300]
         for h in treffer:
-            antworten[h["id"]] = {"art": "erledigt", "notiz": notiz, "zeit": jetzt, "von": "claude",
+            antworten[h["id"]] = {"status": "erledigt", "notiz": notiz, "zeit": jetzt, "von": "claude",
                                   "auftrag": auftrag[:40]}
         await self._antworten_uebernehmen("Claude: Hinweis erledigt")
         for h in treffer:

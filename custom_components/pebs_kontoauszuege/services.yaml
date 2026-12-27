@@ -292,15 +292,24 @@ antwort:
       selector:
         select:
           options:
-            - "erledigt"
-            - "ignorieren"
+            - "offen"
+            - "zu_pruefen"
+            - "zu_klaeren"
+            - "wartet"
             - "spaeter"
+            - "erledigt"
+            - "hat_sich_erledigt"
+            - "abgelehnt"
+            - "ignoriert"
             - "notiz"
-            - "zuruecksetzen"
     notiz:
       selector:
         text:
           multiline: true
+    spaeter:
+      example: "2027-01-15"
+      selector:
+        date:
 
 eintrag_erledigt:
   fields:

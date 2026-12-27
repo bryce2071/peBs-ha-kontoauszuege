@@ -131,7 +131,7 @@ SCHEMA_EINSTELLUNGEN = vol.Schema({
 SCHEMA_GOOGLE = vol.Schema({vol.Optional("neu", default=False): cv.boolean,
                             vol.Optional("warten", default=False): cv.boolean})
 SCHEMA_ANTWORT = vol.Schema({vol.Required("hinweis_id"): cv.string, vol.Required("antwort"): vol.In(ANTWORTEN),
-                             vol.Optional("notiz"): cv.string})
+                             vol.Optional("notiz"): cv.string, vol.Optional("spaeter"): cv.string})
 # peBs-Verbund (ab 1.32.0): Aufrufe der Zentrale im peBs Assistenten
 SCHEMA_VERBUND_STATUS = vol.Schema({
     vol.Required("id"): cv.string, vol.Required("status"): vol.In(VERBUND_STATUS),
@@ -250,7 +250,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return await _ka(hass).async_umbenennen(d["gegenpartei"], name)
 
     async def _antwort(call: ServiceCall) -> ServiceResponse:
-        return await _ka(hass).async_antwort(call.data["hinweis_id"], call.data["antwort"], call.data.get("notiz"))
+        return await _ka(hass).async_antwort(call.data["hinweis_id"], call.data["antwort"], call.data.get("notiz"),
+                                             spaeter=call.data.get("spaeter"))
 
     async def _eintrag_erledigt(call: ServiceCall) -> ServiceResponse:
         d = call.data

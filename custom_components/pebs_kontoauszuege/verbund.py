@@ -14,6 +14,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import hinweise as hs
+
 from . import bestellungen, vertraege
 from .finanzguru import ohne_iban
 from .hilfen import datum_de, eur, name_norm, text_norm
@@ -165,11 +167,13 @@ def hinweis_bezuege(hinweise: list[dict[str, Any]], vertraege: list[dict[str, An
 
 
 def status(h: dict[str, Any]) -> str:
-    """offen | erledigt | ignoriert | spaeter – wie pruefungen.antworten_anwenden es sieht."""
-    a = h.get("antwort") or {}
+    """offen | erledigt | ignoriert | spaeter – wie pruefungen.antworten_anwenden es sieht (ab 1.47.0 aus den Zuständen
+    von „Zu tun“: nichts zu tun → erledigt, nein – mache ich nicht → ignoriert; zu prüfen, zu klären, wartet → offen)."""
     if h.get("offen", True):
         return "offen"
-    return {"ignorieren": "ignoriert", "spaeter": "spaeter"}.get(a.get("art"), "erledigt")
+    a = h.get("antwort") or {}
+    st = a.get("status") or hs.ALT.get(a.get("art"), "erledigt")
+    return hs.VERBUND.get(st, "erledigt")
 
 
 def eintraege(hinweise: list[dict[str, Any]]) -> list[dict[str, Any]]:
