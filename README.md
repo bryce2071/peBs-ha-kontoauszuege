@@ -6,6 +6,9 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
 > **Start von Home Assistant (ab 1.43.3):** Neu eingelesen wird erst, wenn Home Assistant fertig gestartet ist – so hält das
 > Einlesen den Start nicht auf. Ein paar Minuten danach ist alles aktuell.
 
+> **Verbindung getrennt (ab 1.51.1):** Trennt die NAS die Verbindung, wird es gleich noch zweimal versucht
+> und bei längerem Ausfall zehn Minuten später noch einmal (höchstens dreimal).
+
 ## Was die Integration macht
 
 - **Automatischer Import:** Ein Ordner in Synology Drive (WebDAV) wird regelmäßig geprüft. Liegt dort ein neuer

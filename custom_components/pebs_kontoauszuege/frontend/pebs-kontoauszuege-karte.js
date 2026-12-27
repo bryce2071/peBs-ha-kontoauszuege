@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.51.0";
+  const VERSION = "1.51.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -4300,6 +4300,7 @@
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
         "<b>Nach einem Neustart (neu in 1.43.3):</b> Neu eingelesen wird erst, wenn Home Assistant fertig gestartet ist – ein paar Minuten danach ist alles aktuell. So hält das Einlesen den Start nicht auf.",
+        "<b>Verbindung getrennt (neu in 1.51.1):</b> Bricht die Verbindung zur NAS ab, wird es gleich noch zweimal versucht. Klappt es auch dann nicht, holt die Integration zehn Minuten später von selbst alles noch einmal, höchstens dreimal.",
         this._d?.ablage?.eingang
           ? `Die Buchungen kommen aus <b>Finanzguru-Exporten</b>: In der App unter Benutzer-Symbol → „Buchungen exportieren“ (Finanzguru PLUS) und die Excel-Datei unverändert in den Eingang „${esc(this._d.ablage.eingang.text.split(" › ").pop())}“ in Synology Drive legen – oder in der Karte des peBs Assistenten hochladen. Der Assistent gibt sie hierher weiter (Tab „Import &amp; Hilfe“).`
           : "Die Buchungen kommen aus <b>Finanzguru-Exporten</b>: In der App unter Benutzer-Symbol → „Buchungen exportieren“ (Finanzguru PLUS) und die Excel-Datei unverändert in den Drive-Ordner legen – oder in der Karte des peBs Assistenten hochladen.",

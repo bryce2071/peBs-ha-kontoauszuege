@@ -437,6 +437,20 @@
   Aquarium (Steuerung), Logs-Auswertung (misst den Start selbst); Fahrtenbuch und Dawarich warten schon selbst mit
   `async_at_started`; die übrigen haben beim Start keine solche Aufgabe.
 
+## Getrennte Verbindungen zur NAS (ab 1.51.1, gemeinsamer Baustein)
+
+- `verbindung.py` ist in peBs Strom & Wasser, Krankenkassenleistungen, Kontoauszüge und Versicherungen gleich (bis auf den
+  ersten Satz; Änderungen in allen vier mitziehen). Anlass (27.12.2026): Kurz nach dem Start trennte die NAS
+  Verbindungen; aiohttp wiederholt PROPFIND nicht von selbst, und `aiohttp.ClientError` ist kein `OSError`.
+- `@nochmal` an jedem lesenden Abruf in `quellen.py` (neue ebenso): bis zu drei Versuche (`PAUSEN_S`), dann
+  `Verbindungsfehler` (ein `OSError`). Nie an Aufrufe, die auf dem Server etwas ändern. Zeitüberschreitungen werden nicht
+  sofort wiederholt.
+- `koordinator._alles_holen` (Zeitplan): Gab es Ausfälle (`verbindung.ausfaelle()`), holt es nach `NACHHOLEN_S` alles noch
+  einmal, höchstens `NACHHOLEN_MAX`-mal. Scheitert die Ordnersuche, wird ihr Ergebnis nicht gemerkt.
+- Hier: `quellen.propfind` gibt nur noch None, wenn der Ordner fehlt; ist die NAS nicht erreichbar, bleibt der gemerkte
+  Finanzguru-Ordner stehen (vorher galt das als „Ordner nicht lesbar“, und er wurde neu gesucht).
+- Tests: `tests/test_verbindung.py`.
+
 ## Zahlen vom Menü bis zum Eintrag (ab 1.44.0, Regel für alle peBs-Karten)
 
 - Wunsch des Nutzers: Jede Zahl im Menü führt über Tab → Reiter der Karte → Bereich bis zum einzelnen Eintrag; auf jeder

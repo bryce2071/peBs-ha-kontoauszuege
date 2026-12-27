@@ -18,6 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import finanzguru
 from .const import KEIN, MAX_GROESSE, WEBDAV_DOMAIN, ZEITLIMIT_S
+from .verbindung import nochmal
 
 _DAV = "{DAV:}"
 _KOERPER = ('<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/>'
@@ -73,23 +74,27 @@ def _lesen(xml_text: str) -> list[dict[str, Any]]:
     return aus
 
 
-async def propfind(hass: HomeAssistant, zugang: dict[str, Any], pfad: str) -> list[dict[str, Any]] | None:
-    """Einträge eines Ordners (Tiefe 1); None, wenn der Ordner nicht lesbar ist."""
+@nochmal
+async def _propfind_text(session: Any, zugang: dict[str, Any], pfad: str) -> tuple[int, str]:
+    """PROPFIND (Tiefe 1) für einen Ordner: Status und Antworttext („“ bei Fehlern)."""
     import aiohttp  # noqa: PLC0415
 
-    session = async_get_clientsession(hass, verify_ssl=zugang["ssl"])
     basis = urlsplit(zugang["url"])
-    url = f"{basis.scheme}://{basis.netloc}{quote(pfad.rstrip('/') + '/')}"
-    try:
-        async with asyncio.timeout(ZEITLIMIT_S):
-            async with session.request("PROPFIND", url, auth=aiohttp.BasicAuth(zugang["user"], zugang["pw"]),
-                                       data=_KOERPER, headers={"Depth": "1", "Content-Type": "application/xml"}) as a:
-                if a.status in (401, 403):
-                    raise QuellenFehler("WebDAV lehnt den Zugang ab – Benutzer/Passwort der WebDAV-Integration prüfen.")
-                if a.status >= 400:
-                    return None
-                text = await a.text()
-    except (TimeoutError, aiohttp.ClientError):
+    async with asyncio.timeout(ZEITLIMIT_S):
+        async with session.request("PROPFIND", f"{basis.scheme}://{basis.netloc}{quote(pfad.rstrip('/') + '/')}",
+                                   auth=aiohttp.BasicAuth(zugang["user"], zugang["pw"]), data=_KOERPER,
+                                   headers={"Depth": "1", "Content-Type": "application/xml"}) as antwort:
+            return antwort.status, "" if antwort.status >= 400 else await antwort.text()
+
+
+async def propfind(hass: HomeAssistant, zugang: dict[str, Any], pfad: str) -> list[dict[str, Any]] | None:
+    """Einträge eines Ordners (Tiefe 1); None, wenn es den Ordner nicht gibt oder er nicht lesbar ist. Ist die NAS nicht
+    erreichbar, kommt ein ``Verbindungsfehler`` (OSError) bzw. TimeoutError – das sagt nichts über den Ordner."""
+    session = async_get_clientsession(hass, verify_ssl=zugang["ssl"])
+    status, text = await _propfind_text(session, zugang, pfad)
+    if status in (401, 403):
+        raise QuellenFehler("WebDAV lehnt den Zugang ab – Benutzer/Passwort der WebDAV-Integration prüfen.")
+    if status >= 400:
         return None
     return [e for e in _lesen(text) if e["pfad"].rstrip("/") != pfad.rstrip("/")]
 
@@ -123,7 +128,10 @@ async def finanzguru_suchen(hass: HomeAssistant, zugang: dict[str, Any], max_abf
             continue
         gesehen.add(pfad)
         abfragen += 1
-        eintraege = await propfind(hass, zugang, pfad)
+        try:
+            eintraege = await propfind(hass, zugang, pfad)
+        except TimeoutError:  # ein träger Ordner soll die Suche nicht beenden
+            continue
         if not eintraege:
             if re.search(r"finanzguru", pfad.rsplit("/", 1)[-1], re.IGNORECASE):
                 gefunden.append(kurzer_pfad(zugang, pfad))  # leerer Finanzguru-Ordner: dort ablegen
@@ -173,6 +181,7 @@ async def exporte(hass: HomeAssistant, zugang: dict[str, Any], ordner: list[str]
     return aus
 
 
+@nochmal
 async def datei(hass: HomeAssistant, zugang: dict[str, Any], pfad: str) -> bytes:
     import aiohttp  # noqa: PLC0415
 

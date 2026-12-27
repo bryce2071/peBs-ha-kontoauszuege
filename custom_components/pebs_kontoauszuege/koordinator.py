@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from . import buchungen as bu
 from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, paare, paypal_belege, \
-    pruefungen, quellen, verbund
+    pruefungen, quellen, verbindung, verbund
 from . import hinweise as hs
 from . import kategorien as kat
 from .const import (
@@ -129,6 +129,8 @@ class Kontoauszuege:
                                        "meldungen": [], "ordner": [], "dateien": []}
         self._sperre = asyncio.Lock()
         self._abmelden: list[Any] = []
+        self._nachholen_ab: Any = None  # Abruf nach einem Verbindungsabbruch (verbindung.py)
+        self._nachgeholt = 0
         self._bestell_nachlauf: Any = None
         self._einkauf_nachlauf: Any = None
         self._google_task: asyncio.Task[dict[str, Any]] | None = None
@@ -192,6 +194,7 @@ class Kontoauszuege:
         for ab in self._abmelden:
             ab()
         self._abmelden.clear()
+        self._nachholen_weg()
         if self._bestell_nachlauf:
             self._bestell_nachlauf()
             self._bestell_nachlauf = None
@@ -204,7 +207,31 @@ class Kontoauszuege:
         await self.speicher.async_save(self.daten)
 
     async def _zeitplan(self, _jetzt: Any = None) -> None:
-        await self.async_pruefen("Zeitplan")
+        self._nachholen_weg()
+        self._nachgeholt = 0
+        await self._alles_holen("Zeitplan")
+
+    async def _alles_holen(self, grund: str) -> None:
+        """Quellen abrufen. War die NAS dabei nicht zu erreichen, in zehn Minuten noch einmal –
+        sonst bliebe es bis zum nächsten Zeitplan beim alten Stand."""
+        vorher = verbindung.ausfaelle()
+        await self.async_pruefen(grund)
+        if verbindung.ausfaelle() == vorher or self._nachgeholt >= verbindung.NACHHOLEN_MAX:
+            return
+        if not self._abmelden:  # inzwischen beendet
+            return
+        self._nachgeholt += 1
+        self._nachholen_weg()
+        self._nachholen_ab = async_call_later(self.hass, verbindung.NACHHOLEN_S, self._nachholen)
+
+    async def _nachholen(self, _jetzt: Any = None) -> None:
+        self._nachholen_ab = None
+        await self._alles_holen("Nachgeholt nach Verbindungsabbruch")
+
+    def _nachholen_weg(self) -> None:
+        if self._nachholen_ab:
+            self._nachholen_ab()
+            self._nachholen_ab = None
 
     # ------------------------------------------------------------------ Ordner und Import
 
@@ -250,6 +277,9 @@ class Kontoauszuege:
             except quellen.QuellenFehler as err:
                 meldungen.append(str(err))
                 belegt = []
+            except (TimeoutError, OSError) as err:  # NAS nicht erreichbar: beim bisherigen Ordner bleiben
+                meldungen.append(f"Synology Drive: {err or 'keine Antwort (Zeitüberschreitung)'}")
+                return list((self.daten.get("ordner") or {}).get("liste") or [])
             if belegt:
                 self.daten["ordner"] = {"zeit": self._jetzt(), "liste": belegt, "quelle": "ordnerstruktur"}
                 return belegt
@@ -261,6 +291,9 @@ class Kontoauszuege:
                 liste = await quellen.finanzguru_suchen(self.hass, zugang) or liste
             except quellen.QuellenFehler as err:
                 meldungen.append(str(err))
+            except (TimeoutError, OSError) as err:  # nichts merken – beim nächsten Mal neu suchen
+                meldungen.append(f"Synology Drive: {err or 'keine Antwort (Zeitüberschreitung)'}")
+                return liste
             self.daten["ordner"] = {"zeit": self._jetzt(), "liste": liste}
         if not liste and zentral:  # noch nirgends ein Export: der Konten-Ordner wird die Ablage
             self.daten["ordner"] = {"zeit": self._jetzt(), "liste": zentral[:1], "quelle": "ordnerstruktur"}
@@ -278,11 +311,13 @@ class Kontoauszuege:
             if not zugang:
                 meldungen.append("Keine WebDAV-Integration eingerichtet – Synology Drive per WebDAV verbinden.")
             else:
+                ausfaelle = verbindung.ausfaelle()
                 ordner = await self._ordner(zugang, meldungen)
                 self.status["ordner"] = ordner
                 dateien: list[dict[str, Any]] = []
                 if not ordner:
-                    meldungen.append("Kein Ordner mit Finanzguru-Exporten gefunden. " + ABLAGE_HILFE)
+                    if verbindung.ausfaelle() == ausfaelle:  # sonst war nur die NAS nicht erreichbar
+                        meldungen.append("Kein Ordner mit Finanzguru-Exporten gefunden. " + ABLAGE_HILFE)
                 else:
                     try:
                         dateien = await quellen.exporte(self.hass, zugang, ordner)
@@ -290,6 +325,8 @@ class Kontoauszuege:
                         meldungen.append(str(err))
                         if not self._ordner_eingetragen():
                             self.daten["ordner"] = {}  # beim nächsten Mal neu suchen
+                    except (TimeoutError, OSError) as err:  # NAS nicht erreichbar – der Ordner bleibt gemerkt
+                        meldungen.append(f"Synology Drive: {err or 'keine Antwort (Zeitüberschreitung)'}")
                 self.status["dateien"] = [{"name": d["pfad"].rsplit("/", 1)[-1], "groesse": d["groesse"],
                                            "geaendert": d["geaendert"]} for d in dateien]
                 bekannt = self.daten["dateien"]
