@@ -22,6 +22,10 @@
 - Reine Logik ohne Home Assistant (testbar mit `python -m pytest tests`): `finanzguru.py` (Excel lesen – gleiche Datei wie in Strom & Wasser und Versicherungen, dort beim nächsten Release mitziehen), `buchungen.py` (zusammenführen ohne Doppelte, Suche, Monatsauszug, Kontostand-Kette), `kategorien.py` (Kategorie, Händler, Umbuchung, Steuer-Art), `bestellungen.py` (Abgleich mit peBs Bestellliste: Amazon & Co. → Bestellung → Kategorie aus der Warengruppe), `vertraege.py` (wiederkehrende Buchungen → Verträge), `auswertung.py` (Monate, Jahre, Kategorien, Konten, Prognose, Steuer, Erstattungen), `pruefungen.py` (Hinweise mit fester ID), `gesamt.py` (alles zusammen), `wissen.py` (Steuerwerte und Richtwerte mit Quelle und Stand), `hilfen.py`.
 - Home-Assistant-Teil: `koordinator.py` (Ordner prüfen, Import, Speicher, Auswertung, Eingaben), `quellen.py` (WebDAV), `config_flow.py`, `sensor.py`, `button.py`, `calendar.py`, `diagnostics.py`, Karte in `frontend/`.
 - Die Karte bekommt das Ergebnis von `gesamt.berechnen` über den Dienst `daten`; Buchungen holt sie seitenweise über `buchungen`. Neue Felder in der Karte mit `?.`/`ok()` absichern.
+- Teil `kategorien_namen` von `daten` (`gesamt.berechnen`: alle Kategorien als „Haupt/Unter“, Namen können Kommas
+  enthalten) liest peBs Kostenaufstellung: welche Kategorien sie an Buchungen holt und ab Kostenaufstellung 1.4.0 die
+  Vorschläge beim Tippen im Feld „Kategorien aus dem Konto“ einer Gruppe. Ändern sich Name oder Aufbau des Teils, dort
+  mitziehen (`quellen.konto_holen`, `Kern.konto_namen`).
 - Hinweise (`pruefungen.py`) mit `filter` (Felder wie im Dienst `buchungen`, z. B. `kategorie`, `konto`, `von`, `bis`,
   `auswertung`, `ids`, `vertraege`, `gebuehren`, `suche`) zeigen in der Karte „Buchungen“ (`_a_hinweisbuchungen`,
   Zeitraum „eigen“ aus `von`/`bis`, Marke „Hinweis: …“); Vertragshinweise nutzen `vertrag`. Ab 1.18 haben alle
