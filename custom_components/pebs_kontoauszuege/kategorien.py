@@ -255,7 +255,7 @@ def ist_umbuchung(b: dict[str, Any], eigene: set[str], eigene_namen: set[str] | 
 
 
 def konto_name_rein(s: Any) -> str:
-    """Gegenpartei ohne Kontonummer und verdeckte IBAN („Giro Peter DE…1234“ → „Giro Peter“)."""
+    """Gegenpartei ohne Kontonummer und verdeckte IBAN („Giro Max DE…1234“ → „Giro Max“)."""
     t = re.sub(r"\b[A-Z]{2}…\d{4}\b", " ", str(s or ""))
     t = re.sub(r"\d[\d ]{3,}\d", " ", t)
     return re.sub(r"\s+", " ", t).strip()

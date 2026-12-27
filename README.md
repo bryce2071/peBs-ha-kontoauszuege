@@ -274,7 +274,14 @@ Aus dem Postfach liest sie nur über den peBs Assistenten und nur Belege von Goo
 Google; gespeichert werden daraus nur die Angaben zum Kauf (ohne Mailadressen und Kontonummern) und welche Mails schon
 gelesen sind.
 
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
+
 ## Haftungsausschluss
 
-Keine Steuer-, Rechts- oder Finanzberatung. Die Erkennung arbeitet mit Mustern und kann sich irren – Belege und
-Bescheide sind maßgeblich.
+Privates Hobbyprojekt – kostenlos und ohne Gewähr. Die Nutzung erfolgt auf eigene Gefahr; prüfe Ergebnisse und
+Einstellungen selbst, bevor du dich darauf verlässt. Keine Steuer-, Rechts- oder Finanzberatung. Die Erkennung arbeitet mit Mustern und kann
+sich irren – Belege und Bescheide sind maßgeblich.
+
+*Private hobby project, provided free of charge and without any warranty – use at your own risk.*
