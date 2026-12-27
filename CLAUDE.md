@@ -12,6 +12,12 @@
 - In Home Assistant installieren: warten, bis GitHub das Release zeigt (`git ls-remote --tags origin`), dann im Marketplace `update_information` und `download` für dieses Repo, danach Home Assistant neu starten.
 - Pushen andere Sitzungen gleichzeitig (so am 09.12.2026): vor dem Push `git fetch`, auf `origin/main` neu aufsetzen und die eigene Nummer über das neueste Release hinaus erhöhen – eine Nummer, die nicht höher als das letzte Release ist, lehnt die Action ab. Antwortet die MCP-Verbindung zu Home Assistant mit „Bad Gateway“, startet Home Assistant meist gerade neu: ein bis zwei Minuten warten, mit `ha_get_hacs_info` nachsehen, was schon installiert ist, erst dann wiederholen.
 
+## Erklärungen in der Karte
+
+- Jede neue oder geänderte Funktion auch in den zugeklappten Erklärungen der Karte beschreiben – „Wichtig zu wissen“ (`_hilfeAllgemein`, vor den Tabs) und „So funktioniert's“ des betroffenen Tabs (`_hilfeTab`) –, damit man sie später nachlesen kann.
+- Auf jeder beteiligten Seite: Nutzt eine Funktion eine andere peBs-Integration (z. B. Bestellliste, Google Play, Einkäufe, peBs Assistent), auch dort in deren Karte erklären.
+- Baustein `_hilfe(key, titel, punkte, nachsatz)`: `<details class="pebs-hilfe" data-hilfe="…">`, leere Punkte fallen weg; Aufgeklapptes bleibt beim Neuzeichnen offen (`_hilfeOffen`). Eingebaut am 7.12.2026 (1.2.0).
+
 ## Datenschutz
 
 - Das Repo ist öffentlich: keine echten Kontonummern, IBANs, Beträge, Namen, Händler aus echten Exporten oder Buchungstexte in Code, Tests oder Commits. Tests nutzen den erfundenen Haushalt in `tests/beispiel.py` (Musterstadt, Musterdorf).
