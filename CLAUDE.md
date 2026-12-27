@@ -135,6 +135,18 @@
   gilt weiter, wenn die Bestellliste nicht antwortet; `lovelace_updated` für deren Dashboards (`quelle`, `daten`) löst
   nach `BESTELL_NACHLAUF_S` eine neue Auswertung aus. Eigene Zuordnung Warengruppe → Kategorie: `anpassungen.warengruppen`
   (Dienst `warengruppe`). Ändern sich Felder oder Antwort von `bestellliste.bestellungen`, hier mitziehen.
+- Falsche Finanzguru-Kategorie bei Sammelhändlern (ab 1.14): `bestellungen.unzuverlaessig` prüft je Händler und
+  Finanzguru-Kategorie die zugeordneten Buchungen (ohne Umbuchungen); ab `MINDEST_GEPRUEFT` geprüften und weniger als
+  der Hälfte passend gilt sie bei den übrigen Buchungen dieses Händlers nicht: `gesamt.bestellungen_anwenden` setzt dort
+  `UNBEKANNT` („Shopping/Online & Handel“, Quelle `peBs`) mit `_kat_hinweis` (Karte: Marke „allgemein“). Eigene
+  Kategorie und Regel gehen vor; Erstattungen werden so keine Einnahme. Eine PayPal-„Automatische Aufladung“ zum selben
+  Kauf (gleiches Konto und Betrag, höchstens `FENSTER_PAAR` Tage) bekommt dieselbe Kategorie. Anlass (Dez 2026):
+  Finanzguru gab allen Amazon-Buchungen dieselbe falsche Kategorie; eine Sammelkategorie wie „Sonstiges/<Händler>“
+  fällt genauso darunter.
+- Stichwörter der Warengruppen (`bestellungen.kategorie_fuer`) treffen als Teil eines Worts (`w in a` nach `text_norm`):
+  so wählen, dass sie nicht in anderen Wörtern stecken („decke“ traf „Deckel“, „stuhl“ traf „Brennenstuhl“).
+  `zuordnen` überspringt mehrdeutige Kombinationen mit verschiedenen Kategorien – eine geänderte Zuordnung kann deshalb
+  die Zahl der zugeordneten Buchungen leicht ändern.
 - Belege anderer Integrationen: `pebs_kontoauszuege.belege` hängt Rechnungen an Buchungen (`anpassungen.buchungen[uid].belege`,
   in `buchungen.belege_setzen`) – ohne neue Auswertung, nur Anzeige und Suche. Der peBs Assistent ruft das nach seinem
   Zahlungsabgleich auf; „Zuordnung lösen“ in der Karte ruft dort `pebs_assistent.zahlung` (aktion `loesen`). Ändern sich
