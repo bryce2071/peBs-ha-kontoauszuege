@@ -32,6 +32,18 @@
   Hinweisarten, die auf Buchungen beruhen, einen; ohne bleiben nur prognose, notgroschen, giro_viel und die
   Export-Hinweise (Test `test_weitere_hinweise_mit_buchungen`). Eine neue Hinweisart mit Buchungen bekommt einen
   `filter`, der genau sie findet – bei Beträgen mit Test „Summe der Treffer = Betrag des Hinweises“.
+  Je Art (1.15.0–1.18.1, Wunsch des Nutzers: „Hierzu benötige ich schon die Buchungen“): „Mehr als sonst“ = Kategorie
+  im Monat mit `auswertung` (wie `auswertung.fluss`: ohne Umbuchungen, Teile statt aufgeteiltem Original – Abbuchungen
+  minus Gutschriften = Betrag des Hinweises); „Doppelt abgebucht?“ und „Große Ausgabe“ = `ids` (bis 1.14 suchte die
+  Karte nach dem Titeltext und fand nichts); Rücklastschrift = `suche` nach dem Namen (`_suchtext`, ohne Wörter mit
+  „-“ vorn); Lücke = `konto` vom letzten passenden Tag bis zur Lücke; Im Minus = `konto`, 30 Tage bis `min_datum`
+  (tiefster Stand); Bankgebühren = `gebuehren` (Buchungen mit `_gebuehr_betrag` und `echt`, Abhebungen mit Entgelt
+  ganz in der Liste; die Antwort hat dann `summe_gebuehren` = Betrag des Hinweises, in der Karte die Kachel „Entgelte
+  und Zinsen“ statt „Gutschriften“); kleine Abos und Mehrfach = `vertraege`, 12 Monate (`_vertraege_jahr`; der Hinweis
+  rechnet mit dem heutigen Preis, die Summe kann abweichen). Aus einem Hinweis zeigen die Kacheln Cent (`nk`), ein
+  ganzer Monat heißt im Zeitraum „November 2026“ (`zeitraumText`); leere `ids`/`vertraege` = keine Treffer. Tests:
+  `test_mehr_als_sonst_zeigt_die_buchungen_des_monats`, `test_hinweise_mit_genau_ihren_buchungen`,
+  `test_im_minus_zeigt_das_konto_im_jahr`; Erklärung je Art zugeklappt im Tab „Prüfungen“ unter „So funktioniert's“.
 - Eingang des peBs Assistenten: `ablage()` liest dessen Optionen (`import_ordner`, `ordner_beobachten`; `hilfen.assistent_eingang`) und zeigt den Ordner als Ablage – der Assistent legt erkannte Exporte in den Ordner aus `ablage.ordner` und ruft `importieren` auf. Ändern sich diese Optionen im Assistenten, hier mitziehen. Der Dienst `daten` liefert `status` und `ablage` live (nicht aus dem Ergebnis der letzten Auswertung).
 - Finanzguru-Ordner ab 1.13.0 (`koordinator._ordner`): eingetragen; sonst aus peBs Ordnerstruktur (`ablageorte.py`,
   gleiche Datei in Versicherungen, Krankenkassenleistungen und Strom & Wasser – dort mitziehen; Thema
