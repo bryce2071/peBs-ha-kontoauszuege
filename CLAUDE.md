@@ -162,6 +162,11 @@
   `paypal_holen`, Teil `paypal` von `daten`; in `kurz` `paypal_beleg`/`paypal_ohne_beleg`. Karte: `_ppBelegZeile`,
   `_ppBelegHtml`, `_paypalBox`. Ändert sich das Lesen: `paypal_belege.LESER_VERSION` erhöhen. Test:
   `tests/test_paypal_belege.py` (erfundene Mails).
+  Für ein anderes PayPal-Konto (z. B. des Partners) kommen Belege nur über eine automatische Weiterleitung seiner
+  PayPal-Mails an das gelesene Postfach (Absender unverändert, sonst greift `SUCHE` nicht); bisher nur mit erfundenen
+  Mails getestet. Die PayPal-Aktivitäten selbst sind bei Privatkonten nicht automatisch abrufbar.
+  Offen (Wunsch vom 27.12.2026): Import der PayPal-Aktivitäten als CSV für alte Zahlungen – erst mit einer echten Datei
+  den Aufbau prüfen; dazu muss der peBs Assistent die Datei im Eingang erkennen. In Paperless wird nichts gesucht.
 - Belege von GitHub (ab 1.41.0, `haendler_belege.py`): Mails „Payment Receipt“ kommen im Abruf der PayPal-Belege mit
   (`paypal_belege.SUCHE`) und liegen in `daten["paypal"]["belege"]` mit `art` „haendler“ (id „hb<uid>“); `gesamt.berechnen`
   trennt sie von den PayPal-Belegen. `anwenden` setzt `_haendler_beleg` (haendler, artikel, dollar, datum, nr,
