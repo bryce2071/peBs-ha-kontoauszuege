@@ -101,7 +101,9 @@
   in `buchungen.belege_setzen`) – ohne neue Auswertung, nur Anzeige und Suche. Der peBs Assistent ruft das nach seinem
   Zahlungsabgleich auf; „Zuordnung lösen“ in der Karte ruft dort `pebs_assistent.zahlung` (aktion `loesen`). Ändern sich
   Felder oder Antwort, im Assistenten (`kern.py`, Zahlungsabgleich) mitziehen. `zuruecksetzen` einer Buchung lässt die
-  Belege stehen.
+  Belege stehen. Ab Assistent 1.90.0 kommen auch Rechnungen aus E-Mails (id „m…“, Art mit „(E-Mail)“); der Link öffnet dort
+  den Reiter E-Mails. Wunsch des Nutzers: möglichst jede Buchung hat ihre Rechnung und umgekehrt, Links in beide
+  Richtungen; Rechnungen ohne Buchung zeigt der Assistent unter „Zahlungen“ › „Ohne Buchung“.
 - Verträge (ab 1.16): `vertraege.nummern_zuordnen` erkennt Vertrags-/Kunden-/Ratenplannummern im Verwendungszweck
   (ohne SEPA-Felder, Telefon-, Bestell-, End-to-End-Nummern; „neu (bisher: alt)“ verbindet). Gruppen mit Nummer
   kommen vor Mandat/Gegenpartei, weil Versicherer oft alle Verträge über ein Sammelmandat einziehen; was in einer
@@ -294,6 +296,6 @@
 - Wunsch des Nutzers: Jede Zahl im Menü führt über Tab → Reiter der Karte → Bereich bis zum einzelnen Eintrag; auf jeder
   Ebene ergibt die Summe die Zahl darüber. Keine Zahl neben der Kartenüberschrift. Orange (`.g-zahl`) zählt im Menü mit,
   `.g-zahl.grau` ist nur eine Anzahl. Die Zahl links, am Tab und die Farben setzt „peBs Menü-Zahlen“
-  (`www/peBs-menue-zahlen/peBs-menue-zahlen.js` in Home Assistant, Liste PUNKTE) – ändert sich hier, was zählt, dort mitziehen.
+  (`www/peBs-menue-zahlen/peBs-menue-zahlen.js` in Home Assistant, Liste KARTEN) – ändert sich hier, was zählt, dort mitziehen.
 - Hier: `_tab_pruefungen` – `stufen` (Wichtig, Prüfen, Hinweise) mit `.g-summe` und `section.g-bereich`; die Zahl am Reiter
   bleibt `.tabs .zahl` (Summe = `sensor.pebs_kontoauszuege_hinweise`).
