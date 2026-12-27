@@ -11,10 +11,12 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.49.0";
+  const VERSION = "1.50.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
+  // ab 1.50.0: Hilfe zur orangen Zahl der Fragen an Claude (in jedem Reiter mit „Claude fragen“)
+  const CLAUDE_HILFE = "<b>Fragen an Claude als orange Zahl (neu in 1.50):</b> Hast du über „Claude fragen“ etwas gefragt, steht eine orange Zahl mit Sprechblase am Eintrag, an seinem Bereich und am Reiter, an dem du gefragt hast – genauso links im Menü und oben am Tab. Sie zählt vom Absenden, bis du die Antwort gesehen hast (Eintrag aufklappen). Grau ist sie, wenn „Fragen an Claude“ im Balken über der Karte nicht mitzählt.";
 
   const GRUEN = "var(--success-color, #43a047)";
   const ROT = "var(--error-color, #e53935)";
@@ -2756,6 +2758,7 @@
             kontext: PebsWeitergeben.kuerzen([e.titel, e.text].filter(Boolean).join("\n\n"), 4000), text, wann,
             ...(stunden ? { stunden: Number(stunden) } : {}), pfad: `${window.location.pathname}${window.location.search}`.slice(0, 300),
             ...(f.auf ? { antwort_auf: f.auf } : {}), ...(e.erledigen ? { erledigen: e.erledigen } : {}),
+            ...(PebsWeitergeben.reiterVon(karte) ? { reiter: PebsWeitergeben.reiterVon(karte) } : {}),
           },
         });
         const a = (r && r.response) || {};
@@ -2769,6 +2772,77 @@
       } finally {
         el.disabled = false;
       }
+    }
+
+    // ---- Fragen an Claude zählen (orange Zahl am Eintrag, am Bereich und am Reiter)
+
+    static reiterVon(karte) {
+      try {
+        const r = karte && typeof karte.pebsReiter === "function" ? karte.pebsReiter() : "";
+        const t = String(r || "").trim();
+        return /^[^\s<>"'`\\/?#&]{1,40}$/.test(t) ? t : "";
+      } catch (x) {
+        return "";
+      }
+    }
+
+    static claudeWerte(karte) {
+      const h = karte && karte._hass;
+      const st = h && h.states && h.states[PebsWeitergeben.CLAUDE_SENSOR];
+      return (st && st.attributes) || {};
+    }
+
+    static claudeOffen(karte, ...eintraege) {
+      const s = PebsWeitergeben.claudeWerte(karte).claude_schluessel;
+      if (!s || typeof s !== "object") return 0;
+      return eintraege.flat(4).filter(Boolean).reduce((n, e) => {
+        const k = typeof e === "string" ? e : PebsWeitergeben.schluessel(e);
+        return n + (Number(s[k]) || 0);
+      }, 0);
+    }
+
+    static claudeAnzahl(karte, quelle, ...ids) {
+      return PebsWeitergeben.claudeOffen(karte, ids.flat(4).filter((id) => id !== undefined && id !== null && id !== "").map((id) => ({ id: String(id), quelle })));
+    }
+
+    static claudeJeReiter(karte, quelle, reiter = [], rest = reiter[0]) {
+      const r = PebsWeitergeben.claudeWerte(karte).claude_reiter;
+      const q = r && typeof r === "object" && r[quelle] && typeof r[quelle] === "object" ? r[quelle] : {};
+      const aus = {};
+      reiter.forEach((x) => { aus[x] = 0; });
+      Object.entries(q).forEach(([x, n]) => {
+        const ziel = Object.prototype.hasOwnProperty.call(aus, x) ? x : rest;
+        if (ziel !== undefined) aus[ziel] = (aus[ziel] || 0) + (Number(n) || 0);
+      });
+      return aus;
+    }
+
+    static claudeReiter(karte, quelle, reiter) {
+      const r = PebsWeitergeben.claudeWerte(karte).claude_reiter;
+      const q = r && typeof r === "object" ? r[quelle] : null;
+      if (!q || typeof q !== "object") return 0;
+      if (reiter === undefined || reiter === null) return Object.values(q).reduce((n, x) => n + (Number(x) || 0), 0);
+      return Number(q[String(reiter)]) || 0;
+    }
+
+    static claudeZahl(karte, n, opt = {}) {
+      const z = Number(n) || 0;
+      if (z <= 0) return "";
+      if (karte) PebsWeitergeben.binden(karte);
+      const titel = opt.titel || `${z === 1 ? "1 Frage" : `${z} Fragen`} an Claude – offen oder die Antwort noch nicht gesehen`;
+      return `<span class="pebs-claude-zahl" title="${PebsWeitergeben.esc(titel)}"><ha-icon icon="mdi:chat-question-outline"></ha-icon>${z > 99 ? "99+" : z}</span>`;
+    }
+
+    static claudeNeu(karte, hass) {
+      const st = hass && hass.states && hass.states[PebsWeitergeben.CLAUDE_SENSOR];
+      if (!karte || karte.__pebsClaudeObj === st) return false;
+      karte.__pebsClaudeObj = st;
+      const a = (st && st.attributes) || {};
+      const stand = JSON.stringify([a.claude_schluessel || null, a.claude_reiter || null]);
+      const erst = karte.__pebsClaudeStand === undefined;
+      if (karte.__pebsClaudeStand === stand) return false;
+      karte.__pebsClaudeStand = stand;
+      return !erst;
     }
 
     static zeitText(iso) {
@@ -2906,7 +2980,12 @@
   PebsWeitergeben.fragenCache = new Map(); // Herkunft → { zeit, liste, darf, sofort, naechster, laedt, karten, uhr }
   PebsWeitergeben.hinweise = new Map(); // Schlüssel → Hinweis nach dem Senden
   PebsWeitergeben.neuGezeigt = new Set(); // Antworten, die beim Zeigen neu waren (bleiben bis zum Neuladen markiert)
-  PebsWeitergeben.STIL = `.pebs-wg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 2px; }
+  PebsWeitergeben.CLAUDE_SENSOR = "sensor.pebs_assistent_in_arbeit"; // Zahlen der Fragen an Claude (Assistent ab 1.97.0)
+  PebsWeitergeben.STIL = `.pebs-claude-zahl { display:inline-flex; align-items:center; justify-content:center; gap:2px; box-sizing:border-box;
+      min-width:20px; height:20px; padding:0 6px 0 4px; margin-inline-start:6px; border-radius:10px; font-size:12px; font-weight:600; line-height:1;
+      letter-spacing:0; vertical-align:middle; flex:none; white-space:nowrap; background:var(--accent-color, #ff9800); color:var(--text-accent-color, #fff); }
+    .pebs-claude-zahl ha-icon { --mdc-icon-size:13px; width:13px; height:13px; display:inline-flex; flex:none; margin:0; color:inherit; }
+    .pebs-wg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 2px; }
     .pebs-wg .pebs-wg-knopf.pebs-wg-knopf { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:5px; min-height:30px;
       padding:4px 12px; margin:0; border-radius:16px; border:1px solid var(--divider-color, #ddd); font:inherit; font-size:.85rem; line-height:1.2;
       white-space:nowrap; color:var(--primary-color, #03a9f4); background:transparent; cursor:pointer; -webkit-user-select:none; user-select:none; }
@@ -3229,6 +3308,7 @@
     set hass(h) {
       const erst = !this._hass;
       this._hass = h;
+      if (PebsWeitergeben.claudeNeu(this, h) && !erst && this._d) this._darstellen();
       const s = (id) => h.states[id];
       const schluessel = [
         s("sensor.pebs_kontoauszuege_kontostand")?.last_updated,
@@ -3765,7 +3845,7 @@
     _hBereichHtml(key, titel, liste, icon) {
       if (!liste.length) return "";
       const auf = !!this._hBereich?.has(key);
-      const oben = `<button class="aufklapp bereich" data-aktion="hbereich|${key}" data-anker="h-bereich:${key}" aria-expanded="${auf}"><ha-icon icon="${icon}"></ha-icon><span class="ek-text">${titel} <span class="g-zahl grau">${liste.length}</span></span><span class="ek-schalter">${auf ? "zuklappen" : "aufklappen"}<ha-icon icon="mdi:chevron-${auf ? "up" : "down"}"></ha-icon></span></button>`;
+      const oben = `<button class="aufklapp bereich" data-aktion="hbereich|${key}" data-anker="h-bereich:${key}" aria-expanded="${auf}"><ha-icon icon="${icon}"></ha-icon><span class="ek-text">${titel} <span class="g-zahl grau">${liste.length}</span>${this._cz(liste.map((h) => `hinweis:${h.id}`))}</span><span class="ek-schalter">${auf ? "zuklappen" : "aufklappen"}<ha-icon icon="mdi:chevron-${auf ? "up" : "down"}"></ha-icon></span></button>`;
       if (!auf) return oben;
       return `${oben}${liste.map((h) => this._hinweisHtml(h)).join("")}<button class="aufklapp fuss-knopf" data-aktion="hbereich|${key}"><span>„${titel}“ zuklappen</span><ha-icon icon="mdi:chevron-up"></ha-icon></button>`;
     }
@@ -4175,7 +4255,9 @@
       const d = this._d;
       const kz = d.kennzahlen || {};
       const offen = (d.hinweise || []).filter((h) => h.offen).length;
-      const tabs = TABS.map(([id, name, icon]) => `<button data-tab="${id}" class="${this._tab === id ? "an" : ""}"><ha-icon icon="${icon}"></ha-icon>${name}${id === "pruefungen" && offen ? ` <span class="zahl">${offen}</span>` : ""}</button>`).join("");
+      // ab 1.50.0: Fragen an Claude am Reiter, an dem gefragt wurde (ältere ohne Reiter bei der Übersicht)
+      const cz = PebsWeitergeben.claudeJeReiter(this, HERKUNFT, TABS.map((t) => t[0]), "uebersicht");
+      const tabs = TABS.map(([id, name, icon]) => `<button data-tab="${id}" class="${this._tab === id ? "an" : ""}"><ha-icon icon="${icon}"></ha-icon>${name}${id === "pruefungen" && offen ? ` <span class="zahl">${offen}</span>` : ""}${PebsWeitergeben.claudeZahl(this, cz[id])}</button>`).join("");
       let inhalt = "";
       try {
         inhalt = this[`_tab_${this._tab}`]();
@@ -4259,6 +4341,7 @@
       const titel = "So funktioniert's";
       const texte = {
         uebersicht: [
+          CLAUDE_HILFE,
           "Kacheln für Kontostand, Einnahmen und Ausgaben im Vormonat, Sparquote, Fixkosten, frei verfügbares Geld, nächste Abbuchung, wie lange die Rücklage reicht und offene Hinweise.",
           "„Wichtig“ zeigt die dringendsten Hinweise; alle stehen unter „Prüfungen“.",
           "<b>Farben der Beträge (neu in 1.22):</b> Unter „Nächste Zahlungen“ und in der Kachel „Nächste Abbuchung“ stehen Abbuchungen ab 100 € <span style=\"color:" + ORANGE + "\">orange</span> und ab 1.000 € <span class=\"minus\">rot</span>, Gutschriften <span class=\"plus\">grün</span> – wie bei den Buchungen. Kleinere Abbuchungen stehen in der normalen Schriftfarbe.",
@@ -4267,6 +4350,7 @@
           "Diagramme: Einnahmen und Ausgaben je Monat, Kontostände im Verlauf, Ausgaben diesen Monat und die Prognose des Girokontos für 90 Tage aus den erwarteten Buchungen. Ein Tipp auf einen Balken, Punkt oder Ring zeigt die Werte in einem Zettel zum Markieren und Kopieren.",
         ],
         buchungen: [
+          CLAUDE_HILFE,
           "<b>Krypto-Käufe und Wallet (neu in 1.48):</b> Führt Finanzguru dein Wallet (z. B. „Bitcoin Wallet“) als Konto, steht jeder Kauf zweimal da: als Zahlung an die Börse und als Gutschrift im Wallet. Finanzguru ordnete die Gutschrift als „Kapitalerträge“ ein – jeder Kauf zählte so auch als Einnahme, und aus den Gutschriften wurden eigene Verträge („Unbekannt“). Jetzt gehört die Gutschrift zum Kauf (gleicher Tag bzw. bis 5 Tage danach, Wert höchstens 10 % darunter oder 5 % darüber): Sie ist eine Umbuchung in „Sparen / Krypto“, gezählt wird der Kauf. Am Kauf steht „im … angekommen“, an der Gutschrift der Zweck „Gutschrift aus dem Kauf bei …“; aufgeklappt springst du zur anderen Buchung. Gutschriften ohne Kauf (z. B. Prämien) zählen weiter als Einnahme. War es doch kein Kauf: Gutschrift aufklappen und „Doch als Einnahme zählen“ tippen („Wieder automatisch“ nimmt das zurück).",
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
           "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
@@ -4306,6 +4390,7 @@
           "Hat der peBs Assistent einer Buchung eine Rechnung zugeordnet, steht sie aufgeklappt darunter – ein Tipp auf den Titel öffnet sie im Assistenten, „Zuordnung lösen“ nimmt sie weg.",
         ],
         vertraege: [
+          CLAUDE_HILFE,
           "<b>Krypto-Sparplan nur einmal (neu in 1.48):</b> Gutschriften im Wallet (z. B. „Bitcoin Wallet“), die zu einem Kauf bei der Börse gehören, sind keine eigenen Verträge mehr („Unbekannt“, Kapitalerträge) und zählen nicht mehr bei den festen Einnahmen. Der Sparplan steht nur noch als Kauf da – mehr dazu im Tab „Buchungen“ unter „So funktioniert's“.",
           "Fixkosten je Monat und Jahr, feste Einnahmen, Sparraten und Abos; „Ausgeblieben“ zählt Verträge, deren Zahlung fehlt.",
           "Jeder Vertrag hat Zyklus, Betrag, Jahressumme, nächste Buchung, Status (läuft, ausgeblieben, beendet) und Preisänderungen; schwankende Beträge zählen als „variabel“.",
@@ -4333,6 +4418,7 @@
           "Antippen oder darüberfahren zeigt die Werte.",
         ],
         pruefungen: [
+          CLAUDE_HILFE,
           "<b>Bereiche und Zahlen (neu in 1.44):</b> Die offenen Hinweise stehen in farbigen Bereichen – rot „Wichtig“, orange „Prüfen“, blau „Hinweise“ –, jeder mit seiner Anzahl in Orange. Zusammen ergeben sie die Zahl am Reiter „Prüfungen“, am Tab „Kontoauszüge“ und ihren Anteil links bei „Finanzen“. Oben steht die Aufteilung, antippen springt zum Bereich.",
           "Unter jedem Hinweis (auch auf der Übersicht): <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b> – mit Text, Quelle und deiner Antwort; als Aufgabe mit Titel = Hinweis und Tag #Finanzen. Danach steht dort „Als Aufgabe angelegt: …“ mit Link – auf jedem Gerät (die Aufgabe merkt sich in peBs Familienaufgaben ab 1.13.0, aus welchem Eintrag sie kommt; erledigt mit „erledigt“ dahinter, gelöscht ohne Hinweis; vorher angelegte nur auf dem Gerät, mit dem sie angelegt wurden).",
           "Hinweise und Vorschläge: Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen, Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue oder kleine Abos, doppelte Verträge, Gebühren und Dispo, knapper Kontostand, große Ausgaben.",
@@ -4349,6 +4435,7 @@
           "Dazu der Abgleich mit den Verträgen von Finanzguru, Erstattungen mit dem passenden Kauf und woher die Kategorien kommen (Finanzguru, Bestellliste, Stichwörter, eigene, Regeln) – samt deinen eigenen Regeln und Namen (zum Löschen).",
         ],
         steuer: [
+          CLAUDE_HILFE,
           "Je Jahr: Handwerkerleistungen, haushaltsnahe Dienstleistungen, Kinderbetreuung, Spenden (bis 300 € genügt der Kontoauszug), Krankheitskosten, Versicherungen und Bankentgelte – mit Quelle und Stand der Regeln.",
           "Erkannt an Mustern in den Buchungen – für die Steuererklärung sind die Belege maßgeblich.",
           "Eine Art aufklappen: darunter <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b> – Teilen z. B. an den Steuerberater; mit Summe, möglicher Ermäßigung, Erklärung, Quelle und allen gezeigten Zahlungen (Tags #Finanzen, #Steuern).",
@@ -4519,6 +4606,16 @@
       return `<div class="ablage"><div class="klein">${titel}</div><div class="pfad">📁 ${esc(e ? e.text : (a.text || "Synology Drive"))}</div>${unten}</div>`;
     }
 
+    // ab 1.50.0: Reiter für die Fragen an Claude (Baustein „Weitergeben“ schickt ihn mit) und die orange Zahl je Eintrag
+    // bzw. Bereich – Schlüssel wie bei PebsWeitergeben.knoepfe
+    pebsReiter() {
+      return this._tab;
+    }
+
+    _cz(...ids) {
+      return PebsWeitergeben.claudeZahl(this, PebsWeitergeben.claudeAnzahl(this, HERKUNFT, ...ids));
+    }
+
     // Weitergeben (Kopieren, Teilen, Als Aufgabe): Hinweis mit Quelle und deiner Antwort
     _hinweisWg(h, q) {
       const s = h.antwort || {};
@@ -4551,7 +4648,7 @@
         !zu && s.notiz ? `<span class="chip" title="${esc(s.notiz)}"><ha-icon icon="mdi:note-text-outline"></ha-icon>Notiz</span>` : "",
         `<select class="st-wahl st-${esc(st)}" data-hinweis="${esc(h.id)}" data-vorher="${esc(st)}" data-spaeter="${esc(s.spaeter || "")}" title="Zustand ändern" aria-label="Zustand von „${esc(h.titel)}“">${statusWahl(st, s.spaeter)}</select>`,
       ].join("")}</div>`;
-      return `<div class="hinweis ${h.schwere} ${zu ? "zu" : ""} ${ohneTun ? "ohne-tun" : ""} ${st === "spaeter" ? "zurueck" : ""}" data-hinweis="${esc(h.id)}"><div class="ht">${haken}<span class="htt">${esc(h.titel)}</span></div>
+      return `<div class="hinweis ${h.schwere} ${zu ? "zu" : ""} ${ohneTun ? "ohne-tun" : ""} ${st === "spaeter" ? "zurueck" : ""}" data-hinweis="${esc(h.id)}"><div class="ht">${haken}<span class="htt">${esc(h.titel)}${this._cz(`hinweis:${h.id}`)}</span></div>
         <div class="hx">${esc(h.text)}</div>
         ${q ? `<div class="klein">Quelle: ${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noreferrer">${esc(q.titel)}</a>` : esc(q.titel)} (${esc(q.stand)})</div>` : ""}
         ${chips}
@@ -4672,7 +4769,7 @@
       const p = d.prognose;
       return `
         <div class="kpis">${kpis}</div>
-        ${hinweise.length ? `<h3><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>Wichtig<span class="r"><a href="#" data-tab="pruefungen">alle ${(d.hinweise || []).filter((h) => h.offen).length}</a></span></h3>${hinweise.map((h) => this._hinweisHtml(h)).join("")}` : ""}
+        ${hinweise.length ? `<h3><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>Wichtig${this._cz(hinweise.map((h) => `hinweis:${h.id}`))}<span class="r"><a href="#" data-tab="pruefungen">alle ${(d.hinweise || []).filter((h) => h.offen).length}</a></span></h3>${hinweise.map((h) => this._hinweisHtml(h)).join("")}` : ""}
         <h3><ha-icon icon="mdi:chart-bar"></ha-icon>Einnahmen und Ausgaben je Monat</h3>
         <div class="leg"><span><i style="background:#43a047"></i>Einnahmen</span><span><i style="background:#e53935"></i>Ausgaben</span><span><i style="background:#fb8c00"></i>Sparen</span><span><i style="background:${BLAU}"></i>Übrig</span></div>
         <div class="chart" data-chart="monate"></div>
@@ -4901,7 +4998,7 @@
       const umb = !!b.umbuchung;
       const imZweck = b.zweck_fund?.art === "beleg"; // Artikel aus dem Beleg stehen schon in der Zweck-Zeile (ab 1.43)
       return `<div class="zeile klickbar${umb ? " umb" : ""}" data-aktion="umschalten|${esc(id)}">
-        <div><div class="n">${esc(name)}${b.name_eigen ? `<ha-icon class="eigen" icon="mdi:pencil-outline" title="${esc(`Eigener Name – im Export: ${original}`)}"></ha-icon>` : ""}${marken}</div><div class="u">${datum(b.datum)} · ${esc(b.kategorie)}${b.unterkategorie && b.unterkategorie !== b.kategorie ? ` / ${esc(b.unterkategorie)}` : ""}${mitKonto ? "" : ` · ${esc(b.konto)}`}</div>${this._empfaengerZeile(b)}${this._zweckZeile(b, auf)}${!imZweck && b.bestellung && (b.bestellung.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:cart-outline"></ha-icon>${esc(b.bestellung.artikel[0])}${b.bestellung.artikel.length + (b.bestellung.mehr || 0) > 1 ? ` <span class="klein">+${b.bestellung.artikel.length + (b.bestellung.mehr || 0) - 1}</span>` : ""}</div>` : ""}${b.google && imZweck && !googleKurz(b.google) ? "" : b.google ? `<div class="u best"><ha-icon icon="${googleSymbol(b.google)}"></ha-icon>${esc(b.google.produkt || "Google")}${googleKurz(b.google) ? ` <span class="klein">· ${esc(googleKurz(b.google))}</span>` : ""}</div>` : b.google_ohne_beleg && !b.umbuchung ? `<div class="u best grau"><ha-icon icon="mdi:google"></ha-icon>kein Beleg im Postfach</div>` : ""}${imZweck && b.paypal_beleg?.art !== "rate" ? "" : this._ppBelegZeile(b)}${this._paarZeile(b)}${this._kryptoZeile(b)}${!imZweck && b.einkauf && (b.einkauf.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:receipt-text-outline"></ha-icon>${esc(b.einkauf.artikel[0])}${(b.einkauf.anzahl || 0) > 1 ? ` <span class="klein">+${b.einkauf.anzahl - 1}</span>` : ""}</div>` : ""}${b.bon_teil ? `<div class="u best grau"><ha-icon icon="mdi:call-split"></ha-icon>Teil ${esc(b.bon_teil.nr)} von ${esc(b.bon_teil.anzahl)} · Kassenzettel ${esc(b.bon_teil.haendler || "")}</div>` : ""}</div>
+        <div><div class="n">${esc(name)}${b.name_eigen ? `<ha-icon class="eigen" icon="mdi:pencil-outline" title="${esc(`Eigener Name – im Export: ${original}`)}"></ha-icon>` : ""}${marken}${this._cz(`buchung:${b.id}`)}</div><div class="u">${datum(b.datum)} · ${esc(b.kategorie)}${b.unterkategorie && b.unterkategorie !== b.kategorie ? ` / ${esc(b.unterkategorie)}` : ""}${mitKonto ? "" : ` · ${esc(b.konto)}`}</div>${this._empfaengerZeile(b)}${this._zweckZeile(b, auf)}${!imZweck && b.bestellung && (b.bestellung.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:cart-outline"></ha-icon>${esc(b.bestellung.artikel[0])}${b.bestellung.artikel.length + (b.bestellung.mehr || 0) > 1 ? ` <span class="klein">+${b.bestellung.artikel.length + (b.bestellung.mehr || 0) - 1}</span>` : ""}</div>` : ""}${b.google && imZweck && !googleKurz(b.google) ? "" : b.google ? `<div class="u best"><ha-icon icon="${googleSymbol(b.google)}"></ha-icon>${esc(b.google.produkt || "Google")}${googleKurz(b.google) ? ` <span class="klein">· ${esc(googleKurz(b.google))}</span>` : ""}</div>` : b.google_ohne_beleg && !b.umbuchung ? `<div class="u best grau"><ha-icon icon="mdi:google"></ha-icon>kein Beleg im Postfach</div>` : ""}${imZweck && b.paypal_beleg?.art !== "rate" ? "" : this._ppBelegZeile(b)}${this._paarZeile(b)}${this._kryptoZeile(b)}${!imZweck && b.einkauf && (b.einkauf.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:receipt-text-outline"></ha-icon>${esc(b.einkauf.artikel[0])}${(b.einkauf.anzahl || 0) > 1 ? ` <span class="klein">+${b.einkauf.anzahl - 1}</span>` : ""}</div>` : ""}${b.bon_teil ? `<div class="u best grau"><ha-icon icon="mdi:call-split"></ha-icon>Teil ${esc(b.bon_teil.nr)} von ${esc(b.bon_teil.anzahl)} · Kassenzettel ${esc(b.bon_teil.haendler || "")}</div>` : ""}</div>
         <div><div class="b ${umb ? "umbb" : betragFarbe(b.betrag)}" ${umb ? `title="Umbuchung zwischen deinen Konten – zählt nicht mit"` : ""}>${umb ? `(${eurVz(b.betrag)})` : eurVz(b.betrag)}</div><div class="bu">${mitStand && ok(b.stand) ? `Stand ${eur(b.stand)}` : esc(b.umsatzart || "")}</div></div>
         ${auf ? `<div class="det" data-aktion="nichts">
           ${b.name_eigen ? `<div class="klein">Im Export: ${esc(original)}${fuerAlle ? " · eigener Name gilt für alle Buchungen davon" : ""}</div>` : ""}
@@ -5324,7 +5421,7 @@
         v.umbuchung ? `<span class="marke grau">Umbuchung</span>` : "",
       ].join("");
       return `<div class="zeile klickbar" data-aktion="umschalten|${esc(id)}">
-        <div><div class="n">${esc(v.name)}${marken}</div><div class="u">${esc(v.zyklus)} · ${esc(v.kategorie)}${v.unterkategorie && v.unterkategorie !== v.kategorie ? ` / ${esc(v.unterkategorie)}` : ""} · ${esc(v.zahlart)}${v.naechste ? ` · nächste ${datumK(v.naechste)}` : ""}</div></div>
+        <div><div class="n">${esc(v.name)}${marken}${this._cz(`vertrag:${v.id}`)}</div><div class="u">${esc(v.zyklus)} · ${esc(v.kategorie)}${v.unterkategorie && v.unterkategorie !== v.kategorie ? ` / ${esc(v.unterkategorie)}` : ""} · ${esc(v.zahlart)}${v.naechste ? ` · nächste ${datumK(v.naechste)}` : ""}</div></div>
         <div><div class="b ${v.richtung === "einnahme" ? "plus" : ""}">${v.variabel ? "ca. " : ""}${eur(v.betrag)}</div><div class="bu">${eur(v.jahresbetrag, 0)} / Jahr</div></div>
         ${auf ? `<div class="det" data-aktion="nichts">
           <div class="chart" data-chart="vertragdetail" data-id="${esc(v.id)}"></div>
@@ -5379,8 +5476,8 @@
           <div><h3><ha-icon icon="mdi:sort-descending"></ha-icon>Teuerste Verträge im Jahr</h3>${hbalken(top)}</div>
         </div>
         ${zyklen.length ? `<h3><ha-icon icon="mdi:sync"></ha-icon>Nach Zyklus (Jahressumme)</h3>${hbalken(zyklen)}` : ""}
-        <h3><ha-icon icon="mdi:format-list-bulleted"></ha-icon>Alle erkannten Verträge</h3>
-        <div class="chips">${Object.keys(gruppen).map((k) => `<button class="${g === k ? "an" : ""}" data-aktion="gruppe|${k}">${namen[k]} (${gruppen[k].length})</button>`).join("")}</div>
+        <h3><ha-icon icon="mdi:format-list-bulleted"></ha-icon>Alle erkannten Verträge${this._cz([...new Set(Object.values(gruppen).flat().map((v) => `vertrag:${v.id}`))])}</h3>
+        <div class="chips">${Object.keys(gruppen).map((k) => `<button class="${g === k ? "an" : ""}" data-aktion="gruppe|${k}">${namen[k]} (${gruppen[k].length})${this._cz(gruppen[k].map((v) => `vertrag:${v.id}`))}</button>`).join("")}</div>
         ${gruppen[g].map((v) => this._vertragZeile(v)).join("") || `<div class="leer">Keine</div>`}
         <div class="klein" style="margin-top:6px">Automatisch erkannt aus wiederkehrenden Buchungen (gleicher Empfänger bzw. SEPA-Mandat, regelmäßiger Abstand, ähnlicher Betrag) und aus den Verträgen, die Finanzguru kennt. Antippen zum Umbenennen, Einordnen, Ignorieren oder als beendet bzw. gekündigt Markieren.</div>
         <h3><ha-icon icon="mdi:calendar-clock"></ha-icon>Zahlungen der nächsten Wochen</h3>
@@ -5511,7 +5608,7 @@
       const namen = (d.anpassungen?.namen || []).map((r, i) => `<div class="zeile"><div><div class="n">${esc(r.name)}</div><div class="u">für alle Buchungen von „${esc(r.gegenpartei)}“</div></div><div><button class="k" data-aktion="nameweg|${i}">Löschen</button></div></div>`).join("");
       return `
         ${stufen.length ? `<div class="g-summe"><span class="g-gesamt"><span class="g-zahl">${offen.length}</span> offen =</span>${stufen.map((s, i) => `${i ? '<span class="g-plus">+</span>' : ""}<button class="g-chip" style="--f:${s.farbe}" data-aktion="zugruppe|${s.key}" title="Zu „${s.name}“"><ha-icon icon="${s.icon}"></ha-icon><span>${s.name}</span><span class="g-zahl">${s.liste.length}</span></button>`).join("")}</div>` : ""}
-        ${stufen.map((s) => `<section class="g-bereich" style="--f:${s.farbe}" data-gruppe="${s.key}"><h3><ha-icon icon="${s.icon}"></ha-icon>${s.name}<span class="g-zahl" title="${s.liste.length} offen">${s.liste.length}</span></h3>${s.liste.map((h) => this._hinweisHtml(h)).join("")}</section>`).join("") || `<h3><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Hinweise und Vorschläge</h3><div class="leer">Alles in Ordnung 👍</div>`}
+        ${stufen.map((s) => `<section class="g-bereich" style="--f:${s.farbe}" data-gruppe="${s.key}"><h3><ha-icon icon="${s.icon}"></ha-icon>${s.name}<span class="g-zahl" title="${s.liste.length} offen">${s.liste.length}</span>${this._cz(s.liste.map((h) => `hinweis:${h.id}`))}</h3>${s.liste.map((h) => this._hinweisHtml(h)).join("")}</section>`).join("") || `<h3><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Hinweise und Vorschläge</h3><div class="leer">Alles in Ordnung 👍</div>`}
         ${this._hBereichHtml("spaeter", "Zurückgestellt", spaeter, "mdi:alarm-snooze")}
         ${this._hBereichHtml("erledigt", "Erledigt", zu, "mdi:check-all")}
         <h3><ha-icon icon="mdi:link-variant"></ha-icon>Lücken im Export</h3>
@@ -5695,12 +5792,12 @@
       if (!jahre.length) return `<div class="leer">Keine steuerlich interessanten Zahlungen gefunden.</div>`;
       const q = d.quellen || {};
       return `<div class="box klein">Zahlungen, die in der Steuererklärung eine Rolle spielen können – erkannt an Empfänger und Verwendungszweck. Das Finanzamt entscheidet im Einzelfall; Rechnungen aufheben. Keine Steuerberatung.</div>
-        ${jahre.map((j) => `<h3><ha-icon icon="mdi:calendar"></ha-icon>${j.jahr}${j.laufend ? " (läuft)" : ""}</h3>
+        ${jahre.map((j) => `<h3><ha-icon icon="mdi:calendar"></ha-icon>${j.jahr}${j.laufend ? " (läuft)" : ""}${this._cz(j.arten.map((a) => `steuer:${j.jahr}:${a.art}`))}</h3>
           ${j.arten.map((a) => {
             const id = `s:${j.jahr}:${a.art}`;
             const auf = this._offen.has(id);
             const quelle = a.q && q[a.q];
-            return `<div class="zeile klickbar" data-aktion="umschalten|${esc(id)}"><div><div class="n">${esc(STEUER_NAMEN[a.art] || a.art)}</div><div class="u">${a.anzahl} Zahlungen${ok(a.max_ermaessigung) ? ` · bis ${eur(a.max_ermaessigung)} Steuerermäßigung möglich` : ""}${ok(a.sonderausgaben) ? ` · ${eur(a.sonderausgaben)} als Sonderausgaben` : ""}${ok(a.bis_300) ? ` · ${a.bis_300}× bis 300 €, ${a.ueber_300}× darüber` : ""}</div></div><div class="b">${eur(a.summe)}</div>
+            return `<div class="zeile klickbar" data-aktion="umschalten|${esc(id)}"><div><div class="n">${esc(STEUER_NAMEN[a.art] || a.art)}${this._cz(`steuer:${j.jahr}:${a.art}`)}</div><div class="u">${a.anzahl} Zahlungen${ok(a.max_ermaessigung) ? ` · bis ${eur(a.max_ermaessigung)} Steuerermäßigung möglich` : ""}${ok(a.sonderausgaben) ? ` · ${eur(a.sonderausgaben)} als Sonderausgaben` : ""}${ok(a.bis_300) ? ` · ${a.bis_300}× bis 300 €, ${a.ueber_300}× darüber` : ""}</div></div><div class="b">${eur(a.summe)}</div>
               ${auf ? `<div class="det" data-aktion="nichts"><div>${esc(a.text || "")}</div>${quelle ? `<div class="klein">Quelle: ${quelle.url ? `<a href="${esc(quelle.url)}" target="_blank" rel="noreferrer">${esc(quelle.titel)}</a>` : esc(quelle.titel)} (${esc(quelle.stand)})</div>` : ""}${this._steuerWg(j, a, quelle)}
                 <table>${a.posten.map((p) => `<tr><td>${datum(p.datum)}</td><td>${esc(p.name)}<div class="klein">${esc(p.zweck)}</div></td><td class="z">${eur(p.betrag)}</td></tr>`).join("")}</table>
                 ${a.anzahl > a.posten.length ? `<div class="klein">… und ${a.anzahl - a.posten.length} weitere</div>` : ""}

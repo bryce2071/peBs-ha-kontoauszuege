@@ -438,6 +438,20 @@
 - Hier: `_tab_pruefungen` – `stufen` (Wichtig, Prüfen, Hinweise) mit `.g-summe` und `section.g-bereich`; die Zahl am Reiter
   bleibt `.tabs .zahl` (Summe = `sensor.pebs_kontoauszuege_hinweise`).
 
+## Fragen an Claude als orange Zahl (ab 1.50.0, Regel für alle peBs-Karten mit „Claude fragen“)
+
+- Wunsch des Nutzers (27.12.2026): Alles, was er in Home Assistant in ein Claude-Feld eingibt, bekommt eine orange Zahl
+  und zählt in jedem Bereich mit, wo das geht – vom Absenden, bis die Antwort gesehen ist.
+- Der Baustein „Weitergeben“ (gleich in allen peBs-Karten, Stand peBs Assistent 1.97.0) schickt beim Fragen den Reiter
+  mit (`pebsReiter()` der Karte) und hat die Helfer `claudeAnzahl` (je Eintrag, Schlüssel wie bei
+  `PebsWeitergeben.knoepfe`), `claudeJeReiter` (Fragen ohne oder mit unbekanntem Reiter zählen beim angegebenen Reiter,
+  so ergeben die Reiter zusammen alle Fragen der Karte), `claudeZahl` (orange mit Sprechblase, `.pebs-claude-zahl`) und
+  `claudeNeu` (in `set hass`: neu zeichnen, wenn sich die Zahlen ändern). Daten: `sensor.pebs_assistent_in_arbeit`,
+  Attribute `claude_schluessel` und `claude_reiter`. peBs Menü-Zahlen färbt die Zahl grau, wenn „Fragen an Claude“ der
+  Karte nicht mitzählt.
+- Hier: `_cz(...ids)` (Zahl je Eintrag bzw. Summe eines Bereichs), Reiter über `claudeJeReiter` (ältere Fragen ohne Reiter bei „Übersicht“). Einträge: Hinweise (`hinweis:`), Buchungen (`buchung:`), Verträge (`vertrag:`), Steuer (`steuer:<Jahr>:<Art>`). Bereiche: Wichtig/Prüfen/Hinweise und Zurückgestellt/Erledigt in „Prüfungen“, „Wichtig“ in der Übersicht, Vertragsgruppen (Chips) und „Alle erkannten Verträge“, Steuerjahre. Hilfe: `CLAUDE_HILFE` oben in „So funktioniert's“ der Reiter mit „Claude fragen“.
+- Neue Einträge mit „Claude fragen“ bekommen die Zahl ebenso, neue Bereiche die Summe ihrer Einträge.
+
 ## Dubletten (Regel für alle peBs-Integrationen, festgelegt am 27.12.2026)
 
 - Wunsch des Nutzers: Vor jedem automatischen Anlegen oder Übernehmen prüfen, ob es das schon gibt.
