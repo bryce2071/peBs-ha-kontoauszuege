@@ -129,6 +129,15 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   zweite. Trägt die Abbuchung den Google-Beleg einer PayPal-Zahlung, geht er an die Zahlung im PayPal-Konto. Beide
   Buchungen zeigen mit ⇄, wozu sie gehören; aufgeklappt „Beide zeigen“ und „Abbuchung doch mitzählen“ (Dienst
   `buchung` mit `umbuchung: false`, „Wieder automatisch“ setzt es zurück). Der Tab „Prüfungen“ zählt die Paare.
+- **Krypto-Käufe und Wallet** (ab 1.48): Führt Finanzguru ein Wallet als Konto (Name mit „Wallet“, „BTC“, „Bitcoin“
+  o. Ä.), steht jeder Kauf zweimal im Export – als Zahlung an die Börse und als Gutschrift im Wallet, die Finanzguru als
+  „Kapitalerträge“ einordnet. Die Integration verbindet eine Gutschrift mit dem Kauf bei einer Krypto-Börse (Name im
+  Text oder Kategorie Sparen/Krypto, keine Umbuchung – bei PayPal die Zahlung im PayPal-Konto) vom selben Tag bis fünf
+  Tage davor, Wert 90–105 % des Kaufs, eins zu eins. Die Gutschrift zählt dann als Umbuchung in „Sparen / Krypto“ – nicht
+  als Einnahme und nicht als eigener Vertrag; gezählt wird der Kauf. Beide Buchungen zeigen das (Feld `krypto` im Dienst
+  `buchungen`: `rolle` `kauf`/`gutschrift`, `id`, `datum`, `konto`, `betrag`, `tage`, an der Gutschrift `name`); der
+  Tab „Prüfungen“ zählt verbundene Gutschriften, Gutschriften ohne Kauf (bleiben Einnahme, z. B. Prämien) und Käufe ohne
+  Gutschrift. „Doch als Einnahme zählen“ an der Gutschrift (Dienst `buchung` mit `umbuchung: false`) löst die Verbindung.
 - **Umbenennen:** Jede Buchung kann eine eigene Überschrift bekommen – nur für sie oder für alle Buchungen
   derselben Gegenpartei, auch künftige. Der Name aus dem Export bleibt sichtbar und durchsuchbar; Verträge und
   Händler-Auswertung rechnen mit dem Original weiter.

@@ -403,6 +403,9 @@ def kurz(b: dict[str, Any]) -> dict[str, Any]:
             "kategorie_hinweis": b.get("_kat_hinweis") or "",
             # PayPal: dieselbe Zahlung im PayPal-Konto bzw. ihre Abbuchung bei Karte oder Bank (paare.py)
             "paar": dict(b["_paar"]) if b.get("_paar") else None,
+            # ab 1.48.0: Kauf bei einer Krypto-Börse ↔ Gutschrift im Wallet (krypto.py: rolle kauf/gutschrift, id,
+            # datum, konto, betrag, tage; an der Gutschrift auch name)
+            "krypto": dict(b["_krypto"]) if b.get("_krypto") else None,
             # ab 1.27.0: wer das Geld wirklich bekommt, wenn es nicht die Gegenpartei ist (PayPal bucht bei Bank oder
             # Karte ab – Empfänger ist das PayPal-Konto, paypal_fuer der Händler, der es von dort bekommt)
             "empfaenger": b.get("_empfaenger") or "", "paypal_fuer": b.get("_paypal_fuer") or "",

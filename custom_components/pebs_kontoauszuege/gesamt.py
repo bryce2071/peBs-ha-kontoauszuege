@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import auswertung, bestellungen, einkaeufe, google as google_belege, haendler_belege, paare, paypal_belege, pruefungen, verbund, \
-    vertraege, wissen, zweck
+from . import auswertung, bestellungen, einkaeufe, google as google_belege, haendler_belege, krypto, paare, \
+    paypal_belege, pruefungen, verbund, vertraege, wissen, zweck
 from .buchungen import aktiv, auszuege_liste, echt, empfaenger_namen, fuer_analyse, salden
 from .hilfen import name_norm, plus_tage, r2, tage, text_norm
 from .kategorien import (
@@ -274,6 +274,12 @@ def vorbereiten(liste: list[dict[str, Any]], anpassungen: dict[str, Any],
     paare.empfaenger_setzen(aus)
     # ab 1.28.0: Lastschrift von PayPal ohne Zahlung im PayPal-Konto → für Verträge der Händler aus dem PayPal-Konto
     paare.haendler_angleichen(aus)
+    # ab 1.48.0: Gutschrift im Krypto-Konto (Wallet) zu einem Kauf bei der Börse ist dessen Gegenbuchung – Umbuchung,
+    # keine Einnahme (Finanzguru: „Kapitalerträge“); nach den PayPal-Paaren, damit der Kauf die Zahlung im
+    # PayPal-Konto ist
+    for g, _ in krypto.verbinden(aus):
+        if g["_kat_quelle"] in ("finanzguru", "peBs"):  # eigene Kategorie bzw. Regel bleibt
+            _kategorie_setzen(g, {"haupt": "Sparen", "unter": "Krypto", "quelle": "peBs"})
     if einkauf is not None:  # zuletzt: die Teile übernehmen die fertig eingeordnete Buchung
         einkaeufe_anwenden(aus, einkauf)
     return aus
@@ -331,7 +337,8 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
     # Verträge (Bank-Sicht). Ab 1.28.0 ohne die Gegenbuchungen von Zahlungen mit PayPal (paare.spiegel): Den Vertrag
     # trägt die Zahlung beim Händler im PayPal-Konto – sonst wurde aus jedem Abo über PayPal ein zweiter Vertrag beim
     # Girokonto mit eigenen „nächsten Zahlungen“.
-    bank = [b for b in buchungen if b["_echt"] and not paare.spiegel(b)]
+    # Ab 1.48.0 auch ohne Gutschriften im Wallet zu einem Kauf (krypto.gegenbuchung) – sonst wurden sie eigene Verträge.
+    bank = [b for b in buchungen if b["_echt"] and not paare.spiegel(b) and not krypto.gegenbuchung(b)]
     liste = vertraege.erkennen(bank, k)
     abbuchungskonten(liste, bank)
     bekannt = vertraege.ids_vergeben(liste, kontext.get("bekannte_vertraege") or {}, stand)
@@ -452,6 +459,7 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
             "kategorie_quellen": _zaehlen(b["_kat_quelle"] for b in buchungen),
             "paypal_paare": paare.uebersicht(buchungen),
             "zweck": zweck.uebersicht(buchungen, stand),
+            "krypto": krypto.uebersicht(buchungen),
         },
         "steuer": auswertung.steuer(buchungen, stand),
         "erstattungen": auswertung.erstattungen(buchungen, stand),

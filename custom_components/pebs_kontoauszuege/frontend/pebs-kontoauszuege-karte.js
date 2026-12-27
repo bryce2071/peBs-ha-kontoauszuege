@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.47.0";
+  const VERSION = "1.48.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -575,6 +575,8 @@
     .bestellung table.teile td.r { text-align:right; } .bestellung .rot { color:${ROT}; }
     .bestellbox { padding:0 10px; } .bestellbox h4 { margin:12px 0 4px; font-size:.86rem; }
     .u.best.grau { font-style:italic; opacity:.85; }
+    .u.best.krypto { white-space:normal; align-items:flex-start; } /* ab 1.48: Kauf ↔ Gutschrift im Wallet, darf umbrechen */
+    .krypto-info ha-icon { --mdc-icon-size:14px; vertical-align:-2px; }
     .googlebox { border-left-color:#34a853; background:rgba(52,168,83,.07); }
     .paarbox { border-left-color:#8e24aa; background:rgba(142,36,170,.06); } .paarbox .knoepfe button { font-size:.75rem; padding:2px 9px; }
     .googlebox ul { margin:4px 0 4px 18px; padding:0; } .googlebox a, .googlelinks a { color:var(--primary-color); }
@@ -4265,6 +4267,7 @@
           "Diagramme: Einnahmen und Ausgaben je Monat, Kontostände im Verlauf, Ausgaben diesen Monat und die Prognose des Girokontos für 90 Tage aus den erwarteten Buchungen. Ein Tipp auf einen Balken, Punkt oder Ring zeigt die Werte in einem Zettel zum Markieren und Kopieren.",
         ],
         buchungen: [
+          "<b>Krypto-Käufe und Wallet (neu in 1.48):</b> Führt Finanzguru dein Wallet (z. B. „Bitcoin Wallet“) als Konto, steht jeder Kauf zweimal da: als Zahlung an die Börse und als Gutschrift im Wallet. Finanzguru ordnete die Gutschrift als „Kapitalerträge“ ein – jeder Kauf zählte so auch als Einnahme, und aus den Gutschriften wurden eigene Verträge („Unbekannt“). Jetzt gehört die Gutschrift zum Kauf (gleicher Tag bzw. bis 5 Tage danach, Wert höchstens 10 % darunter oder 5 % darüber): Sie ist eine Umbuchung in „Sparen / Krypto“, gezählt wird der Kauf. Am Kauf steht „im … angekommen“, an der Gutschrift der Zweck „Gutschrift aus dem Kauf bei …“; aufgeklappt springst du zur anderen Buchung. Gutschriften ohne Kauf (z. B. Prämien) zählen weiter als Einnahme. War es doch kein Kauf: Gutschrift aufklappen und „Doch als Einnahme zählen“ tippen („Wieder automatisch“ nimmt das zurück).",
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
           "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
           "Die Suche findet Händler, eigene Namen, Verwendungszweck, Beträge und den Titel zugeordneter Rechnungen; mit -wort schließt du etwas aus. „In den Kontoauszügen ansehen“ im peBs Assistenten springt hierher und sucht die Zahlung gleich (alle Zeiträume). Filter nach Konto, Kategorie, Einnahmen oder Ausgaben und Zeitraum, dazu die Sortierung; „Filter zurücksetzen“ hebt sie auf.",
@@ -4303,6 +4306,7 @@
           "Hat der peBs Assistent einer Buchung eine Rechnung zugeordnet, steht sie aufgeklappt darunter – ein Tipp auf den Titel öffnet sie im Assistenten, „Zuordnung lösen“ nimmt sie weg.",
         ],
         vertraege: [
+          "<b>Krypto-Sparplan nur einmal (neu in 1.48):</b> Gutschriften im Wallet (z. B. „Bitcoin Wallet“), die zu einem Kauf bei der Börse gehören, sind keine eigenen Verträge mehr („Unbekannt“, Kapitalerträge) und zählen nicht mehr bei den festen Einnahmen. Der Sparplan steht nur noch als Kauf da – mehr dazu im Tab „Buchungen“ unter „So funktioniert's“.",
           "Fixkosten je Monat und Jahr, feste Einnahmen, Sparraten und Abos; „Ausgeblieben“ zählt Verträge, deren Zahlung fehlt.",
           "Jeder Vertrag hat Zyklus, Betrag, Jahressumme, nächste Buchung, Status (läuft, ausgeblieben, beendet) und Preisänderungen; schwankende Beträge zählen als „variabel“.",
           "<b>So werden Verträge erkannt (ab 1.16.0):</b> zuerst an der Nummer im Verwendungszweck – Vertrags-, Versicherungs-, Kunden- oder Ratenplannummer, die in mehreren Buchungen steht. Das klappt über alle Formate der Exporte hinweg (alte Buchungstexte mit SEPA-Angaben, Monate ohne Mandat) und auch, wenn die Nummer am Wort hängt. Steht „neu (bisher: alt)“ im Text, läuft der Vertrag unter der neuen Nummer weiter. Läuft unter einer Kundennummer ein Ratenplan mit eigener Nummer neben den Rechnungen (z. B. fürs Handy), ist er ein eigener Vertrag – Rechnungen mit ähnlichem Betrag kommen nicht hinein. Viele Versicherer ziehen alle Verträge eines Kunden mit derselben Gläubiger-ID und demselben Mandat ein: Verschiedene Nummern bleiben deshalb verschiedene Verträge (z. B. Kfz- und Zusatz-Krankenversicherung), und ein neuer Betrag zählt nur als Preisänderung, wenn die Nummer gleich ist – ohne Nummer, wenn Gläubiger und Art (Unterkategorie) passen. Jährliche Beiträge mit wechselnder Höhe (z. B. Kfz) stehen samt Vorgeschichte in einem Vertrag; ein Gehalt mit Urlaubs- und Weihnachtsgeld ist ein Vertrag mit schwankendem Betrag. Heißen mehrere Verträge gleich (z. B. nur nach dem Versicherer), hängen Art und Nummer aus dem Verwendungszweck daran, etwa „… Kfz-Versicherung 12345678“. Ohne Nummer zählen wie bisher Mandat bzw. Gegenpartei. Telefonnummern, Mandats-, End-to-End- und Bestellnummern zählen nie als Vertragsnummer.",
@@ -4340,6 +4344,7 @@
           "<b>Buchungen zum Hinweis:</b> „Buchungen“ unter einem Hinweis öffnet den Tab „Buchungen“ mit genau den Buchungen dazu; oben steht dann „Hinweis: …“ – ein Tipp darauf zeigt wieder alle Buchungen.<ul><li>Verträge: alle Zahlungen des Vertrags.</li><li>„Mehr als sonst“: die Kategorie im genannten Monat, gezählt wie im Hinweis (ohne Umbuchungen, z. B. PayPal-Aufladungen) – Abbuchungen minus Gutschriften ergeben genau seinen Betrag.</li><li>„Doppelt abgebucht?“ und „Große Ausgabe“: genau diese Buchungen.</li><li>Rücklastschrift: alle Zahlungen der Gegenpartei.</li><li>„Lücke im Export“ (neu in 1.18): die vorhandenen Buchungen des Kontos vom letzten passenden Tag bis zur Lücke.</li><li>„Im Minus“ (neu in 1.18): die Buchungen des Kontos in den 30 Tagen bis zum tiefsten Stand – was es so weit ins Minus zog. „12 Monate“ in der Zeitraum-Auswahl zeigt das ganze Jahr des Kontos.</li><li>„Bankgebühren“ (neu in 1.18): alle Buchungen mit Entgelt oder Zinsen der 12 Monate. Bei einer Abhebung am Automaten mit Entgelt steht die ganze Abhebung da; die Kachel „Entgelte und Zinsen“ zählt davon nur das Entgelt und ergibt genau den Betrag des Hinweises.</li><li>„kleine Abos“ und „Mehrfach“ (neu in 1.18): die Zahlungen dieser Verträge der letzten 12 Monate. Der Hinweis rechnet mit dem heutigen Preis aufs Jahr – hat sich ein Preis geändert, weicht die Summe etwas ab.</li></ul>Keinen Knopf haben nur Hinweise ohne eigene Buchungen (Prognose, Rücklage, viel Geld auf dem Girokonto, Export).",
           "<b>PayPal: Zahlung und Abbuchung (neu in 1.20):</b> Wie viele Abbuchungen bei Karte oder Bank zu einer Zahlung im PayPal-Konto gehören – von Finanzguru als Umbuchung markiert oder von der Integration selbst erkannt (diese zählten vorher doppelt; „Diese zeigen“ listet sie). Woran sie erkannt wurden, steht an der aufgeklappten Buchung; dort lässt sich eine auch wieder mitzählen.",
           "<b>Anderes PayPal-Konto (neu in 1.38):</b> Unter „PayPal: Zahlung und Abbuchung“ steht jedes weitere PayPal-Konto, das von deinen Bankkonten abbucht – mit Anzahl, Summe, Zeitraum und häufigsten Händlern. Trag dort einen Namen ein (z. B. den deines Partners), dann steht er an allen Buchungen; leer speichern entfernt ihn. Hat jemand Mandate bei zwei Bankkonten, stehen sie einzeln da und können gleich heißen.",
+          "<b>Krypto: Kauf und Gutschrift im Wallet (neu in 1.48):</b> Wie viele Gutschriften im Wallet zu einem Kauf bei der Börse gehören und deshalb als Umbuchung zählen (nicht als Einnahme, kein Vertrag), welche keinen Kauf haben (zählen als Einnahme, z. B. Prämien) und welche Käufe seit der ersten Buchung im Wallet keine Gutschrift haben – je mit „Diese zeigen“.",
           "<b>PayPal: Abbuchungen ohne Zahlung im PayPal-Konto (neu in 1.29):</b> Darunter steht, wie viele Abbuchungen von PayPal jetzt als Ausgabe zählen, weil im PayPal-Konto nur die automatische Aufladung steht, und wie viele Umbuchung bleiben (PayPal selbst bzw. ohne Händler, oder mit passender Zahlung im PayPal-Konto) – je mit Summe und „Diese zeigen“.",
           "Dazu der Abgleich mit den Verträgen von Finanzguru, Erstattungen mit dem passenden Kauf und woher die Kategorien kommen (Finanzguru, Bestellliste, Stichwörter, eigene, Regeln) – samt deinen eigenen Regeln und Namen (zum Löschen).",
         ],
@@ -4896,7 +4901,7 @@
       const umb = !!b.umbuchung;
       const imZweck = b.zweck_fund?.art === "beleg"; // Artikel aus dem Beleg stehen schon in der Zweck-Zeile (ab 1.43)
       return `<div class="zeile klickbar${umb ? " umb" : ""}" data-aktion="umschalten|${esc(id)}">
-        <div><div class="n">${esc(name)}${b.name_eigen ? `<ha-icon class="eigen" icon="mdi:pencil-outline" title="${esc(`Eigener Name – im Export: ${original}`)}"></ha-icon>` : ""}${marken}</div><div class="u">${datum(b.datum)} · ${esc(b.kategorie)}${b.unterkategorie && b.unterkategorie !== b.kategorie ? ` / ${esc(b.unterkategorie)}` : ""}${mitKonto ? "" : ` · ${esc(b.konto)}`}</div>${this._empfaengerZeile(b)}${this._zweckZeile(b, auf)}${!imZweck && b.bestellung && (b.bestellung.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:cart-outline"></ha-icon>${esc(b.bestellung.artikel[0])}${b.bestellung.artikel.length + (b.bestellung.mehr || 0) > 1 ? ` <span class="klein">+${b.bestellung.artikel.length + (b.bestellung.mehr || 0) - 1}</span>` : ""}</div>` : ""}${b.google && imZweck && !googleKurz(b.google) ? "" : b.google ? `<div class="u best"><ha-icon icon="${googleSymbol(b.google)}"></ha-icon>${esc(b.google.produkt || "Google")}${googleKurz(b.google) ? ` <span class="klein">· ${esc(googleKurz(b.google))}</span>` : ""}</div>` : b.google_ohne_beleg && !b.umbuchung ? `<div class="u best grau"><ha-icon icon="mdi:google"></ha-icon>kein Beleg im Postfach</div>` : ""}${imZweck && b.paypal_beleg?.art !== "rate" ? "" : this._ppBelegZeile(b)}${this._paarZeile(b)}${!imZweck && b.einkauf && (b.einkauf.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:receipt-text-outline"></ha-icon>${esc(b.einkauf.artikel[0])}${(b.einkauf.anzahl || 0) > 1 ? ` <span class="klein">+${b.einkauf.anzahl - 1}</span>` : ""}</div>` : ""}${b.bon_teil ? `<div class="u best grau"><ha-icon icon="mdi:call-split"></ha-icon>Teil ${esc(b.bon_teil.nr)} von ${esc(b.bon_teil.anzahl)} · Kassenzettel ${esc(b.bon_teil.haendler || "")}</div>` : ""}</div>
+        <div><div class="n">${esc(name)}${b.name_eigen ? `<ha-icon class="eigen" icon="mdi:pencil-outline" title="${esc(`Eigener Name – im Export: ${original}`)}"></ha-icon>` : ""}${marken}</div><div class="u">${datum(b.datum)} · ${esc(b.kategorie)}${b.unterkategorie && b.unterkategorie !== b.kategorie ? ` / ${esc(b.unterkategorie)}` : ""}${mitKonto ? "" : ` · ${esc(b.konto)}`}</div>${this._empfaengerZeile(b)}${this._zweckZeile(b, auf)}${!imZweck && b.bestellung && (b.bestellung.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:cart-outline"></ha-icon>${esc(b.bestellung.artikel[0])}${b.bestellung.artikel.length + (b.bestellung.mehr || 0) > 1 ? ` <span class="klein">+${b.bestellung.artikel.length + (b.bestellung.mehr || 0) - 1}</span>` : ""}</div>` : ""}${b.google && imZweck && !googleKurz(b.google) ? "" : b.google ? `<div class="u best"><ha-icon icon="${googleSymbol(b.google)}"></ha-icon>${esc(b.google.produkt || "Google")}${googleKurz(b.google) ? ` <span class="klein">· ${esc(googleKurz(b.google))}</span>` : ""}</div>` : b.google_ohne_beleg && !b.umbuchung ? `<div class="u best grau"><ha-icon icon="mdi:google"></ha-icon>kein Beleg im Postfach</div>` : ""}${imZweck && b.paypal_beleg?.art !== "rate" ? "" : this._ppBelegZeile(b)}${this._paarZeile(b)}${this._kryptoZeile(b)}${!imZweck && b.einkauf && (b.einkauf.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:receipt-text-outline"></ha-icon>${esc(b.einkauf.artikel[0])}${(b.einkauf.anzahl || 0) > 1 ? ` <span class="klein">+${b.einkauf.anzahl - 1}</span>` : ""}</div>` : ""}${b.bon_teil ? `<div class="u best grau"><ha-icon icon="mdi:call-split"></ha-icon>Teil ${esc(b.bon_teil.nr)} von ${esc(b.bon_teil.anzahl)} · Kassenzettel ${esc(b.bon_teil.haendler || "")}</div>` : ""}</div>
         <div><div class="b ${umb ? "umbb" : betragFarbe(b.betrag)}" ${umb ? `title="Umbuchung zwischen deinen Konten – zählt nicht mit"` : ""}>${umb ? `(${eurVz(b.betrag)})` : eurVz(b.betrag)}</div><div class="bu">${mitStand && ok(b.stand) ? `Stand ${eur(b.stand)}` : esc(b.umsatzart || "")}</div></div>
         ${auf ? `<div class="det" data-aktion="nichts">
           ${b.name_eigen ? `<div class="klein">Im Export: ${esc(original)}${fuerAlle ? " · eigener Name gilt für alle Buchungen davon" : ""}</div>` : ""}
@@ -4909,6 +4914,7 @@
           ${this._hbHtml(b)}
           ${this._ppBelegHtml(b)}
           ${this._paarHtml(b)}
+          ${this._kryptoHtml(b)}
           ${b.kategorie_hinweis ? `<div class="klein hinweis-kat"><ha-icon icon="mdi:information-outline"></ha-icon> ${esc(b.kategorie_hinweis)}</div>` : ""}
           ${ok(b.kontostand) ? `<div class="klein">Kontostand danach: ${eur(b.kontostand)}</div>` : ""}
           <div class="feld"><div><label>Name (Überschrift)</label><input name="name" value="${esc(b.name_eigen || "")}" placeholder="${esc(original)}"></div>
@@ -5517,6 +5523,7 @@
         ${(ab.nur_finanzguru || []).length ? `<div class="klein"><b>Nur Finanzguru:</b> ${ab.nur_finanzguru.map((v) => `${esc(v.name)} (${eur(v.betrag)} ${esc(v.zyklus)})`).join(", ")}</div>` : ""}
         ${this._zweckAbschnitt(p.zweck)}
         ${this._paypalPaare(p.paypal_paare)}
+        ${this._kryptoAbschnitt(p.krypto)}
         <h3><ha-icon icon="mdi:cash-refund"></ha-icon>Erstattungen und Gutschriften (12 Monate)</h3>${erst || `<div class="leer">Keine</div>`}
         <h3><ha-icon icon="mdi:tag-multiple-outline"></ha-icon>Kategorien</h3>
         <div class="klein">Herkunft der Kategorien: ${quellen || "–"}${p.entfernt ? ` · ${p.entfernt} Buchungen von Finanzguru ersetzt` : ""}</div>
@@ -5543,6 +5550,74 @@
       const g = (x.gruppen || [])[Number(was)];
       if (g) this._zuBuchungen({ zweck: "unklar", zeitraum: "eigen", von: g.von, bis: g.bis, empfaenger: g.name });
       else this._zuBuchungen({ zweck: "unklar", zeitraum: was === "alle" ? "alle" : "12m" });
+    }
+
+    // ab 1.48: Kauf bei einer Krypto-Börse ↔ Gutschrift im Wallet (krypto.py) – eine Zeile an beiden Buchungen
+    _kryptoZeile(b) {
+      const k = b.krypto;
+      // an der Gutschrift sagt es schon der Zweck darüber („Gutschrift aus dem Kauf bei …“), außer eine Notiz steht dort
+      if (!k || (k.rolle === "gutschrift" && b.zweck_fund?.quelle === "Kauf im Krypto-Konto")) return "";
+      const text = k.rolle === "gutschrift"
+        ? `aus dem Kauf bei ${k.name || "der Börse"} (${datumK(k.datum)}, ${k.konto}) · Umbuchung`
+        : `im ${k.konto} angekommen: ${eur(k.betrag)} (${datumK(k.datum)})`;
+      return `<div class="u best grau krypto"><ha-icon icon="mdi:bitcoin"></ha-icon>${esc(text)}</div>`;
+    }
+
+    // Aufgeklappt: warum die Gutschrift nicht als Einnahme zählt, mit Sprung zur anderen Buchung
+    _kryptoHtml(b) {
+      const k = b.krypto;
+      if (!k) {
+        // selbst festgelegt: Gutschrift im Wallet zählt als Einnahme – zurück zu „automatisch“
+        const wallet = (this._d?.pruefungen?.krypto?.konten || []).includes(b.konto);
+        return wallet && b.umbuchung_eigen && !b.umbuchung && b.betrag > 0
+          ? `<div class="klein krypto-info"><ha-icon icon="mdi:bitcoin"></ha-icon> Du hast festgelegt, dass diese Gutschrift im Wallet als Einnahme zählt – ohne das gehört sie, wenn einer passt, als Umbuchung zum Kauf bei der Börse.<div class="knoepfe"><button data-aktion="kryptozaehlen|${esc(b.id)}|auto">Wieder automatisch</button></div></div>`
+          : "";
+      }
+      const t = Number(k.tage) || 0;
+      const wann = t === 0 ? "am selben Tag" : `${Math.abs(t) === 1 ? "einen Tag" : `${Math.abs(t)} Tage`} ${t < 0 ? "vor" : "nach"} dem Kauf`;
+      const text = k.rolle === "gutschrift"
+        ? `Diese Gutschrift ist der Kauf bei ${esc(k.name || "der Börse")} vom ${datum(k.datum)} über ${eur(-k.betrag)} (${esc(k.konto)}), gebucht ${wann}. Das Geld ist nur zu Krypto im eigenen Wallet geworden – sie zählt als Umbuchung, nicht als Einnahme (Finanzguru nennt sie „Kapitalerträge“). Gezählt wird der Kauf (Sparen).`
+        : `Dieser Kauf ist im ${esc(k.konto)} am ${datum(k.datum)} mit ${eur(k.betrag)} angekommen (Kurs und Gebühr verschieben den Wert etwas). Die Gutschrift dort zählt als Umbuchung – gezählt wird dieser Kauf (Sparen).`;
+      const knopf = k.rolle === "gutschrift" ? `<div class="knoepfe"><button data-aktion="kryptozaehlen|${esc(b.id)}|ja" title="Falls es doch kein Kauf war, z. B. eine Prämie">Doch als Einnahme zählen</button></div>` : "";
+      return `<div class="klein krypto-info"><ha-icon icon="mdi:bitcoin"></ha-icon> ${text} <a href="#" data-aktion="kryptogegen|${esc(k.id)}">${k.rolle === "gutschrift" ? "Kauf zeigen" : "Gutschrift zeigen"}</a>${knopf}</div>`;
+    }
+
+    async _a_kryptozaehlen(uid, wert, knopf) {
+      await this._sp.speichern(knopf, async () => {
+        try {
+          // umbuchung false: zählt als Einnahme (ohne Kauf); null: wieder automatisch
+          await this._dienst("buchung", { id: uid, umbuchung: wert === "ja" ? false : null });
+          this._meldung(wert === "ja" ? "Die Gutschrift zählt jetzt als Einnahme." : "Die Gutschrift wird wieder automatisch eingeordnet.");
+          await this._laden();
+        } catch (e) {
+          this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
+          throw e;
+        }
+      });
+    }
+
+    _a_kryptogegen(id) {
+      if (id) this._zuBuchungen({ ids: [id], hinweis: "Krypto: Kauf und Gutschrift", zeitraum: "alle" });
+    }
+
+    // Tab „Prüfungen“ (ab 1.48): Gutschriften im Wallet mit und ohne Kauf, Käufe ohne Gutschrift
+    _kryptoAbschnitt(x) {
+      if (!x) return "";
+      const konten = (x.konten || []).map(esc).join(", ");
+      const ohne = x.ohne_kauf_anzahl
+        ? `<br>${x.ohne_kauf_anzahl === 1 ? "Eine Gutschrift hat" : `${zahlF(x.ohne_kauf_anzahl)} Gutschriften haben`} keinen passenden Kauf (z. B. eine Prämie der Börse) und ${x.ohne_kauf_anzahl === 1 ? "zählt" : "zählen"} weiter als Einnahme: ${(x.ohne_kauf || []).slice(0, 3).map((g) => `${eur(g.betrag)} am ${datum(g.datum)}`).join(", ")}${x.ohne_kauf_anzahl > 3 ? " …" : ""}. <a href="#" data-aktion="kryptozeigen|ohne">Diese zeigen</a>`
+        : "";
+      const kaeufe = x.kaeufe_ohne_anzahl
+        ? `<br>${x.kaeufe_ohne_anzahl === 1 ? "Ein Kauf" : `${zahlF(x.kaeufe_ohne_anzahl)} Käufe`} seit ${datum(x.erste)} ${x.kaeufe_ohne_anzahl === 1 ? "hat" : "haben"} keine Gutschrift im Wallet – vielleicht ein anderes Wallet, das nicht in Finanzguru steht. <a href="#" data-aktion="kryptozeigen|kaeufe">Diese zeigen</a>`
+        : "";
+      return `<h3><ha-icon icon="mdi:bitcoin"></ha-icon>Krypto: Kauf und Gutschrift im Wallet</h3>
+        <div class="box klein">${zahlF(x.verbunden || 0)} Gutschriften in ${konten} gehören zu einem Kauf bei der Börse (zusammen ${eur(x.summe || 0, 2)}). Sie sind nur dessen Gegenbuchung und zählen als Umbuchung – nicht als Einnahme und nicht als eigener Vertrag; gezählt wird der Kauf (Sparen).${x.verbunden ? ` <a href="#" data-aktion="kryptozeigen|verbunden">Diese zeigen</a>` : ""}${ohne}${kaeufe}</div>`;
+    }
+
+    _a_kryptozeigen(art) {
+      const x = this._d?.pruefungen?.krypto || {};
+      const was = { verbunden: ["ids", "Krypto: Gutschrift zum Kauf"], ohne: ["ohne_kauf_ids", "Krypto: Gutschrift ohne Kauf"], kaeufe: ["kaeufe_ohne_ids", "Krypto: Kauf ohne Gutschrift"] }[art];
+      if (was) this._zuBuchungen({ ids: x[was[0]] || [], hinweis: was[1], zeitraum: "alle" });
     }
 
     // Tab „Prüfungen“ (ab 1.20): Abbuchungen bei Karte oder Bank, die zu einer Zahlung im PayPal-Konto gehören

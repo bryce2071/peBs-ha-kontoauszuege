@@ -22,6 +22,7 @@ import re
 from typing import Any
 
 from .hilfen import monat, monat_plus, r2, text_norm
+from .krypto import zweck as krypto_zweck
 
 # Wörter, die für sich sagen, worum es geht
 _SAGT = re.compile(
@@ -114,6 +115,8 @@ def ermitteln(b: dict[str, Any]) -> dict[str, str]:
         if (b.get("_haendler_beleg") or {}).get("zuordnung") == "serie" and quelle.startswith("Mail von"):
             aus["quelle"] += ", vermutlich"
         return aus
+    if k := krypto_zweck(b):  # ab 1.48.0: Gutschrift im Wallet aus einem Kauf bei der Börse
+        return k
     if p := b.get("_zweck_paar"):
         return dict(p)
     bank = _bank_text(b)

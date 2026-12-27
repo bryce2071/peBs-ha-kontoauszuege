@@ -241,6 +241,23 @@
   Monatszahlung ist kein neuer Preis, z. B. Gehalt mit Weihnachtsgeld). Karte: Marke „letzte Zahlung ±x %“
   (`_schlussText`), Zeile im Detail und im Kopiertext, Hilfe im Tab „Verträge“. Tests: `tests/test_schlusszahlung.py`
   (erfundene Daten).
+- Krypto-Käufe (ab 1.48.0, `krypto.py`, in `gesamt.vorbereiten` nach `paare.haendler_angleichen`): Gutschrift in einem
+  Krypto-Konto (`kategorien.konto_typ` „Krypto“: Wallet, BTC, Bitcoin …) ↔ Kauf bei einer Börse (Ausgabe bei einem
+  anderen Konto, `finanzguru.KRYPTO` im Text oder `_unter` „Krypto“, selbst keine Umbuchung – bei PayPal also die Zahlung
+  im PayPal-Konto, nicht die Abbuchung). `FENSTER` (Tage vom Kauf bis zur Gutschrift), `ANTEIL` (Wert der Gutschrift zum
+  Kauf), eins zu eins, engste zuerst; Index nach Datum (`bisect`). Beide bekommen `_krypto` (rolle kauf/gutschrift, id,
+  datum, konto, betrag, tage; Gutschrift auch name), die Gutschrift `_umbuchung` und – wenn die Kategorie von Finanzguru
+  oder peBs kommt – „Sparen/Krypto“ (`gesamt._kategorie_setzen`). Eigene Angabe „keine Umbuchung“ (`_umbuchung_eigen`)
+  geht vor: dann keine Verbindung. `gesamt.berechnen` gibt `vertraege.erkennen` keine Gutschriften mit Kauf
+  (`krypto.gegenbuchung`) – vorher wurden daraus Verträge „Unbekannt“ (Einnahmen/Kapitalerträge), und jeder Kauf zählte
+  auch als Einnahme. `zweck.ermitteln` nimmt `krypto.zweck` nach Notiz und Beleg (art „umbuchung“, quelle „Kauf im
+  Krypto-Konto“). `buchungen.kurz` → `krypto`; Übersicht `pruefungen.krypto` (`krypto.uebersicht`: konten, erste,
+  verbunden, summe, ids, ohne_kauf(_anzahl/_ids), kaeufe_ohne(_anzahl/_ids); None ohne Krypto-Konto). Karte:
+  `_kryptoZeile` (am Kauf „im … angekommen“; an der Gutschrift nur, wenn der Zweck darüber es nicht schon sagt),
+  `_kryptoHtml` (Erklärung, „Kauf zeigen“/„Gutschrift zeigen“, „Doch als Einnahme zählen“ bzw. „Wieder automatisch“ über
+  `_a_kryptozaehlen` → Dienst `buchung` mit `umbuchung` false/null), `_kryptoAbschnitt` im Tab „Prüfungen“,
+  `_a_kryptozeigen`; Hilfe in „Buchungen“, „Verträge“ und „Prüfungen“. `finanzguru.krypto_zahlungen` (gleiche Datei in
+  Versicherungen und Strom & Wasser) bleibt unverändert. Tests: `tests/test_krypto.py` (erfundene Daten).
 - Ende eines Vertrags (ab 1.24, `vertraege._ende_anwenden`, aus `anpassen` mit `stand`): `anpassungen.vertraege[id].beendet`
   = Tag der letzten Zahlung beim Markieren (Dienst `vertrag` mit `beendet: true` – den Tag setzt
   `koordinator.async_vertrag` aus dem letzten Ergebnis) → Status „beendet“, `naechste` None, `beendet_eigen`; eine
