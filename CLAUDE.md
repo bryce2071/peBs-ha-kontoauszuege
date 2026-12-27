@@ -269,6 +269,12 @@
   (`warten`). Das Ereignis `pebs_google_play_neue_belege` löst die Übernahme aus. `daten["google"]["quelle"]` ist
   `google_play` bzw. `postfach`; ohne peBs Google Play läuft das eigene Lesen wie bisher (fängt von vorn an, gleiche
   Kennungen). Ändern sich Dienst oder Felder dort, hier mitziehen.
+  Beenden (ab 1.19.2): `_google_zeitplan` wartet nie auf das Ende eines Abrufs, `_google_beenden` (bei
+  `EVENT_HOMEASSISTANT_STOP`) bricht laufende Abrufe ab, und das eigene Lesen speichert nach jeder Runde – vorher hielt
+  ein langer erster Abruf das Beenden von Home Assistant minutenlang auf und fing nach dem Neustart von vorn an.
+  `google.py` seit 1.20.2 auf dem Stand von peBs Google Play 1.1.0 (ältere Belege bis 2012, „Zahlungsart“,
+  Stornierungen kein Kauf); `play_lesen` ohne `guthaben=True` lässt nur mit Play-Guthaben bezahlte Käufe weiter weg
+  (keine Abbuchung).
 - Ändert sich das Lesen so, dass alte Ergebnisse falsch wären: `LESER_VERSION` in `const.py` erhöhen – dann werden alle Exporte neu eingelesen.
 - peBs Einkäufe (ab 1.26.0, Repo peBs-ha-einkaeufe): `koordinator._einkaeufe_holen` ruft vor jeder Auswertung
   `pebs_einkaeufe.bons` (je Bon `id`, `haendler`, `woerter`, `datum`, `summe`, `karte`, `bar`, `gutschein`,
