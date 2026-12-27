@@ -112,6 +112,11 @@ buchungen:
         select:
           options:
             - "unklar"
+    kennung:
+      example: "0123456789ab"
+      advanced: true
+      selector:
+        text:
     sortierung:
       selector:
         select:

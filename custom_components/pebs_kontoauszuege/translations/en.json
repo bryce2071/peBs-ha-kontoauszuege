@@ -166,6 +166,10 @@
         "zweck": {
           "name": "Purpose",
           "description": "unklar = only bookings for which neither the bank nor a receipt, contract or category tells what they were for."
+        },
+        "kennung": {
+          "name": "IBAN identifier",
+          "description": "Checksum of an IBAN (12 characters, as peBs Kontoauszüge builds it – never the IBAN itself). Under “kennung” the response counts the matches with exactly this counterparty IBAN and own transfers to a different IBAN, and says whether it is one of your own accounts (for the GiroCode in peBs Assistent)."
         }
       }
     },

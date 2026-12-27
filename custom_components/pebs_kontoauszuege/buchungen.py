@@ -546,6 +546,8 @@ def suchen(buchungen: list[dict[str, Any]], f: dict[str, Any]) -> dict[str, Any]
                                               ("ein", [b for b in umbuchungen if b["betrag"] > 0]))}
     # mit „gebuehren“: Entgelte und Zinsen darin – bei Abhebungen nur das Entgelt (wie der Hinweis „Bankgebühren“)
     extra = {"summe_gebuehren": r2(sum(b.get("_gebuehr_betrag") or 0.0 for b in treffer))} if f.get("gebuehren") else {}
+    if f.get("kennung"):  # ab 1.49.0: GiroCode im peBs Assistenten – Buchungen mit dieser IBAN?
+        extra["kennung"] = kennung_pruefen(buchungen, alle, str(f["kennung"]))
     return {"anzahl": len(treffer), "summe_ein": r2(ein), "summe_aus": r2(aus), "saldo": r2(ein - aus),
             "umbuchungen": nicht_gezaehlt, "umbuchungen_ausgeblendet": len(alle) - len(treffer),
             "seite": seite, "seiten": seiten, "pro_seite": pro_seite,
@@ -553,6 +555,32 @@ def suchen(buchungen: list[dict[str, Any]], f: dict[str, Any]) -> dict[str, Any]
             "von": min((b["datum"] for b in treffer), default=None), "bis": max((b["datum"] for b in treffer),
                                                                                 default=None),
             **extra, "buchungen": [kurz(b) for b in teil]}
+
+
+def _ueberweisung(b: dict[str, Any]) -> bool:
+    """Selbst überwiesen (Überweisung, Echtzeitüberweisung, Dauerauftrag) – nicht vom Empfänger eingezogen."""
+    art = str(b.get("umsatzart") or "").lower().replace("ü", "ue")
+    return "ueberweisung" in art or "dauerauftrag" in art
+
+
+def kennung_pruefen(alle: list[dict[str, Any]], treffer: list[dict[str, Any]], k: str) -> dict[str, Any]:
+    """Ab 1.49.0 (GiroCode im peBs Assistenten): Gibt es Buchungen mit dieser IBAN? k ist die Kennung wie
+    finanzguru.kennung – der Assistent gibt nie die IBAN weiter und bekommt nur Zahlen und Tage zurück.
+
+    gleich: Treffer mit genau dieser Gegen-IBAN (gleich_zuletzt: die neueste mit Tag, Betrag, Umsatzart);
+    ueberwiesen_anders: eigene Überweisungen und Daueraufträge unter den Treffern an eine andere IBAN (anders_zuletzt)
+    – mit dem Filter empfaenger: Ging das Geld an diesen Empfänger bisher woandershin? Lastschriften zählen dort nicht,
+    weil Firmen oft von einem anderen Konto einziehen, als sie für Überweisungen angeben; eigenes_konto: die IBAN ist
+    eines der eigenen Konten (über alle Buchungen, unabhängig vom Filter)."""
+    def neueste(liste: list[dict[str, Any]]) -> dict[str, Any] | None:
+        b = max(liste, key=lambda x: (x["datum"], x["uid"]), default=None)
+        return {"datum": b["datum"], "betrag": b["betrag"], "umsatzart": b.get("umsatzart") or ""} if b else None
+
+    gleich = [b for b in treffer if b.get("gegen_kennung") == k]
+    anders = [b for b in treffer if b.get("gegen_kennung") and b["gegen_kennung"] != k and b["betrag"] < 0
+              and not b.get("_umbuchung") and _ueberweisung(b)]
+    return {"gleich": len(gleich), "gleich_zuletzt": neueste(gleich), "ueberwiesen_anders": len(anders),
+            "anders_zuletzt": neueste(anders), "eigenes_konto": any(b.get("konto_kennung") == k for b in alle)}
 
 
 def auszug(buchungen: list[dict[str, Any]], konto: str, m: str) -> dict[str, Any]:

@@ -145,3 +145,47 @@ def test_empfaenger_namen(ergebnis, liste):
          {"gegenpartei": "Markt X", "_name": "Markt X"}, {"gegenpartei": "Markt X", "_name": "Markt X", "_bon_teil": {}},
          {"gegenpartei": "Laden", "_name": "Laden", "_name_eigen": "Mein Laden"}, {"_name": "Unbekannt"}]
     assert bu.empfaenger_namen(b) == ["Markt X", "Mein Laden"]
+
+
+def test_kennung_pruefen():
+    # ab 1.49.0 (GiroCode im peBs Assistenten): Buchungen mit einer IBAN – gefragt wird nur mit der Kennung
+    # (finanzguru.kennung), die Antwort nennt Zahlen und Tage, keine Kennungen. Erfundene IBANs.
+    from custom_components.pebs_kontoauszuege.finanzguru import kennung
+
+    laden, anders, giro = (kennung(x) for x in ("DE11111111110000000001", "DE22222222220000000002",
+                                                "DE33333333330000000003"))
+    extra = []
+    for i, (tag, art) in enumerate((("2026-09-03", "Überweisung"), ("2026-10-02", "Dauerauftrag"),
+                                    ("2026-11-03", "Lastschrift"))):
+        b = beispiel._b(tag, -49.9, "Laden Muster GmbH", "Rechnung", "Shopping", "Online", umsatzart=art, bid=f"K{i}")
+        b["gegen_kennung"] = laden
+        extra.append(b)
+    # derselbe Laden zieht von einem anderen Konto ein – eine Lastschrift zählt nicht als „anders überwiesen“
+    b = beispiel._b("2026-11-12", -12.0, "Laden Muster GmbH", "Gebühr", "Shopping", "Online", bid="K3")
+    b["gegen_kennung"] = anders
+    extra.append(b)
+    b = beispiel._b("2026-11-20", 100.0, "Erika Muster", "Taschengeld", umsatzart="Gutschrift", bid="K4")
+    b["konto_kennung"] = giro
+    extra.append(b)
+    bestand: dict = {}
+    bu.zusammenfuehren(bestand, beispiel.haushalt() + extra, beispiel.STAND)
+    liste = gesamt.berechnen(bestand, KONTEXT)["_buchungen"]
+
+    k = bu.suchen(liste, {"kennung": laden, "pro_seite": 1})["kennung"]
+    assert k["gleich"] == 3 and k["gleich_zuletzt"] == {"datum": "2026-11-03", "betrag": -49.9,
+                                                         "umsatzart": "Lastschrift"}
+    assert k["eigenes_konto"] is False
+    # neue IBAN auf einer Rechnung dieses Ladens: bisher ging das Geld per Überweisung woandershin
+    k = bu.suchen(liste, {"kennung": kennung("DE44444444440000000004"), "empfaenger": "laden muster",
+                          "richtung": "aus"})["kennung"]
+    assert k["gleich"] == 0 and k["ueberwiesen_anders"] == 2
+    assert k["anders_zuletzt"]["datum"] == "2026-10-02"
+    # eine Rechnung mit der IBAN, von der der Laden einzieht: bekannt, keine Warnung nötig
+    k = bu.suchen(liste, {"kennung": anders, "empfaenger": "laden muster", "richtung": "aus"})["kennung"]
+    assert k["gleich"] == 1 and k["ueberwiesen_anders"] == 2
+    # eines der eigenen Konten – unabhängig vom Filter
+    assert bu.suchen(liste, {"kennung": giro, "empfaenger": "laden"})["kennung"]["eigenes_konto"] is True
+    # ohne Kennung kein Teil „kennung“; die Buchungen selbst tragen keine Kennungen
+    r = bu.suchen(liste, {"empfaenger": "laden muster"})
+    assert "kennung" not in r
+    assert all("gegen_kennung" not in x and "konto_kennung" not in x for x in r["buchungen"])

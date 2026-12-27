@@ -76,7 +76,15 @@
   Konto aus `auszug`, nach Tag gemischt, `stand` = Stand des jeweiligen Kontos; Summen ohne Umbuchungen. Karte:
   `_auszugKonto` „“ = alle (null = noch nichts gewählt), Monate aus `_auszugMonate`, Konto als Marke
   (`_buchungZeile(b, mitStand, mitKonto)`). Test: `test_auszug_alle_konten`.
-- Andere Integrationen nutzen `pebs_kontoauszuege.buchungen` (Suche, Zeitraum, Richtung, Betrag, `empfaenger`, `beleg`, `bestellung`, `ids`, `vertraege`, `gebuehren`, `auswertung`) mit `return_response`.
+- Andere Integrationen nutzen `pebs_kontoauszuege.buchungen` (Suche, Zeitraum, Richtung, Betrag, `empfaenger`, `beleg`, `bestellung`, `ids`, `vertraege`, `gebuehren`, `auswertung`, `kennung`) mit `return_response`.
+- Kennung prüfen (ab 1.49.0, für den GiroCode im peBs Assistenten): Feld `kennung` im Dienst `buchungen` =
+  `finanzguru.kennung(IBAN)` (Schema nimmt nur 12 Hex-Zeichen – nie eine IBAN). Filtert nichts, sondern hängt
+  `kennung` an die Antwort (`buchungen.kennung_pruefen` über die Treffer samt Umbuchungen): `gleich`/`gleich_zuletzt`
+  (Gegen-IBAN = diese), `ueberwiesen_anders`/`anders_zuletzt` (eigene Überweisungen und Daueraufträge an eine andere
+  IBAN – Lastschriften nicht, Firmen ziehen oft von einem anderen Konto ein; der Assistent fragt mit `empfaenger` und
+  `richtung: aus`), `eigenes_konto` (über alle Buchungen). `kurz` gibt weiter keine Kennungen heraus. Der Assistent
+  bildet die Kennung in `girocode.kennung` nach – ändert sich `finanzguru.kennung`, dort mitziehen. Test:
+  `test_kennung_pruefen` in `tests/test_suche.py`.
 - Eigener Zeitraum (ab 1.30.0): In der Karte ist „Eigener Zeitraum …“ (`zeitraum: "eigen"`) immer wählbar; darunter
   `_eigenHtml` mit Von/Bis (vorbelegt aus `_zeitraumGrenzen` des bisherigen Zeitraums), Betrag ± Abweichung
   (`betragLesen`, deutsches Format → `min`/`max` mit halbem Cent Spiel, `_eigenFilter`) und Empfänger. Betrag und

@@ -166,6 +166,10 @@
         "zweck": {
           "name": "Zweck",
           "description": "unklar = nur Buchungen, bei denen weder die Bank noch ein Beleg, Vertrag oder die Kategorie sagt, wofür sie waren."
+        },
+        "kennung": {
+          "name": "Kennung einer IBAN",
+          "description": "Prüfsumme einer IBAN (12 Zeichen, wie peBs Kontoauszüge sie bildet – nie die IBAN selbst). Die Antwort zählt unter „kennung“ die Treffer mit genau dieser Gegen-IBAN und eigene Überweisungen an eine andere IBAN und sagt, ob es eines der eigenen Konten ist (für den GiroCode im peBs Assistenten)."
         }
       }
     },
