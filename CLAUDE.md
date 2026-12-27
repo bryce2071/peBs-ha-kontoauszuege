@@ -78,6 +78,27 @@
   `kategorien` zählen jede Zahlung einmal: ohne Umbuchungen (Anzahl und Summe je Richtung in `umbuchungen`, die Karte
   zeigt sie unter den Kacheln) und ohne das aufgeteilte Original, wenn Teile davon (`original_id`) unter den Treffern
   sind. Tests: `tests/test_suche.py`.
+- Farben der Beträge (ab 1.21.0/1.22.0, Wunsch des Nutzers): `betragFarbe(v)` – Gutschrift `plus` (grün), Abbuchung
+  ab `ABBUCHUNG_ORANGE` (100 €) Klasse `orange` (`ORANGE` = #ef6c00, bewusst dunkler als `--warning-color`, damit es
+  auf Weiß lesbar bleibt), ab `ABBUCHUNG_ROT` (1.000 €) `minus` (rot), kleinere in der normalen Schriftfarbe; in Cent
+  gerechnet, die Grenzen zählen mit. Gilt in `_buchungZeile` (Buchungen, Auszug, Buchungen zu Hinweisen), nicht für
+  Umbuchungen (grau, siehe unten). `terminFarbe(t)` (Betrag ohne Vorzeichen, Richtung aus `richtung`) für anstehende
+  Zahlungen: `_terminZeile` (Übersicht „Nächste Zahlungen“, Verträge „Zahlungen der nächsten Wochen“) und Kachel
+  „Nächste Abbuchung“ (`_kpi`, CSS `.kpi .w.orange`). Die Liste der Verträge selbst bleibt wie vorher (Einnahmen grün).
+  Bis 1.20.2 fehlte in `_buchungZeile` ein Leerzeichen (`class="b${…}"`) – Gutschriften waren weder grün noch fett noch
+  rechtsbündig. Erklärung zugeklappt unter „So funktioniert's“ in Buchungen, Auszug, Übersicht und Verträge.
+- Umbuchungen zugeklappt (ab 1.23.0, Wunsch des Nutzers: „geghostet“, Zeile hellgrau, Betrag in Klammern, oben
+  zuklappbar, Standard zu – alles zusammen umgesetzt): Dienst `buchungen` mit `umbuchungen: false` nimmt sie nur aus
+  der Liste (`treffer`: Seiten, `anzahl`, `von`/`bis`); Summen, Kategorien und `umbuchungen` rechnen mit `alle`
+  (Treffer samt Umbuchungen), damit die Kacheln beim Auf- und Zuklappen gleich bleiben; dazu `umbuchungen_ausgeblendet`.
+  Karte: `_f.umb` (Standard `false` = zugeklappt; `_filterSetzen`, also auch „Filter zurücksetzen“, und neues Öffnen
+  klappen wieder zu), `_filterDaten` schickt `umbuchungen: false`, außer bei `_umbImmer()` (Liste aus einem Hinweis,
+  `ids` wie bei „Beide zeigen“, `vertraege`, `vertrag` – Sparraten sind oft Umbuchungen); dann gibt es keinen Schalter.
+  Leiste `_umbLeiste(r)` über der Liste (Knopf `umbumschalten`, Anzahl aus `umbuchungen`); bleibt die Liste nur wegen
+  zugeklappter Umbuchungen leer: „Nur Umbuchungen gefunden – „Aufklappen“ zeigt sie“. Zeilen `.zeile.umb` blass
+  (`opacity` außer `.det`) auf grauem Grund, Betrag in Klammern ohne Farbe (`umbb`); im Auszug stehen sie immer (grau),
+  damit der laufende Kontostand nachvollziehbar bleibt. „Als CSV herunterladen“ folgt der Liste. Test:
+  `test_umbuchungen_zugeklappt` in `tests/test_suche.py`. Erklärung zugeklappt in Buchungen und Auszug.
 - PayPal-Paare (ab 1.20, `paare.py`): Zahlung im PayPal-Konto ↔ Abbuchung bei Kreditkarte/Girokonto derselben Zahlung.
   `gesamt.vorbereiten` ruft `paare.erkennen` vor Bestellungen und Google (Belege: „PayPal“ im Text der Abbuchung,
   nicht Zettle; bei Kreditkarten derselbe Händler, Google-Wörter zählen nicht) und `paare.google_paare` danach
