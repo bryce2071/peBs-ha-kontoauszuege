@@ -50,6 +50,7 @@ NUMMER_SPANNE = 25  # Tage: so weit liegen zwei Buchungen mit derselben Nummer m
 SIGNATUR_ANTEIL = 0.8  # eine Nummer gehört zum Vertrag, wenn sie in so vielen seiner Buchungen steht
 VERLAENGERN_FAKTOR = 2.0  # Vorgeschichte/Fortsetzung: Betrag höchstens doppelt bzw. halb so hoch wie der Nachbar
 FORTSETZUNG_FAKTOR = 1.5  # ohne Nummer (ab 1.28.0): neuer Preis höchstens anderthalbmal bzw. zwei Drittel des alten
+SCHLUSS_FAKTOR = 2.0  # letzte Zahlung zu anderem Preis (ab 1.46.0): höchstens doppelt bzw. halb so hoch wie die vorige
 # Unterkategorien, die nichts über die Art sagen – ab 1.32.0 auch die allgemeine Kategorie von Sammelhändlern
 # („Online & Handel“, bestellungen.UNBEKANNT): Finanzguru nennt denselben Mitgliedsbeitrag mal so, mal genauer
 _ALLGEMEIN = ("", "sonstiges", "sonstige", "none", text_norm(bestellungen.UNBEKANNT.partition("/")[2]))
@@ -452,14 +453,24 @@ def _preisaenderungen(liste: list[dict[str, Any]], zyklus: str) -> list[dict[str
     return aus
 
 
+def _beendet_nach(z: dict[str, Any]) -> float:
+    """Tage nach dem erwarteten Termin, ab denen ein Vertrag als beendet gilt (davor „überfällig“)."""
+    return max(45, min(120, z["tage"] * 0.5)) + z["toleranz"] + 4
+
+
 def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: dict[str, Any],
-             variabel: bool) -> dict[str, Any]:
+             variabel: bool, schluss: bool = False) -> dict[str, Any]:
+    """Vertrag aus einer Reihe. ``schluss`` (ab 1.46.0): die letzte Zahlung ist eine Schlusszahlung zu anderem Preis
+    (``_schluss_passt``) – sie zählt für letzte Zahlung, Anzahl, Summe und Verlauf, Betrag und Preisänderungen kommen
+    aus den Zahlungen davor; Angaben dazu in ``schlusszahlung``."""
     stand = kontext["stand"]
     liste = sorted(liste, key=lambda b: b["datum"])
     letzte = liste[-1]
     betraege = [abs(b["betrag"]) for b in liste]
-    typisch = median(betraege[-3:]) or betraege[-1]
-    betrag = typisch if variabel else betraege[-1]
+    schluss = schluss and len(liste) > 1 and not variabel
+    regulaer = betraege[:-1] if schluss else betraege
+    typisch = median(regulaer[-3:]) or regulaer[-1]
+    betrag = typisch if variabel else regulaer[-1]
     tage_im_monat = [tag(b["datum"]).day for b in liste[-4:]]
     tag_im_monat = int(round(median(tage_im_monat) or tag(letzte["datum"]).day)) if z["name"] not in (
         "wöchentlich", "14-täglich") else None
@@ -468,7 +479,7 @@ def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: 
     verspaetung = tage(naechste, stand)
     if verspaetung <= toleranz:
         status = "aktiv"
-    elif verspaetung <= max(45, min(120, z["tage"] * 0.5)) + toleranz:
+    elif verspaetung <= _beendet_nach(z):
         status = "überfällig"
     else:
         status = "beendet"
@@ -501,7 +512,7 @@ def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: 
     umbuchung = all(b.get("_umbuchung") for b in liste[-3:])
     je = z["je_jahr"]
     google = [b["_google_vertrag"][1] for b in liste if b.get("_google_vertrag")]
-    return {
+    aus = {
         "schluessel": art,
         "name": _haeufigste(google) or _name(liste),
         "richtung": richtung,
@@ -515,7 +526,7 @@ def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: 
         "summe": r2(sum(betraege)), "naechste": naechste if status != "beendet" else None,
         "tag": tag_im_monat, "status": status,
         "beendet_seit": letzte["datum"] if status == "beendet" else None,
-        "preisaenderungen": [] if variabel else _preisaenderungen(liste, z["name"]),
+        "preisaenderungen": [] if variabel else _preisaenderungen(liste[:-1] if schluss else liste, z["name"]),
         "konto": _haeufigste([b["konto"] for b in liste]), "mandat": mandat,
         "sicherheit": sicherheit, "regelmaessig": z["anteil"],
         "sparen": sparen, "umbuchung": umbuchung,
@@ -524,6 +535,52 @@ def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: 
         "uids": [b["uid"] for b in liste],
         "_reihe": liste, "_z": z,
     }
+    if schluss:
+        # die letzte Zahlung zu anderem Preis (ab 1.46.0) – „vorige“ = Tag der Zahlung davor (für _ende_anwenden)
+        aus["schlusszahlung"] = {"datum": letzte["datum"], "betrag": r2(betraege[-1]), "vorher": r2(regulaer[-1]),
+                                 "prozent": round((betraege[-1] / regulaer[-1] - 1) * 100, 1) if regulaer[-1] else None,
+                                 "vorige": liste[-2]["datum"]}
+    return aus
+
+
+def _schluss_passt(letzte: dict[str, Any], b: dict[str, Any], z: dict[str, Any], tag_im_monat: int | None,
+                   stand: str) -> bool:
+    """Ab 1.46.0: Kann ``b`` die letzte Zahlung des Vertrags zu anderem Preis sein? Genau zum nächsten Termin nach
+    ``letzte`` (Toleranz des Zyklus), höchstens doppelt bzw. halb so hoch – und auch mit ihr ist der Vertrag vorbei:
+    Die Zahlung danach ist so lange ausgeblieben, dass er als beendet gilt (z. B. ein Abo, das nach der Jahresbindung
+    noch einen Monat teurer lief und dann gekündigt wurde). Solange er mit ihr noch weiterlaufen könnte, bleibt es bei
+    der alten Regel: Eine einzelne andere Monatszahlung (z. B. Gehalt mit Weihnachtsgeld) ist kein neuer Preis."""
+    if b["datum"] <= letzte["datum"] or not letzte["betrag"]:
+        return False
+    if abs(tage(naechster_termin(letzte["datum"], z["name"], tag_im_monat), b["datum"])) > _ZYKLUS[z["name"]][2]:
+        return False
+    if not 1 / SCHLUSS_FAKTOR <= abs(b["betrag"]) / abs(letzte["betrag"]) <= SCHLUSS_FAKTOR:
+        return False
+    return tage(naechster_termin(b["datum"], z["name"], tag_im_monat), stand) > _beendet_nach(z)
+
+
+def _schluss_anhaengen(gruppe: list[dict[str, Any]], liste: list[dict[str, Any]], kontext: dict[str, Any]
+                       ) -> list[dict[str, Any]]:
+    """Ab 1.46.0, ohne Nummer: Ist von der Gruppe seit der ersten Vertragszahlung genau eine Zahlung übrig und passt sie
+    zu genau einem Vertrag als letzte Zahlung zu anderem Preis (``_schluss_passt``), kommt sie dazu. Wie bei
+    ``_fortsetzen`` nur, wenn sonst nichts übrig ist: Zahlt man beim Händler auch anderes, könnte es ein Einkauf sein.
+    Bisher blieb sie ohne Vertrag, und „zuletzt“ nannte die Zahlung davor."""
+    vergeben = {u for v in gruppe for u in v["uids"]}
+    start = min(v["erste"] for v in gruppe)
+    rest = [b for b in liste if b["uid"] not in vergeben and b["datum"] > start]
+    if len(rest) != 1:
+        return gruppe
+    b = rest[0]
+    passend = [v for v in gruppe if not v.get("variabel")
+               and _schluss_passt(v["_reihe"][-1], b, v["_z"], v["tag"], kontext["stand"])]
+    if len(passend) != 1:
+        return gruppe
+    v = passend[0]
+    v2 = _vertrag([*v["_reihe"], b], v["_z"], v["schluessel"], kontext, variabel=False, schluss=True)
+    for feld in ("_familie", "_signatur", "_bezeichnung"):
+        v2[feld] = v.get(feld)
+    _zusatz_anhaengen(v2, v.get("_zusatz") or [])
+    return [v2 if x is v else x for x in gruppe]
 
 
 def _zusatz_anhaengen(v: dict[str, Any], zusatz: list[dict[str, Any]]) -> None:
@@ -625,7 +682,12 @@ def _verlaengern(v: dict[str, Any], frei: list[dict[str, Any]], je_uid: dict[str
                    and 1 / VERLAENGERN_FAKTOR <= abs(b["betrag"]) / abs(nachbar["betrag"]) <= VERLAENGERN_FAKTOR]
         return min(treffer, key=lambda b: (abs(tage(ziel, b["datum"])), b["datum"]), default=None)
 
-    neu = False
+    def spaeter(b: dict[str, Any]) -> bool:
+        """Kommt nach ``b`` noch eine freie Zahlung mit denselben Nummern?"""
+        return any(x is not b and x["datum"] > b["datum"]
+                   and (je_uid.get(x["uid"]) or ("", frozenset()))[1] == v["_signatur"] for x in frei)
+
+    neu = schluss = False
     while (b := passend(_voriger_termin(reihe[0]["datum"], z["name"], v["tag"]), reihe[0])) is not None:
         frei.remove(b)
         reihe.insert(0, b)
@@ -634,16 +696,21 @@ def _verlaengern(v: dict[str, Any], frei: list[dict[str, Any]], je_uid: dict[str
         dazu = [b]
         if je > 2 and not _gleicher_betrag(b, reihe[-1]):
             danach = passend(naechster_termin(b["datum"], z["name"], v["tag"]), b)
-            if danach is None or not _gleicher_betrag(danach, b):
+            if danach is None and not spaeter(b) and _schluss_passt(reihe[-1], b, z, v["tag"], kontext["stand"]):
+                schluss = True  # letzte Zahlung zu anderem Preis, danach nichts mehr (ab 1.46.0)
+            elif danach is None or not _gleicher_betrag(danach, b):
                 break
-            dazu.append(danach)
+            else:
+                dazu.append(danach)
         for x in dazu:
             frei.remove(x)
             reihe.append(x)
         neu = True
+        if schluss:
+            break
     if not neu:
         return v
-    v2 = _vertrag(reihe, z, v["schluessel"], kontext, variabel=False)
+    v2 = _vertrag(reihe, z, v["schluessel"], kontext, variabel=False, schluss=schluss)
     for feld in ("_familie", "_signatur", "_bezeichnung"):
         v2[feld] = v.get(feld)
     _zusatz_anhaengen(v2, v.get("_zusatz") or [])
@@ -850,7 +917,7 @@ def _teil_auswerten(schluessel: str, liste: list[dict[str, Any]], nummer: str | 
                 return gruppe
         return [_verlaengern(v, frei, je_uid, kontext) for v in sorted(gruppe, key=lambda v: -v["anzahl"])]
     if gruppe:
-        return _fortsetzen(gruppe, liste, kontext)
+        return _schluss_anhaengen(_fortsetzen(gruppe, liste, kontext), liste, kontext)
     v = _variabel(liste, schluessel, nummer, familie, je_uid, wurzel, kontext)
     return [v] if v else []
 
@@ -1055,7 +1122,10 @@ def _ende_anwenden(v: dict[str, Any], a: dict[str, Any], stand: str | None) -> N
     markiert = a.get("beendet")
     if markiert:
         bis = str(markiert)[:10] if isinstance(markiert, str) else v["letzte"]
-        if v["letzte"] <= bis:
+        # Eine Schlusszahlung (ab 1.46.0) war beim Markieren meist schon da, hing aber noch nicht am Vertrag – sie hebt
+        # die Markierung nicht auf, wenn die Zahlung davor schon zur Markierung gehörte
+        sz = v.get("schlusszahlung") or {}
+        if v["letzte"] <= bis or (sz.get("datum") == v["letzte"] and str(sz.get("vorige") or "9999") <= bis):
             v["beendet_eigen"] = True
             if v["status"] != "beendet":
                 _beenden(v)

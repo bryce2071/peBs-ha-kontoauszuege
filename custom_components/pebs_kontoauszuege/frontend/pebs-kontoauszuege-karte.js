@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.45.1";
+  const VERSION = "1.46.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -4131,6 +4131,7 @@
           "Antippen zum Umbenennen, Einordnen, Ignorieren oder als beendet bzw. gekündigt markieren. Darunter die Zahlungen der nächsten Wochen.",
           "<b>Beendet und gekündigt (neu in 1.24):</b> „Beendet“ heißt: ab der letzten Zahlung keine mehr erwarten – per Knopf an einer ausgebliebenen Zahlung (hier unter „Zahlungen der nächsten Wochen“, auf der Übersicht unter „Nächste Zahlungen“ und an den Hinweisen) oder mit dem Haken „beendet“ im aufgeklappten Vertrag und „Speichern“. Der Vertrag steht dann unter „Beendet“ mit „(von dir)“ und zählt nicht mehr bei Fixkosten, Prognose, nächsten Zahlungen und im Kalender. Kommt danach doch wieder eine Zahlung, läuft er weiter (Marke „wieder gebucht“, Hinweis mit „Trotzdem beendet“, falls es nur eine letzte Abrechnung war). <b>„Gekündigt zum“ wirkt jetzt auch:</b> Nach diesem Tag erwartet die Integration keine Zahlung mehr; ist er erreicht, steht der Vertrag unter „Beendet“. Bis dahin läuft er ohne weitere Zahlung. Eine Zahlung bis etwa einen halben Zyklus nach dem Tag (monatlich gut drei Wochen) zählt noch als letzte, etwa eine Abrechnung im Nachhinein; bucht es später weiter ab, gilt die Kündigung nicht – Marke „trotz Kündigung gebucht“ und ein wichtiger Hinweis.",
           "<b>„beendet · zuletzt …“ (neu in 1.36.1):</b> Die Marke an einem beendeten Vertrag nennt den Tag seiner letzten Zahlung – mit Jahr, wenn er nicht aus diesem Jahr ist (vorher stand dort nur „beendet 15.11.“, auch bei einem Vertrag, der schon im Vorjahr endete).",
+          "<b>Letzte Zahlung zu anderem Preis (neu in 1.46.0):</b> Kam nach dem letzten Termin genau eine Zahlung zu anderem Preis (höchstens doppelt bzw. halb so hoch) und danach keine mehr, zählt sie als letzte Zahlung zum Vertrag – z. B. ein Abo, das nach der Jahresbindung noch einen Monat teurer lief und dann endete. „zuletzt“ nennt ihren Tag, die Marke „letzte Zahlung +x %“ den Unterschied (Tippen zeigt beide Beträge); Betrag und Jahresbetrag bleiben die regulären. Das gilt erst, wenn der Vertrag auch mit ihr beendet ist – solange er weiterlaufen könnte, bleibt eine einzelne andere Monatszahlung (z. B. Gehalt mit Weihnachtsgeld) ohne Vertrag. Zahlst du beim selben Händler auch anderes, bleibt sie ebenfalls ohne Vertrag, weil es ein Einkauf sein könnte.",
           "<b>Farben der Beträge (neu in 1.22):</b> Unter „Zahlungen der nächsten Wochen“ stehen Gutschriften <span class=\"plus\">grün</span>, Abbuchungen ab 100 € <span style=\"color:" + ORANGE + "\">orange</span> und ab 1.000 € <span class=\"minus\">rot</span> – wie bei den Buchungen. In der Liste der Verträge bleibt es wie bisher: Einnahmen grün, Ausgaben in der normalen Schriftfarbe.",
           "<b>Abos über PayPal (neu in 1.28):</b> Der Vertrag hängt an der Zahlung beim Händler im PayPal-Konto. Die Abbuchung von PayPal beim Girokonto ist nur die Gegenbuchung derselben Zahlung (⇄ in den Buchungen) und wird kein eigener Vertrag mehr – bisher stand ein Abo über PayPal deshalb oft zwei- oder dreimal unter „Zahlungen der nächsten Wochen“. Aufgeklappt steht beim Konto „bezahlt über …“: das Konto, von dem PayPal zuletzt abgebucht hat; dort rechnet auch die Prognose des Girokontos mit. Fehlt im Export einmal die Zahlung im PayPal-Konto, zählt die Abbuchung vom Girokonto als Zahlung des Vertrags. Das SEPA-Mandat von PayPal gilt für alle Einkäufe mit PayPal; es macht deshalb aus Abbuchungen keinen Vertrag – es zählt der Händler.",
           "<b>Zwei Abos beim selben Händler (neu in 1.28):</b> Laufen zwei gleiche Abos nebeneinander (z. B. jedes Jahr am 3. und am 10. März), bekommt jedes seine Zahlungen nach seinem Takt – auch wenn in einem Jahr eine Zahlung fehlt. Beide heißen wie der Händler; mit einem eigenen Namen (aufklappen, Name eintragen, Speichern) kannst du sie auseinanderhalten.",
@@ -5089,11 +5090,18 @@
         v.status && v.status !== "aktiv" ? `Stand: ${v.status === "überfällig" ? "ausgeblieben" : v.status}${v.beendet_eigen ? ", von dir markiert" : ""}${v.letzte ? ` (zuletzt ${datum(v.letzte)})` : ""}` : "",
         v.spanne ? `Spanne ${eur(v.spanne[0])} – ${eur(v.spanne[1])}, monatlich ${eur(v.monatsbetrag)}` : "",
         (v.preisaenderungen || []).length ? `Preisänderungen: ${v.preisaenderungen.map((p) => `${datum(p.datum)}: ${eur(p.alt)} → ${eur(p.neu)} (${p.prozent > 0 ? "+" : ""}${zahlF(p.prozent, 1)} %)`).join(" · ")}` : "",
+        v.schlusszahlung ? `Letzte Zahlung zu anderem Preis: ${this._schlussText(v.schlusszahlung)}` : "",
         (v.zusatz || []).length ? `Zusätzlich abgebucht: ${v.zusatz.map((z) => `${datum(z[0])} ${eur(z[1])}`).join(" · ")}` : "",
         v.gekuendigt ? `Gekündigt zum ${datum(v.gekuendigt)}` : "",
         v.notiz ? `Notiz: ${v.notiz}` : "",
       ].filter(Boolean).join("\n");
       return PebsWeitergeben.knoepfe(this, { id: `vertrag:${v.id}`, titel: `Vertrag: ${v.name}`, text, quelle: HERKUNFT, tags: ["Finanzen"] });
+    }
+
+    // Letzte Zahlung zu anderem Preis (ab 1.46.0): „28.01.2026: 44,99 € statt 29,99 € (+50 %)“
+    _schlussText(sz) {
+      const p = sz?.prozent;
+      return `${datum(sz?.datum)}: ${eur(sz?.betrag)} statt ${eur(sz?.vorher)}${p != null ? ` (${p > 0 ? "+" : ""}${zahlF(p, 1)} %)` : ""}`;
     }
 
     _vertragZeile(v) {
@@ -5108,6 +5116,7 @@
         v.beendet_aufgehoben ? `<span class="marke orange">wieder gebucht</span>` : "",
         v.variabel ? `<span class="marke orange">variabel</span>` : "",
         pa && pa.neu > pa.alt && v.status !== "beendet" ? `<span class="marke rot">+${zahlF(pa.prozent, 1)} % seit ${datumK(pa.datum)}</span>` : "",
+        v.schlusszahlung?.prozent != null ? `<span class="marke grau" title="${esc(`Letzte Zahlung ${this._schlussText(v.schlusszahlung)}`)}">letzte Zahlung ${v.schlusszahlung.prozent > 0 ? "+" : ""}${zahlF(v.schlusszahlung.prozent, 1)} %</span>` : "",
         v.quelle === "finanzguru" ? `<span class="marke grau">Finanzguru</span>` : "",
         v.sicherheit === "niedrig" ? `<span class="marke grau">unsicher</span>` : "",
         v.umbuchung ? `<span class="marke grau">Umbuchung</span>` : "",
@@ -5121,6 +5130,7 @@
           <tr><td>Konto</td><td class="z">${esc(v.konto)}${v.abbuchung_konto ? `<div class="klein">bezahlt über ${esc(v.abbuchung_konto)}</div>` : ""}</td><td>Erkannt</td><td class="z">${esc(v.quelle)} · ${esc(v.sicherheit)}</td></tr>
           ${v.spanne ? `<tr><td>Spanne</td><td class="z">${eur(v.spanne[0])} – ${eur(v.spanne[1])}</td><td>Monatlich</td><td class="z">${eur(v.monatsbetrag)}</td></tr>` : ""}</table>
           ${(v.preisaenderungen || []).length ? `<div class="klein" style="margin-top:6px">Preisänderungen: ${v.preisaenderungen.map((p) => `${datum(p.datum)}: ${eur(p.alt)} → ${eur(p.neu)} (${p.prozent > 0 ? "+" : ""}${zahlF(p.prozent, 1)} %)`).join(" · ")}</div>` : ""}
+          ${v.schlusszahlung ? `<div class="klein" style="margin-top:6px">Letzte Zahlung zu anderem Preis: ${this._schlussText(v.schlusszahlung)} – danach kam keine mehr.</div>` : ""}
           ${(v.zusatz || []).length ? `<div class="klein" style="margin-top:6px;color:var(--warning-color,#ffa600)">Zusätzlich abgebucht (nicht im Zyklus): ${v.zusatz.map((z) => `${datum(z[0])} ${eur(z[1])}`).join(" · ")} – siehe Prüfungen.</div>` : ""}
           <div class="feld">
             <div><label>Name</label><input name="name" value="${esc((v.anpassung || {}).name || "")}" placeholder="${esc(v.name_erkannt || v.name)}"></div>

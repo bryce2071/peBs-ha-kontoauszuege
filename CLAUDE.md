@@ -190,6 +190,20 @@
   Umbuchung → Kategorie → sonstiger Banktext; danach die übliche Kategorie des Ladens (`_ueblich`, nicht bei `_SAMMEL`).
   Offen: Kurze Banktexte mit nur einem eigenen Wort (z. B. „fuer Musterding“) gelten noch als „unklar“, weil `_bank_text`
   zwei Wörter verlangt; nichtssagende wie „bekannt“ oder „Verschiedenes“ sollen unklar bleiben.
+- Letzte Zahlung zu anderem Preis (ab 1.46.0, Wunsch des Nutzers vom 27.12.2026 – Anlass: ein Abo lief ein Jahr zum
+  alten Preis, dann einen Monat teurer und war danach zu Ende; „zuletzt“ nannte den Monat davor): `vertraege._schluss_passt`
+  – genau zum nächsten Termin (Toleranz des Zyklus), Betrag innerhalb `SCHLUSS_FAKTOR` (halb bis doppelt) und auch mit
+  ihr ist der Vertrag beendet (`_beendet_nach`, dieselbe Grenze wie der Status in `_vertrag`). Ohne Nummer
+  `_schluss_anhaengen` nach `_fortsetzen` (nur, wenn von der Gruppe seit der ersten Vertragszahlung genau diese eine übrig
+  ist und sie zu genau einem Vertrag passt – sonst könnte es ein Einkauf beim Händler sein), mit Nummer in `_verlaengern`
+  (danach keine freie Zahlung mit derselben Signatur). `_vertrag(…, schluss=True)`: zählt für `letzte`, `anzahl`, `summe`,
+  `verlauf`, `beendet_seit`; `betrag`, `jahresbetrag` und `preisaenderungen` kommen aus den Zahlungen davor; Feld
+  `schlusszahlung` {datum, betrag, vorher, prozent, vorige}. Der Status ändert sich dadurch nie (nur beendete Verträge),
+  Hinweise zu Preisen bleiben aus. `_ende_anwenden`: Eine Schlusszahlung hebt „beendet“ (vom Nutzer markiert) nicht auf,
+  wenn `vorige` ≤ Markierung. Solange der Vertrag mit ihr weiterlaufen könnte, bleibt die alte Regel (einzelne andere
+  Monatszahlung ist kein neuer Preis, z. B. Gehalt mit Weihnachtsgeld). Karte: Marke „letzte Zahlung ±x %“
+  (`_schlussText`), Zeile im Detail und im Kopiertext, Hilfe im Tab „Verträge“. Tests: `tests/test_schlusszahlung.py`
+  (erfundene Daten).
 - Ende eines Vertrags (ab 1.24, `vertraege._ende_anwenden`, aus `anpassen` mit `stand`): `anpassungen.vertraege[id].beendet`
   = Tag der letzten Zahlung beim Markieren (Dienst `vertrag` mit `beendet: true` – den Tag setzt
   `koordinator.async_vertrag` aus dem letzten Ergebnis) → Status „beendet“, `naechste` None, `beendet_eigen`; eine
