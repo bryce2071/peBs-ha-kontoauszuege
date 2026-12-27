@@ -44,6 +44,10 @@ payments purchase umsatz marketplace mktp amzn amz amazon ebay niederlassung fil
 abbuchung konto stand sagt danke dankt dankend erhalten pay kundennummer kunden nummer rechnung rechnungsnr rechnungsnummer
 beleg belegnr vertrag vertragsnr txid tan pflichtig nicht nzh rgn west bank app notprovided angegeben keine none ihren
 bonuspunkte kartenbasierter bezahlung bestellung bestellnr order""".split())
+# Freier Text, der trotzdem nichts sagt („bekannt“, „Verschiedenes“)
+_NICHTSSAGEND = set("""bekannt besprochen verschiedenes diverses diverse sonstiges wie wegen siehe oben danke dankeschoen refund klarna retour vielen
+dank gruss gruesse liebe lieber hallo betreff verwendungszweck text test betrag geld zahlung ueberweisung bitte alles gute
+mama papa oma opa jahresende monat einmalig privat alipay gegeben""".split())
 # Kategorien, die nur „irgendetwas gekauft“ bedeuten
 _GROB = re.compile(r"^\W*$|zuordnen|sonstige|online|^shopping$|^amazon$|^sparen$|unbekannt|^bankueberweisung|"
                    r"kreditkartenabrechnung|^lifestyle$|^freizeit$|^ausgaben$|^einnahmen$")
@@ -103,6 +107,17 @@ def _bank_text(b: dict[str, Any]) -> bool | None:
     return False if len(woerter) >= 2 else None
 
 
+def _kurzer_text(b: dict[str, Any]) -> bool:
+    """Von Hand geschriebener kurzer Text (ab 1.50.1), z. B. „fuer Musterding“: Bei einer Überweisung oder nach „für …“
+    genügt ein eigenes Wort – sofern es nicht nichtssagend („bekannt“) ist und nicht zum Namen gehört."""
+    zweck = _norm(b.get("zweck"))
+    if not ("ueberweisung" in text_norm(b.get("umsatzart")) or re.match(r"(?:fuer|fur|wegen|zum|zur)\b", zweck)) \
+            or re.search(r"\d{5}|einkauf bei|sepa|\btan", zweck):
+        return False
+    name = _norm(f"{b.get('gegenpartei')} {b.get('_name_eigen') or ''}")
+    return any(len(w) > 3 and w.isalpha() and w not in _LEER | _NICHTSSAGEND and w not in name for w in zweck.split())
+
+
 def ermitteln(b: dict[str, Any]) -> dict[str, str]:
     """{art, text, quelle} für eine Buchung (Felder nach gesamt.berechnen)."""
     if n := str(b.get("_notiz") or b.get("notiz") or "").strip():
@@ -139,6 +154,8 @@ def ermitteln(b: dict[str, Any]) -> dict[str, str]:
         return {"art": "kategorie", "text": grob, "quelle": "laut Kategorie"}
     if bank is False:
         return {"art": "bank", "text": "", "quelle": "Bank"}
+    if _kurzer_text(b):
+        return {"art": "bank", "text": "", "quelle": "Bank"}
     return {"art": "unklar", "text": "", "quelle": "", "grund": _grund(b)}
 
 
@@ -155,7 +172,8 @@ def _grund(b: dict[str, Any]) -> str:
     if b.get("_paypal_ohne_beleg") or "paypal" in wer:
         return "PayPal nennt keinen Händler, und es gibt keine Mail dazu"
     if (b.get("betrag") or 0) > 0:
-        return "der Absender hat nichts dazu geschrieben"
+        return "der Text des Absenders sagt nicht, wofür" if str(b.get("zweck") or "").strip() else \
+            "der Absender hat nichts dazu geschrieben"
     if not str(b.get("zweck") or "").strip():
         return "die Bank hat keinen Text geliefert"
     return "die Bank nennt nur den Laden, nicht den Einkauf"

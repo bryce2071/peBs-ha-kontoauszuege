@@ -51,3 +51,15 @@ def test_im_ganzen_lauf_mit_filter_und_hinweis():
     assert any("fg:TX" in x["filter"]["ids"] for x in h)
     b["fg:TX"]["_belege"] = [{"titel": "Rechnung Musterregal", "art": "Rechnung"}]
     assert bu.kurz(b["fg:TX"])["zweck_fund"]["art"] == "beleg"
+
+
+def test_kurzer_text_von_hand():
+    def art(zweck, name="Erika Muster", umsatzart="Ueberweisung", **mehr):
+        return z.ermitteln(_b(name=name, zweck=zweck, umsatzart=umsatzart, betrag=50.0, **mehr))["art"]
+    assert art("fuer Musterding") == art("Musterding etc.") == art("für Musterding", umsatzart="") == "bank"
+    assert art("bekannt") == art("Verschiedenes") == art("bekannt, MM") == art("Erika") == "unklar"
+    assert art("Klarna Refund", name="Refund") == art("Kassenzeichen: 1234567890") == "unklar"
+    assert art("Purchase at Musterhof", name="Musterhof", umsatzart="SEPA-Lastschrift") == "unklar"
+    # Name und Kategorie gehen weiter vor
+    assert art("Sapren Kind", name="Sparrate Kind") == "name"
+    assert "sagt nicht" in z.ermitteln(_b(name="Erika Muster", zweck="bekannt", betrag=50.0))["grund"]

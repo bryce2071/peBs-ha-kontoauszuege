@@ -245,8 +245,9 @@
   `tests/test_zweck.py`, `tests/test_haendler_belege.py`.
   Reihenfolge der Quellen: Notiz → Beleg → Zahlung des PayPal-Paars → klarer Banktext (`_SAGT`) → Name → Vertrag →
   Umbuchung → Kategorie → sonstiger Banktext; danach die übliche Kategorie des Ladens (`_ueblich`, nicht bei `_SAMMEL`).
-  Offen: Kurze Banktexte mit nur einem eigenen Wort (z. B. „fuer Musterding“) gelten noch als „unklar“, weil `_bank_text`
-  zwei Wörter verlangt; nichtssagende wie „bekannt“ oder „Verschiedenes“ sollen unklar bleiben.
+  Zuletzt, statt „unklar“ (ab 1.50.1): `_kurzer_text` – von Hand geschriebener kurzer Text („fuer Musterding“), bei einer
+  Überweisung oder nach „für …“ genügt ein eigenes Wort; nichtssagende (`_NICHTSSAGEND`: „bekannt“, „Verschiedenes“)
+  bleiben unklar. Nicht früher prüfen, sonst verdrängt er Name, Vertrag und Kategorie.
 - Letzte Zahlung zu anderem Preis (ab 1.46.0, Wunsch des Nutzers vom 27.12.2026 – Anlass: ein Abo lief ein Jahr zum
   alten Preis, dann einen Monat teurer und war danach zu Ende; „zuletzt“ nannte den Monat davor): `vertraege._schluss_passt`
   – genau zum nächsten Termin (Toleranz des Zyklus), Betrag innerhalb `SCHLUSS_FAKTOR` (halb bis doppelt) und auch mit
