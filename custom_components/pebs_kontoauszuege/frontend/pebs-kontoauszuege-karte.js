@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.44.1";
+  const VERSION = "1.45.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -1472,6 +1472,16 @@
       .pebs-ak-laeuft::after, .pebs-ak-laeuft.pebs-ak-rund, .pebs-ak-ok .pebs-ak-ikon, .pebs-ak-fehler { animation:none; }
     }
   `;
+
+  // ------------------------------------------------------------------ Zeile „Zuletzt aktualisiert“ (gleich in allen peBs-Karten)
+  // Steht neben jedem Aktualisieren-Knopf: immer mit Datum und Uhrzeit, z. B. „Zuletzt aktualisiert: 27.12.2026, 17:13 Uhr“.
+  // zeit: ISO-Text, Millisekunden oder leer (dann „noch nie“). Reiner Text ohne HTML.
+  const pebsStand = (zeit) => {
+    const d = new Date(typeof zeit === "string" ? zeit.trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, "$1T") : zeit || NaN);
+    if (Number.isNaN(d.getTime())) return "Zuletzt aktualisiert: noch nie";
+    const z = (n) => String(n).padStart(2, "0");
+    return `Zuletzt aktualisiert: ${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())} Uhr`;
+  };
   // ------------------------------------------------------------------ Ende „Animierter Aktualisieren-Knopf“
 
   // ------------------------------------------------------------------ ✕ zum Leeren (gleich in allen peBs-Karten)
@@ -4040,6 +4050,7 @@
         "<b>Speichern:</b> Der gedrückte Knopf blinkt „Wird gespeichert …“ und zeigt danach „✓ Gespeichert“ – klappt es nicht, steht dort rot „✗ Nicht gespeichert“ mit dem Grund darunter.",
         "<b>Markieren und kopieren:</b> Texte und Zahlen lange antippen (Handy, Tablet) oder mit der Maus ziehen bzw. doppelt klicken – dann wie gewohnt kopieren. Solange etwas markiert ist, aktualisiert sich die Karte nicht, damit die Markierung bleibt; danach holt sie es nach. In Diagrammen zeigt ein Tipp auf einen Balken, Punkt oder ein Stück die Werte in einem Zettel: Er bleibt stehen, bis du daneben tippst, lässt sich markieren und hat „Kopieren“ für alles.",
         "<b>✕ zum Leeren:</b> Steht in einem Such- oder Eingabefeld etwas, zeigt es rechts ein ✕ – in Suchfeldern immer, in den anderen Feldern, während du darin schreibst (am Rechner auch beim Darüberfahren). Ein Tipp darauf leert das Feld; ein Suchfeld leert sich, ohne dass die Tastatur aufgeht. Strg+Z holt den Text gleich danach zurück. Datum und Uhrzeit haben kein ✕.",
+        "<b>Zuletzt aktualisiert (neu in 1.45):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
         "<b>Jetzt prüfen und Alle Exporte neu einlesen</b> (Tab „Import &amp; Hilfe“): Drückst du einen der beiden Knöpfe, dreht sich sein ⟳ und ein Lichtstreifen läuft darüber („Wird geprüft …“ bzw. „Wird eingelesen …“), bis die Arbeit fertig ist. Danach steht dort kurz „Geprüft“ bzw. „Eingelesen“ mit ✓ (grün) – klappt es nicht, steht es rot mit dem Grund darunter.",
         "<b>Freistellungsaufträge:</b> Zinsen, Dividenden und einbehaltene Kapitalertragsteuer wertet peBs Versicherungen &amp; Verträge in seinem Tab „Freistellungsaufträge“ aus – je Person und Bank, mit Prüfung und Vorschlag. Dafür liest es den Finanzguru-Export selbst; findet es keinen, holt es die Buchungen nur lesend über den Dienst <code>buchungen</code> von hier.",
         "<b>Amazon &amp; Co. – Kategorie aus der Bestellung (neu in 1.14):</b> Finanzguru kennt bei Amazon nur den Händler und gibt allen Käufen dieselbe Kategorie – lernt es aus einer einzigen Änderung „Amazon → Aquarium“, landen sogar alle dort. Ist peBs Bestellliste installiert, ordnet diese Integration jede Amazon-Abbuchung und -Erstattung der passenden Bestellung zu: über die Bestellnummer im Verwendungszweck (Lastschrift), sonst über Betrag und Datum (Kreditkarte, PayPal), und die PayPal-Umbuchungen derselben Zahlung gleich mit. Die Buchung bekommt dann die Kategorie aus der Warengruppe der Artikel (Marke „laut Bestellung“, aufgeklappt mit den Artikeln). Welche Warengruppe welche Kategorie ergibt, stellst du im Tab „Kategorien“ unter „Kategorien aus der Bestellliste“ ein. Eine eigene Kategorie der Buchung geht immer vor.",
@@ -5432,7 +5443,7 @@
           ${a.verfuegbar ? "" : `<div class="klein minus">Der peBs Assistent mit E-Mail-Postfach ist nicht eingerichtet – nur über ihn kommen neue Belege. Es gelten die bisher geholten.</div>`}
           ${a.fehler ? `<div class="klein minus">Letzter Abruf fehlgeschlagen: ${esc(a.fehler)}</div>` : ""}
           <div class="klein">PayPal-Aktivitäten lassen sich bei Privatkonten nicht automatisch abfragen. Zu fast jeder Zahlung schickt PayPal aber eine Mail – die liest diese Integration über den peBs Assistenten (nur lesend) und ordnet sie den Buchungen zu. ${zahlF(a.gelesen || 0)} Mails gelesen, daraus ${zahlF(a.belege || 0)} Belege${g.ab ? ` ab ${datum(g.ab)}` : ""}. Neue holt sie etwa alle ${a.intervall_h || 3} Stunden${a.zeit ? `, zuletzt ${zeit(a.zeit)}${a.neu_zuletzt ? ` (${zahlF(a.neu_zuletzt)} neu)` : ""}` : ""}. Was du bei Google gekauft hast, kommt weiter aus den Google-Belegen.</div>
-          <div class="knoepfe"><button class="k haupt" data-aktion="paypalholen" data-pebs-ak data-pebs-ak-text="Wird geholt …|Geholt|Nicht geholt" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Jetzt holen</button><button data-aktion="paypalholen|neu" data-pebs-ak data-pebs-ak-text="Wird gelesen …|Gelesen|Nicht gelesen" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Alle neu lesen</button>${(g.mit_ids || []).length ? `<button data-aktion="ppbelege|mit">Mit Beleg zeigen</button>` : ""}${g.ohne ? `<button data-aktion="ppbelege|ohne">${zahlF(g.ohne)} ungeklärte zeigen</button>` : ""}</div>
+          <div class="klein">${pebsStand(a.zeit)}</div><div class="knoepfe"><button class="k haupt" data-aktion="paypalholen" data-pebs-ak data-pebs-ak-text="Wird geholt …|Geholt|Nicht geholt" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Jetzt holen</button><button data-aktion="paypalholen|neu" data-pebs-ak data-pebs-ak-text="Wird gelesen …|Gelesen|Nicht gelesen" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Alle neu lesen</button>${(g.mit_ids || []).length ? `<button data-aktion="ppbelege|mit">Mit Beleg zeigen</button>` : ""}${g.ohne ? `<button data-aktion="ppbelege|ohne">${zahlF(g.ohne)} ungeklärte zeigen</button>` : ""}</div>
           ${andere}
         </div></div></div>`;
     }
@@ -5478,7 +5489,7 @@
           ${play
             ? `<div class="klein">Bei Zahlungen an Google steht im Kontoauszug kein Produkt. Die Belege kommen von <b>peBs Google Play</b>: Sie liest alle Mails von Google Play und die PayPal-Belege zu Zahlungen an Google aus deinem Postfach; hier werden sie den Buchungen zugeordnet. ${zahlF(g.belege || 0)} Belege (${zahlF(g.play || 0)} von Google Play, ${zahlF(g.paypal || 0)} nur von PayPal)${g.umbuchungen ? `; dazu tragen ${zahlF(g.umbuchungen)} Umbuchungen derselben Zahlungen (Bank, Karte) den Beleg` : ""}. Neue kommen, sobald peBs Google Play sie geholt hat${a.play_stand ? ` (dort zuletzt ${zeit(a.play_stand)})` : ""}${a.zeit ? `; hier übernommen ${zeit(a.zeit)}${a.neu_zuletzt ? ` (${zahlF(a.neu_zuletzt)} neu)` : ""}` : ""}. Alle Käufe und Abos mit Status, Probeabos und Kündigungen zeigt die Karte von peBs Google Play.</div>`
             : `<div class="klein">Bei Zahlungen an Google steht im Kontoauszug kein Produkt. Deshalb liest diese Integration über den peBs Assistenten die Belege von Google Play und die PayPal-Belege zu Zahlungen an Google aus deinem Postfach – nur lesend und nur diese Absender – und ordnet sie den Buchungen zu. ${zahlF(a.gelesen || 0)} Mails gelesen, daraus ${zahlF(g.belege || 0)} Belege (${zahlF(g.play || 0)} von Google Play, ${zahlF(g.paypal || 0)} nur von PayPal)${g.umbuchungen ? `; dazu tragen ${zahlF(g.umbuchungen)} Umbuchungen derselben Zahlungen (Bank, Karte) den Beleg` : ""}. Neue holt sie alle ${a.intervall_h || 3} Stunden${a.zeit ? `, zuletzt ${zeit(a.zeit)}${a.neu_zuletzt ? ` (${zahlF(a.neu_zuletzt)} neu)` : ""}` : ""}. Mit <b>peBs Google Play</b> kommen die Belege von dort – dazu alle Abos mit Status, Probeabos und Kündigungen.</div>`}
-          <div class="knoepfe"><button class="k haupt" data-aktion="googleholen" data-pebs-ak data-pebs-ak-text="Wird geholt …|Geholt|Nicht geholt" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Jetzt holen</button>${play ? "" : `<button data-aktion="googleholen|neu" data-pebs-ak data-pebs-ak-text="Wird gelesen …|Gelesen|Nicht gelesen" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Alle neu lesen</button>`}<button data-aktion="filterbestellung|google|alle">Zahlungen mit Beleg zeigen</button>${g.ohne ? `<button data-aktion="filterbestellung|google_ohne|alle">${zahlF(g.ohne)} ohne Beleg zeigen</button>` : ""}</div>
+          ${a.zeit ? `<div class="klein">${pebsStand(a.zeit)}</div>` : ""}<div class="knoepfe"><button class="k haupt" data-aktion="googleholen" data-pebs-ak data-pebs-ak-text="Wird geholt …|Geholt|Nicht geholt" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Jetzt holen</button>${play ? "" : `<button data-aktion="googleholen|neu" data-pebs-ak data-pebs-ak-text="Wird gelesen …|Gelesen|Nicht gelesen" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Alle neu lesen</button>`}<button data-aktion="filterbestellung|google|alle">Zahlungen mit Beleg zeigen</button>${g.ohne ? `<button data-aktion="filterbestellung|google_ohne|alle">${zahlF(g.ohne)} ohne Beleg zeigen</button>` : ""}</div>
           ${produkte ? `<h4>Wofür Google Geld bekam</h4><table class="googletab"><tr><th>Produkt</th><th class="z">Zahlungen</th><th class="z">Summe</th><th class="z">zuletzt</th></tr>${produkte}</table><div class="klein">Antippen zeigt die Buchungen dazu. Abos sind in den Verträgen je Produkt getrennt („… (Google Play)“ bzw. „… (Google)“).</div>` : ""}
           ${frei ? `<h4>Belege ohne Buchung${g.ohne_buchung > 12 ? ` (die neuesten 12 von ${zahlF(g.ohne_buchung)})` : ""}</h4><div class="klein">Zahlungen, die in keinem Konto aus Finanzguru stehen – etwa mit einer Karte, deren Konto nicht in Finanzguru ist, oder ganz mit Play-Guthaben bezahlt.</div><table class="googletab">${frei}</table>` : ""}
           <h4>Selbst nachsehen</h4>
@@ -5504,7 +5515,7 @@
             <li>Home Assistant prüft den Ordner alle ${d.ablage?.intervall || 30} Minuten, übernimmt nur neue Buchungen (ohne Doppelte) und speichert sie dauerhaft – auch wenn ein späterer Export kürzer ist.</li>`}
           </ol>
         </div>
-        <div class="knoepfe"><button class="k haupt" data-aktion="pruefen" data-pebs-ak data-pebs-ak-text="Wird geprüft …|Geprüft|Nicht geprüft"><ha-icon icon="mdi:refresh"></ha-icon> Jetzt prüfen</button><button data-aktion="pruefen|neu" data-pebs-ak data-pebs-ak-text="Wird eingelesen …|Eingelesen|Nicht eingelesen"><ha-icon icon="mdi:refresh"></ha-icon> Alle Exporte neu einlesen</button></div>
+        <div class="klein">${pebsStand(st.letzte_pruefung)}</div><div class="knoepfe"><button class="k haupt" data-aktion="pruefen" data-pebs-ak data-pebs-ak-text="Wird geprüft …|Geprüft|Nicht geprüft"><ha-icon icon="mdi:refresh"></ha-icon> Jetzt prüfen</button><button data-aktion="pruefen|neu" data-pebs-ak data-pebs-ak-text="Wird eingelesen …|Eingelesen|Nicht eingelesen"><ha-icon icon="mdi:refresh"></ha-icon> Alle Exporte neu einlesen</button></div>
         ${this._paypalBox()}
         ${this._googleBox()}
         <h3><ha-icon icon="mdi:information-outline"></ha-icon>Status</h3>
