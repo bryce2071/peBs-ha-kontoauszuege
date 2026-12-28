@@ -620,3 +620,24 @@ def test_gleiche_offene_hinweise_und_antworten_ohne_auswertung():
     antworten["preiserhoehung:c"] = {"art": "spaeter", "notiz": "", "zeit": "2026-11-01T08:00:00+01:00"}
     hinweise = pruefungen.antworten_neu_anwenden(hinweise, antworten, "2026-12-20")
     assert next(x for x in hinweise if x["id"] == "preiserhoehung:c")["offen"]
+
+
+def test_kacheln_ergeben_ihre_summen(ergebnis):
+    """Ab 1.52.0: Buchungen (fluss), Konten (monate_konten) und Verträge ergeben genau die Zahl der Kachel."""
+    erg, _ = ergebnis
+    kz, liste = erg["kennzahlen"], erg["_buchungen"]
+    for i, zeit in ((-1, "monat"), (-2, "vormonat")):
+        m = erg["monate"][i]
+        for art, feld, vorz in (("einnahme", "einnahmen", 1), ("ausgabe", "ausgaben", -1), ("sparen", "sparen", -1)):
+            f = {"fluss": art, "von": f"{m['monat']}-01", "bis": f"{m['monat']}-31", "pro_seite": 1000}
+            r = bu.suchen(liste, f)
+            assert sum(vorz * b["betrag"] for b in r["buchungen"]) == pytest.approx(kz[f"{feld}_{zeit}"] if feld != "sparen" else m[feld])
+            je = {k: x[m["monat"]][feld] for k, x in erg["monate_konten"].items() if m["monat"] in x}
+            assert sum(je.values()) == pytest.approx(m[feld], abs=0.02)
+            ohne = bu.suchen(liste, {**f, "ohne_konten": [beispiel.PAYPAL]})
+            assert sum(vorz * b["betrag"] for b in ohne["buchungen"]) == pytest.approx(
+                m[feld] - je.get(beispiel.PAYPAL, 0), abs=0.02)
+    fix = [v for v in erg["vertraege"] if v["status"] != "beendet" and v["richtung"] == "ausgabe" and not v["sparen"]
+           and not v.get("umbuchung") and not v.get("ignoriert")]
+    assert sum(v["monatsbetrag"] for v in fix) == pytest.approx(kz["fixkosten_monat"], abs=0.02)
+    assert sum(k["kontostand"] or 0 for k in erg["konten"]) == pytest.approx(kz["kontostand_gesamt"] or 0, abs=0.02)

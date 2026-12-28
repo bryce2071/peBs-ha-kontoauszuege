@@ -170,6 +170,14 @@
         "kennung": {
           "name": "Kennung einer IBAN",
           "description": "Prüfsumme einer IBAN (12 Zeichen, wie peBs Kontoauszüge sie bildet – nie die IBAN selbst). Die Antwort zählt unter „kennung“ die Treffer mit genau dieser Gegen-IBAN und eigene Überweisungen an eine andere IBAN und sagt, ob es eines der eigenen Konten ist (für den GiroCode im peBs Assistenten)."
+        },
+        "fluss": {
+          "name": "Teil einer Monatssumme",
+          "description": "Nur Buchungen, die als Einnahme, Ausgabe (Erstattungen mindern) oder Sparen zählen – wie in den Kacheln der Übersicht."
+        },
+        "ohne_konten": {
+          "name": "Ohne Konten",
+          "description": "Buchungen dieser Konten weglassen."
         }
       }
     },
@@ -412,6 +420,10 @@
         "pro_seite": {
           "name": "Einträge pro Seite",
           "description": "Wie viele Buchungen eine Seite zeigt (5 bis 500). Leer lassen setzt auf 50 zurück."
+        },
+        "kacheln": {
+          "name": "Kacheln",
+          "description": "Kacheln der Übersicht (kontostand, einnahmen, ausgaben, fixkosten, laufend): konten = nur diese Konten, ohne = abgewählte Konten bzw. Verträge, anzeige = große Zahl im laufenden Monat. Eine Kachel leer lassen setzt sie zurück."
         }
       }
     },

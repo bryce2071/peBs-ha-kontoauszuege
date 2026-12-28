@@ -79,6 +79,17 @@ buchungen:
       default: false
       selector:
         boolean:
+    fluss:
+      selector:
+        select:
+          options:
+            - "einnahme"
+            - "ausgabe"
+            - "sparen"
+    ohne_konten:
+      selector:
+        text:
+          multiple: true
     ids:
       example: "fg:0123abcd"
       selector:
@@ -346,6 +357,9 @@ eintrag_erledigt:
 
 einstellungen:
   fields:
+    kacheln:
+      selector:
+        object:
     pro_seite:
       selector:
         number:

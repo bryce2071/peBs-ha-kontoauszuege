@@ -440,6 +440,20 @@
   (zugeklappt, `hbereich`, Zahl `.g-zahl.grau` – zählt nicht mit, Fußknopf „… zuklappen“). Hilfe: „Wichtig zu wissen“
   und Tab „Prüfungen“. Test: `tests/test_hinweise_status.py`.
 
+## Kacheln der Übersicht (ab 1.52.0)
+
+- Wunsch des Nutzers (28.12.2026): Die ganze Kachel ist antippbar und zeigt, wie sich die Zahl zusammensetzt; Konten
+  durch Antippen wählbar. Alle Kacheln: `_kpi(…, sprung, auf)`; aufgeklappt `_kzHtml` direkt unter den Kacheln
+  (`this._kachel`, je Kachel `_kz_<key>` → [Symbol, Titel, Inhalt]); „Nächste Abbuchung“ und „Offene Hinweise“ springen.
+- Auswahl: `daten["einstellungen"]["kacheln"][key]` (Dienst `einstellungen`, `const.KACHELN`; je Kachel gemischt, None =
+  Vorgabe): `kontostand.konten` = nur diese; `einnahmen`/`ausgaben`/`laufend.ohne` = abgewählte Konten;
+  `fixkosten.ohne` = Vertragskennungen (neue Verträge zählen so von selbst mit); `laufend.anzeige`. Sie gilt nur für die
+  Kacheln (`_kzWerte`), nicht für Sensoren, Diagramme, Hinweise und den Tab „Verträge“.
+- Jede Stufe muss die Zahl darüber ergeben: `auswertung.monate_konten` (Teil `monate_konten`, wird von der Monatssumme
+  abgezogen – keine neue Auswertung nötig) und `buchungen` mit `fluss` (wie `auswertung.fluss`) und `ohne_konten`.
+  Test: `test_kacheln_ergeben_ihre_summen`. Bis 1.51 nannte die Kachel „Fixkosten“ alle aktiven Verträge samt Einnahmen
+  und Sparraten; jetzt nur die, die in die Summe zählen.
+
 ## Datum in der Karte
 
 - Ab 1.36.1: Ein Datum ohne Jahr liest man als dieses Jahr. `datumK` zeigt „TT.MM.“ nur im laufenden Jahr, sonst

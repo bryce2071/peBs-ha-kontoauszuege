@@ -437,6 +437,7 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
         "konten": konten,
         "gesamtsaldo": gs,
         "monate": monate,
+        "monate_konten": auswertung.monate_konten(buchungen, stand),
         "jahre": auswertung.jahre(buchungen),
         "kategorien": kat,
         "kategorien_namen": kategorien_namen,

@@ -293,6 +293,8 @@ def _passt(b: dict[str, Any], f: dict[str, Any], woerter: list[tuple[bool, str, 
         return False
     if f.get("konto") and b["konto"] != f["konto"]:
         return False
+    if f.get("ohne_konten") and b["konto"] in f["ohne_konten"]:
+        return False
     if f.get("von") and b["datum"] < f["von"]:
         return False
     if f.get("bis") and b["datum"] > f["bis"]:
@@ -502,15 +504,21 @@ def belege_setzen(anpassungen: dict[str, dict[str, Any]], eintraege: list[dict[s
 
 
 def suchen(buchungen: list[dict[str, Any]], f: dict[str, Any]) -> dict[str, Any]:
-    for liste in ("ids", "vertraege"):
+    for liste in ("ids", "vertraege", "ohne_konten"):
         if f.get(liste) is not None:
             f = {**f, liste: set(f[liste])}
+    if f.get("fluss"):
+        f = {**f, "auswertung": True}
     woerter = suchwoerter(f.get("suche"))
     empfaenger = suchwoerter(f.get("empfaenger"))  # nur in den Namen, Wörter wie in der Suche
     # umbuchungen=False blendet Umbuchungen nur in der Liste aus (ab 1.23, Karte: „zugeklappt“). Summen, Kategorien
     # und „umbuchungen“ rechnen mit allen Treffern – so bleiben die Kacheln beim Auf- und Zuklappen gleich, und
     # „umbuchungen_ausgeblendet“ sagt, wie viele fehlen.
     alle = [b for b in buchungen if _passt(b, {**f, "umbuchungen": True}, woerter, empfaenger)]
+    if f.get("fluss"):  # ab 1.52.0: genau die Buchungen einer Monatssumme (Erstattungen mindern die Ausgaben)
+        from .auswertung import fluss  # hier, weil auswertung.py dieses Modul einbindet
+
+        alle = [b for b in alle if (x := fluss(b)) and x[0] == f["fluss"]]
     treffer = alle if f.get("umbuchungen", True) else [b for b in alle if not b.get("_umbuchung")]
     sortierung = f.get("sortierung") or "datum_ab"
     schluessel = {"datum_ab": (lambda b: (b["datum"], b["uid"]), True),

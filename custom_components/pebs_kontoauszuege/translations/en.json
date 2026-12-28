@@ -170,6 +170,14 @@
         "kennung": {
           "name": "IBAN identifier",
           "description": "Checksum of an IBAN (12 characters, as peBs Kontoauszüge builds it – never the IBAN itself). Under “kennung” the response counts the matches with exactly this counterparty IBAN and own transfers to a different IBAN, and says whether it is one of your own accounts (for the GiroCode in peBs Assistent)."
+        },
+        "fluss": {
+          "name": "Part of a monthly total",
+          "description": "Only bookings that count as income (einnahme), expense (ausgabe, refunds reduce it) or saving (sparen) – as in the overview tiles."
+        },
+        "ohne_konten": {
+          "name": "Without accounts",
+          "description": "Leave out bookings of these accounts."
         }
       }
     },
@@ -412,6 +420,10 @@
         "pro_seite": {
           "name": "Entries per page",
           "description": "How many bookings a page shows (5 to 500). Leave empty to reset to 50."
+        },
+        "kacheln": {
+          "name": "Tiles",
+          "description": "Overview tiles (kontostand, einnahmen, ausgaben, fixkosten, laufend): konten = only these accounts, ohne = deselected accounts or contracts, anzeige = main figure for the current month. An empty tile resets it."
         }
       }
     },

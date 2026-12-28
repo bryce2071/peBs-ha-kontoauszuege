@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.51.4";
+  const VERSION = "1.52.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -507,6 +507,23 @@
     .kpi .l ha-icon { --mdc-icon-size:15px; color:var(--primary-color); }
     .kpi .w { font-size:1.15rem; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
     .kpi .s { font-size:.75rem; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .kpi.klickbar { cursor:pointer; } .kpi.klickbar:hover, .kpi.klickbar:focus-visible { outline:1px solid var(--primary-color); }
+    .kpi.auf { outline:2px solid var(--primary-color); }
+    .kz { border:2px solid var(--primary-color); border-radius:12px; padding:10px 12px; margin:0 0 14px; }
+    .kz h3 { margin:0 0 6px; } .kz h4 { margin:14px 0 2px; font-size:.86rem; display:flex; justify-content:space-between; gap:10px; }
+    .kz .rechnung { font-size:.9rem; margin:4px 0 8px; font-variant-numeric:tabular-nums; }
+    .kz .kz-z { display:grid; grid-template-columns:24px minmax(0, 1fr) auto auto; gap:2px 8px; align-items:center; padding:7px 0; border-bottom:1px solid var(--divider-color); cursor:pointer; }
+    .kz .kz-z.ohne { grid-template-columns:minmax(0, 1fr) auto auto; }
+    .kz .kz-z > ha-icon { --mdc-icon-size:21px; color:var(--primary-color); }
+    .kz .kz-z.aus > :not(button) { opacity:.5; } .kz .kz-z.aus > ha-icon { color:var(--secondary-text-color); }
+    .kz .kz-z .n { font-size:.88rem; font-weight:600; overflow-wrap:anywhere; } .kz .kz-z .u { font-size:.76rem; color:var(--secondary-text-color); overflow-wrap:anywhere; }
+    .kz .kz-z .b { font-weight:600; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .kz .kz-z button { border:0; background:transparent; color:var(--primary-color); cursor:pointer; padding:8px; margin:-6px 0; }
+    .kz .kz-z button ha-icon { --mdc-icon-size:20px; }
+    .kz .summe { display:flex; justify-content:space-between; gap:10px; font-weight:700; padding:9px 0 4px; font-variant-numeric:tabular-nums; }
+    .kz .kz-gruppe { padding-left:12px; border-left:3px solid var(--divider-color); }
+    .kz .gespeichert { color:${GRUEN}; } .kz .laeuft { animation:kz-blink .8s ease-in-out infinite alternate; }
+    @keyframes kz-blink { from { opacity:1; } to { opacity:.35; } }
     .plus { color:${GRUEN}; } .minus { color:${ROT}; }
     h3 { font-size:.98rem; margin:18px 0 6px; display:flex; align-items:center; gap:6px; }
     h3 .r { margin-left:auto; font-size:.8rem; font-weight:400; color:var(--secondary-text-color); }
@@ -3289,13 +3306,16 @@
       this._tab = "uebersicht";
       // ids, vertraege, gebuehren, auswertung und hinweis kommen nur über „Buchungen“ unter einem Hinweis; von/bis
       // (Zeitraum „eigen“) auch von dort, ab 1.30 auch selbst gewählt – mit Betrag ± Abweichung und Empfänger
-      this._f = { suche: "", konto: "", kategorie: "", richtung: "", zeitraum: "12m", seite: 1, sortierung: "datum_ab", vertrag: "", steuer: "", beleg: "", bestellung: "", einkauf: "", zweck: "", ids: null, vertraege: null, gebuehren: false, auswertung: false, von: "", bis: "", betrag: "", abweichung: "", empfaenger: "", hinweis: "", umb: false }; // umb: Umbuchungen aufgeklappt (Standard zu)
+      this._f = { suche: "", konto: "", kategorie: "", richtung: "", zeitraum: "12m", seite: 1, sortierung: "datum_ab", vertrag: "", steuer: "", beleg: "", bestellung: "", einkauf: "", zweck: "", ids: null, vertraege: null, gebuehren: false, auswertung: false, fluss: "", ohne_konten: null, von: "", bis: "", betrag: "", abweichung: "", empfaenger: "", hinweis: "", umb: false }; // umb: Umbuchungen aufgeklappt (Standard zu)
       this._proSeiteJetzt = null; // in dieser Ansicht gewählt; sonst gilt der gespeicherte Standard
       this._zeitraum = "12m";
       this._offen = new Set();
       this._gezeigt = new Map(); // Buchungen, die gerade in einer Liste stehen (Kennung → Buchung)
       this._vertragGruppe = "ausgaben";
       this.shadowRoot.addEventListener("click", (e) => this._klick(e));
+      this.shadowRoot.addEventListener("keydown", (e) => { // Kacheln und Auswahlzeilen auch mit der Tastatur
+        if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".kpi.klickbar, .kz-z")) { e.preventDefault(); e.target.click(); }
+      });
       this.shadowRoot.addEventListener("change", (e) => this._aenderung(e));
       this.shadowRoot.addEventListener("input", (e) => this._eingabe(e));
       this.shadowRoot.addEventListener("pointermove", (e) => this._tipZeigen(e));
@@ -3452,6 +3472,7 @@
       this._darstellen();
       if (this._tab === "buchungen") this._suchen();
       if (this._tab === "auszug") this._auszugLaden();
+      if (this._tab === "uebersicht" && this._kachel) this._kzLaden(); // aufgeklappte Kachel mit neuen Buchungen
     }
 
     // Neu zeichnen, sobald nichts mehr markiert ist und kein Feld bearbeitet wird
@@ -3598,7 +3619,7 @@
 
     // Filter der Buchungsliste neu setzen: alles leer bzw. Vorgabe, außer werte (die Sortierung bleibt)
     _filterSetzen(werte) {
-      Object.assign(this._f, { suche: "", konto: "", kategorie: "", richtung: "", vertrag: "", steuer: "", beleg: "", bestellung: "", einkauf: "", zweck: "", ids: null, vertraege: null, gebuehren: false, auswertung: false, von: "", bis: "", betrag: "", abweichung: "", empfaenger: "", hinweis: "", umb: false, seite: 1, zeitraum: "12m" }, werte);
+      Object.assign(this._f, { suche: "", konto: "", kategorie: "", richtung: "", vertrag: "", steuer: "", beleg: "", bestellung: "", einkauf: "", zweck: "", ids: null, vertraege: null, gebuehren: false, auswertung: false, fluss: "", ohne_konten: null, von: "", bis: "", betrag: "", abweichung: "", empfaenger: "", hinweis: "", umb: false, seite: 1, zeitraum: "12m" }, werte);
     }
 
     /* Zeitraum gewählt. „Eigener Zeitraum …“ (ab 1.30) zeigt darunter Von/Bis, Betrag ± Abweichung und Empfänger.
@@ -4091,7 +4112,7 @@
 
     _filterDaten() {
       const f = this._f;
-      const d = { suche: f.suche || null, konto: f.konto || null, kategorie: f.kategorie || null, richtung: f.richtung || null, vertrag: f.vertrag || null, steuer: f.steuer || null, beleg: f.beleg || null, bestellung: f.bestellung || null, einkauf: f.einkauf || null, zweck: f.zweck || null, sortierung: f.sortierung, ids: Array.isArray(f.ids) ? f.ids : null, vertraege: Array.isArray(f.vertraege) ? f.vertraege : null, gebuehren: f.gebuehren ? true : null, auswertung: f.auswertung ? true : null, umbuchungen: f.umb || this._umbImmer() ? null : false };
+      const d = { suche: f.suche || null, konto: f.konto || null, kategorie: f.kategorie || null, richtung: f.richtung || null, vertrag: f.vertrag || null, steuer: f.steuer || null, beleg: f.beleg || null, bestellung: f.bestellung || null, einkauf: f.einkauf || null, zweck: f.zweck || null, sortierung: f.sortierung, ids: Array.isArray(f.ids) ? f.ids : null, vertraege: Array.isArray(f.vertraege) ? f.vertraege : null, gebuehren: f.gebuehren ? true : null, auswertung: f.auswertung ? true : null, fluss: f.fluss || null, ohne_konten: f.ohne_konten || null, umbuchungen: f.umb || this._umbImmer() ? null : false };
       const g = this._zeitraumGrenzen(f.zeitraum);
       d.von = g.von || null;
       d.bis = g.bis || null;
@@ -4320,6 +4341,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Kacheln antippen und einstellen (neu in 1.52):</b> Jede Kachel der Übersicht lässt sich antippen – darunter steht, wie sich die Zahl zusammensetzt. Bei Kontostand, Einnahmen, Ausgaben, Fixkosten und laufendem Monat wählst du dort Konten bzw. Verträge an oder ab; gespeichert wird sofort und für alle Geräte. Genauer im Tab „Übersicht“ unter „So funktioniert's“.",
         "<b>Nach einem Neustart (neu in 1.43.3):</b> Neu eingelesen wird erst, wenn Home Assistant fertig gestartet ist – ein paar Minuten danach ist alles aktuell. So hält das Einlesen den Start nicht auf.",
         "<b>Verbindung getrennt (neu in 1.51.1):</b> Bricht die Verbindung zur NAS ab, wird es gleich noch zweimal versucht. Klappt es auch dann nicht, holt die Integration zehn Minuten später von selbst alles noch einmal, höchstens dreimal.",
         this._d?.ablage?.eingang
@@ -4364,6 +4386,7 @@
       const texte = {
         uebersicht: [
           CLAUDE_HILFE,
+          "<b>Kacheln antippen und einstellen (neu in 1.52):</b> Tippe irgendwo auf eine Kachel – direkt darunter klappt auf, wie sich die Zahl zusammensetzt.<ul><li><b>Kontostand:</b> letzter Stand jedes Kontos. Ein Tipp auf ein Konto zählt es mit oder lässt es weg; das Blatt rechts öffnet seinen Auszug.</li><li><b>Einnahmen und Ausgaben Vormonat:</b> nach Kategorien, aufklappbar bis zur einzelnen Buchung. Erstattungen mindern die Ausgaben, Umbuchungen und Sparen zählen nicht. Unter „Konten wählen“ lässt du Konten weg.</li><li><b>Fixkosten / Monat:</b> jeder laufende Vertrag mit seinem Anteil im Monat (jährlich ÷ 12). Abgewählte Verträge zählen hier und in „Frei verfügbar“ nicht.</li><li><b>Laufender Monat</b> („… lfd. Monat“): Die große Zahl sind die Ausgaben seit dem Ersten, nicht die Differenz. Aufgeklappt wählst du stattdessen Einnahmen oder die Differenz.</li><li><b>Sparquote, Frei verfügbar, Rücklage</b> zeigen die Rechnung; <b>Nächste Abbuchung</b> und <b>Offene Hinweise</b> springen dorthin.</li></ul>Deine Auswahl gilt auf allen Geräten, aber nur für die Kacheln – Diagramme, Hinweise und Sensoren rechnen weiter mit allem. „Auf Vorgabe zurücksetzen“ nimmt sie zurück.",
           "Kacheln für Kontostand, Einnahmen und Ausgaben im Vormonat, Sparquote, Fixkosten, frei verfügbares Geld, nächste Abbuchung, wie lange die Rücklage reicht und offene Hinweise.",
           "„Wichtig“ zeigt die dringendsten Hinweise; alle stehen unter „Prüfungen“.",
           "<b>Farben der Beträge (neu in 1.22):</b> Unter „Nächste Zahlungen“ und in der Kachel „Nächste Abbuchung“ stehen Abbuchungen ab 100 € <span style=\"color:" + ORANGE + "\">orange</span> und ab 1.000 € <span class=\"minus\">rot</span>, Gutschriften <span class=\"plus\">grün</span> – wie bei den Buchungen. Kleinere Abbuchungen stehen in der normalen Schriftfarbe.",
@@ -4613,8 +4636,9 @@
 
     // ---------- Tabs
 
-    _kpi(icon, label, wert, unter = "", klasse = "") {
-      return `<div class="kpi"><div class="l"><ha-icon icon="${icon}"></ha-icon>${esc(label)}</div><div class="w ${klasse}">${wert}</div><div class="s">${unter || "&nbsp;"}</div></div>`;
+    // sprung (ab 1.52.0): Attribute, mit denen die ganze Kachel antippbar wird; auf = aufgeklappt
+    _kpi(icon, label, wert, unter = "", klasse = "", sprung = "", auf = false) {
+      return `<div class="kpi${sprung ? ` klickbar${auf ? " auf" : ""}` : ""}"${sprung ? ` role="button" tabindex="0" ${sprung}` : ""}><div class="l"><ha-icon icon="${icon}"></ha-icon>${esc(label)}</div><div class="w ${klasse}">${wert}</div><div class="s">${unter || "&nbsp;"}</div></div>`;
     }
 
     _ablageBox(kurz = false) {
@@ -4774,23 +4798,29 @@
       const d = this._d;
       const kz = d.kennzahlen || {};
       const nab = kz.naechste_abbuchung;
+      const w = this._kzWerte();
+      const k = (key) => [`data-aktion="kachel|${key}" aria-expanded="${this._kachel === key}" title="Zeigt, wie sich die Zahl zusammensetzt"`, this._kachel === key];
+      const ohne = (key) => (w[key].ohne ? ` · ${w[key].ohne} ausgenommen` : "");
+      const lauf = { ausgaben: ["Ausgaben", w.laufend.ausgaben, "minus"], einnahmen: ["Einnahmen", w.laufend.einnahmen, "plus"], differenz: ["Differenz", w.laufend.differenz, vz(w.laufend.differenz)] };
+      const la = lauf[w.laufend.anzeige];
       const kpis = [
-        this._kpi("mdi:bank", "Kontostand", eur(kz.kontostand_gesamt, 0), ok(kz.liquide) ? `verfügbar ${eur(kz.liquide, 0)}` : ""),
-        this._kpi("mdi:cash-plus", "Einnahmen Vormonat", eur(kz.einnahmen_vormonat, 0), `Ø ${eur(kz.schnitt_einnahmen, 0)}`, "plus"),
-        this._kpi("mdi:cash-minus", "Ausgaben Vormonat", eur(kz.ausgaben_vormonat, 0), `Ø ${eur(kz.schnitt_ausgaben, 0)}`, "minus"),
-        this._kpi("mdi:piggy-bank-outline", "Sparquote 12 M", pct(kz.sparquote_12m), `Vormonat ${pct(kz.sparquote_vormonat)}`, vz(kz.sparquote_12m)),
-        this._kpi("mdi:file-sign", "Fixkosten / Monat", eur(kz.fixkosten_monat, 0), `${kz.vertraege_aktiv || 0} Verträge · ${eur(kz.fixkosten_jahr, 0)}/Jahr`),
-        this._kpi("mdi:wallet-outline", "Frei verfügbar", eur(kz.frei_verfuegbar, 0), "fixe Einnahmen − Fixkosten − Sparen", vz(kz.frei_verfuegbar)),
-        this._kpi("mdi:calendar-arrow-right", "Nächste Abbuchung", nab ? eur(nab.betrag) : "–", nab ? `${datumK(nab.datum)} ${esc(nab.name)}` : "", terminFarbe(nab)),
-        this._kpi("mdi:lifebuoy", "Rücklage reicht", ok(kz.liquiditaet_monate) ? `${zahlF(kz.liquiditaet_monate, 1)} Mon.` : "–", "bei Ø-Ausgaben"),
-        this._kpi("mdi:cash-fast", "Laufender Monat", eur(kz.ausgaben_monat, 0), `Einnahmen ${eur(kz.einnahmen_monat, 0)}`, "minus"),
-        this._kpi("mdi:alert-circle-outline", "Offene Hinweise", String(kz.hinweise_offen ?? 0), kz.hinweise_hoch ? `${kz.hinweise_hoch} wichtig` : "", kz.hinweise_hoch ? "minus" : ""),
+        this._kpi("mdi:bank", "Kontostand", eur(w.kontostand.summe, 0), w.kontostand.gewaehlt ? `${w.kontostand.an.length} von ${w.kontostand.alle.length} Konten · alle ${eur(kz.kontostand_gesamt, 0)}` : ok(kz.liquide) ? `alle Konten · verfügbar ${eur(kz.liquide, 0)}` : "", "", ...k("kontostand")),
+        this._kpi("mdi:cash-plus", "Einnahmen Vormonat", eur(w.einnahmen.summe, 0), `Ø ${eur(w.einnahmen.schnitt, 0)}${ohne("einnahmen")}`, "plus", ...k("einnahmen")),
+        this._kpi("mdi:cash-minus", "Ausgaben Vormonat", eur(w.ausgaben.summe, 0), `Ø ${eur(w.ausgaben.schnitt, 0)}${ohne("ausgaben")}`, "minus", ...k("ausgaben")),
+        this._kpi("mdi:piggy-bank-outline", "Sparquote 12 M", pct(kz.sparquote_12m), `Vormonat ${pct(kz.sparquote_vormonat)}`, vz(kz.sparquote_12m), ...k("sparquote")),
+        this._kpi("mdi:file-sign", "Fixkosten / Monat", eur(w.fixkosten.summe, 0), `${w.fixkosten.an.length} Verträge · ${eur(w.fixkosten.jahr, 0)}/Jahr${ohne("fixkosten")}`, "", ...k("fixkosten")),
+        this._kpi("mdi:wallet-outline", "Frei verfügbar", eur(w.frei, 0), "fixe Einnahmen − Fixkosten − Sparen", vz(w.frei), ...k("frei")),
+        this._kpi("mdi:calendar-arrow-right", "Nächste Abbuchung", nab ? eur(nab.betrag) : "–", nab ? `${datumK(nab.datum)} ${esc(nab.name)}` : "", terminFarbe(nab), nab ? `data-aktion="filtervertrag|${esc(nab.vertrag)}" title="Zahlungen dieses Vertrags zeigen"` : ""),
+        this._kpi("mdi:lifebuoy", "Rücklage reicht", ok(kz.liquiditaet_monate) ? `${zahlF(kz.liquiditaet_monate, 1)} Mon.` : "–", "bei Ø-Ausgaben", "", ...k("ruecklage")),
+        this._kpi("mdi:cash-fast", `${la[0]} lfd. Monat`, w.laufend.anzeige === "differenz" ? eurVz(la[1], 0) : eur(la[1], 0), Object.entries(lauf).filter(([n]) => n !== w.laufend.anzeige && n !== "differenz").map(([, x]) => `${x[0]} ${eur(x[1], 0)}`).join(" · ") + ohne("laufend"), la[2], ...k("laufend")),
+        this._kpi("mdi:alert-circle-outline", "Offene Hinweise", String(kz.hinweise_offen ?? 0), kz.hinweise_hoch ? `${kz.hinweise_hoch} wichtig` : "", kz.hinweise_hoch ? "minus" : "", `data-tab="pruefungen" title="Alle Hinweise zeigen"`),
       ].join("");
       const hinweise = (d.hinweise || []).filter((h) => h.offen).slice(0, 4);
       const termine = this._terminListe(d.termine).slice(0, 8);
       const p = d.prognose;
       return `
         <div class="kpis">${kpis}</div>
+        ${this._kzHtml(w)}
         ${hinweise.length ? `<h3><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>Wichtig${this._cz(hinweise.map((h) => `hinweis:${h.id}`))}<span class="r"><a href="#" data-tab="pruefungen">alle ${(d.hinweise || []).filter((h) => h.offen).length}</a></span></h3>${hinweise.map((h) => this._hinweisHtml(h)).join("")}` : ""}
         <h3><ha-icon icon="mdi:chart-bar"></ha-icon>Einnahmen und Ausgaben je Monat</h3>
         <div class="leg"><span><i style="background:#43a047"></i>Einnahmen</span><span><i style="background:#e53935"></i>Ausgaben</span><span><i style="background:#fb8c00"></i>Sparen</span><span><i style="background:${BLAU}"></i>Übrig</span></div>
@@ -4803,6 +4833,264 @@
         <h3><ha-icon icon="mdi:calendar-clock"></ha-icon>Nächste Zahlungen</h3>
         ${termine.length ? termine.map((t) => this._terminZeile(t, true)).join("") : `<div class="leer">Keine Termine erkannt</div>`}
         ${this._ablageBox(true)}`;
+    }
+
+    /* ---------- Kacheln der Übersicht (ab 1.52.0): antippen zeigt darunter, wie sich die Zahl zusammensetzt; Konten bzw.
+       Verträge lassen sich dort an- und abwählen (Dienst „einstellungen“, Feld kacheln – für alle Geräte gleich). Das
+       ändert nur diese Kacheln, nicht Sensoren, Diagramme und Hinweise. */
+
+    _kzE(key) {
+      return this._d?.einstellungen?.kacheln?.[key] || {};
+    }
+
+    _kzWerte() {
+      const d = this._d;
+      const kz = d.kennzahlen || {};
+      const cent = (v) => Math.round(v * 100) / 100 + 0; // + 0: aus −0 wird 0
+      const summe = (l, f) => cent(l.reduce((s, x) => s + (Number(x[f]) || 0), 0));
+      const alle = (d.konten || []).filter((k) => ok(k.kontostand));
+      const wahl = Array.isArray(this._kzE("kontostand").konten) ? new Set(this._kzE("kontostand").konten) : null;
+      const an = wahl ? alle.filter((k) => wahl.has(k.name)) : alle;
+      const monate = d.monate || [];
+      const voll = monate.filter((m) => !m.laufend);
+      const wert = (key, m, feld) => (m ? cent(m[feld] - (this._kzE(key).ohne || []).reduce((s, k) => s + (d.monate_konten?.[k]?.[m.monat]?.[feld] || 0), 0)) : null);
+      const fluss = (key) => {
+        const l = voll.slice(-12);
+        return { summe: wert(key, monate[monate.length - 2], key), monat: monate[monate.length - 2]?.monat, schnitt: l.length ? cent(l.reduce((s, m) => s + wert(key, m, key), 0) / l.length) : null, ohne: (this._kzE(key).ohne || []).length };
+      };
+      const jetzt = monate[monate.length - 1];
+      const ein = wert("laufend", jetzt, "einnahmen");
+      const aus = wert("laufend", jetzt, "ausgaben");
+      const fix = (d.vertraege || []).filter((v) => v.status !== "beendet" && v.richtung === "ausgabe" && !v.sparen && !v.umbuchung && !v.ignoriert);
+      const weg = new Set(this._kzE("fixkosten").ohne || []);
+      const fixAn = fix.filter((v) => !weg.has(v.id));
+      const fixSumme = summe(fixAn, "monatsbetrag");
+      return {
+        kontostand: { alle, an, gewaehlt: !!wahl, summe: alle.length ? summe(an, "kontostand") : null },
+        einnahmen: fluss("einnahmen"), ausgaben: fluss("ausgaben"),
+        laufend: { einnahmen: ein, ausgaben: aus, sparen: wert("laufend", jetzt, "sparen"), differenz: ok(ein) && ok(aus) ? cent(ein - aus) : null, monat: jetzt?.monat, ohne: (this._kzE("laufend").ohne || []).length, anzeige: this._kzE("laufend").anzeige || "ausgaben" },
+        fixkosten: { alle: fix, an: fixAn, summe: fixSumme, jahr: summe(fixAn, "jahresbetrag"), ohne: fix.length - fixAn.length },
+        frei: cent((kz.fixe_einnahmen_monat || 0) - fixSumme - (kz.sparraten_monat || 0)),
+      };
+    }
+
+    // Eine Zeile: antippen wählt an oder ab (an = undefined: ohne Haken), der Knopf rechts springt hin
+    _kzZeile({ an, aktion, name, marke = "", unter = "", betrag, klasse = "", sprung = "", icon = "mdi:format-list-bulleted", titel = "" }) {
+      const haken = an === undefined ? "" : `<ha-icon icon="mdi:checkbox-${an ? "marked" : "blank-outline"}"></ha-icon>`;
+      return `<div class="kz-z${an === undefined ? " ohne" : an ? "" : " aus"}" data-aktion="${aktion}"${an === undefined ? "" : ` role="checkbox" aria-checked="${an}" tabindex="0"`}>${haken}<div><div class="n">${esc(name)}${marke}</div>${unter ? `<div class="u">${unter}</div>` : ""}</div><div class="b ${klasse}">${betrag}</div>${sprung ? `<button data-aktion="${sprung}" title="${esc(titel)}" aria-label="${esc(titel)}"><ha-icon icon="${icon}"></ha-icon></button>` : "<span></span>"}</div>`;
+    }
+
+    _kzHtml(w) {
+      const key = this._kachel;
+      if (!key || !this[`_kz_${key}`]) return "";
+      const kz = this._d.kennzahlen || {};
+      const [icon, titel, inhalt] = this[`_kz_${key}`](w, kz);
+      const st = this._kzStand;
+      const stand = st?.key !== key ? "" : st.fehler ? `<span class="minus">✗ Nicht gespeichert: ${esc(st.fehler)}</span>` : st.laeuft ? `<span class="laeuft">Wird gespeichert …</span>` : `<span class="gespeichert">✓ Gespeichert – gilt auf allen Geräten</span>`;
+      const zurueck = Object.keys(this._kzE(key)).length ? `<button data-aktion="kachelzurueck|${key}">Auf Vorgabe zurücksetzen</button>` : "";
+      const zu = `<button data-aktion="kachel|${key}"><ha-icon icon="mdi:chevron-up"></ha-icon> Zuklappen</button>`;
+      return `<section class="kz" data-anker="kz"><h3><ha-icon icon="${icon}"></ha-icon>${titel}<span class="r knoepfe" style="margin-top:0">${zu}</span></h3>${inhalt}<div class="klein" role="status">${stand}</div><div class="knoepfe">${zurueck}${zu}</div></section>`;
+    }
+
+    _kz_kontostand(w) {
+      const zeilen = w.kontostand.alle.map((k) => this._kzZeile({
+        an: w.kontostand.an.includes(k), aktion: `kachelkonto|kontostand|${(this._d.konten || []).indexOf(k)}`, name: k.name, unter: `${esc(k.typ)} · Stand ${datum(k.stand_datum)}`,
+        betrag: eur(k.kontostand, 2), klasse: k.kontostand < 0 ? "minus" : "", sprung: `kachelauszug|${(this._d.konten || []).indexOf(k)}`, icon: "mdi:file-document-outline", titel: "Auszug dieses Kontos",
+      })).join("");
+      const ohneStand = (this._d.konten || []).filter((k) => !ok(k.kontostand)).map((k) => k.name);
+      return ["mdi:bank", "Kontostand – so setzt er sich zusammen", `<div class="klein">Letzter Kontostand je Konto laut Export. Tippe ein Konto an, um es mitzuzählen oder wegzulassen.</div>${zeilen}
+        <div class="summe"><span>${w.kontostand.an.length} von ${w.kontostand.alle.length} Konten</span><span>${eur(w.kontostand.summe, 2)}</span></div>
+        ${ohneStand.length ? `<div class="klein">Ohne Kontostand im Export (nie dabei): ${ohneStand.map(esc).join(", ")}</div>` : ""}`];
+    }
+
+    _kz_fixkosten(w) {
+      const f = w.fixkosten;
+      const je = new Map();
+      for (const v of f.alle) je.set(v.kategorie || "Sonstiges", [...(je.get(v.kategorie || "Sonstiges") || []), v]);
+      const summe = (l) => l.filter((v) => f.an.includes(v)).reduce((s, v) => s + v.monatsbetrag, 0);
+      const gruppen = [...je].sort((a, b) => summe(b[1]) - summe(a[1])).map(([kat, l]) => `<h4><span>${esc(kat)}</span><span>${eur(summe(l), 2)}</span></h4>${l.slice().sort((a, b) => b.monatsbetrag - a.monatsbetrag).map((v) => this._kzZeile({
+        an: f.an.includes(v), aktion: `kachelvertrag|${esc(v.id)}`, name: v.name, marke: v.status === "überfällig" ? `<span class="marke rot">ausgeblieben</span>` : "",
+        unter: `${v.variabel ? "ca. " : ""}${eur(v.betrag, 2)} ${esc(v.zyklus)} · zuletzt ${datum(v.letzte)} · ${esc(v.konto || "")}`, betrag: eur(v.monatsbetrag, 2), sprung: `filtervertrag|${esc(v.id)}`, titel: "Zahlungen dieses Vertrags",
+      })).join("")}`).join("");
+      return ["mdi:file-sign", "Fixkosten im Monat – so setzen sie sich zusammen", `<div class="klein">Alle laufenden Verträge mit Ausgaben, auf den Monat umgerechnet (jährlich ÷ 12, vierteljährlich ÷ 3). Sparraten und Umbuchungen zählen nicht. „Ausgeblieben“: Die letzte erwartete Zahlung fehlt, der Vertrag zählt aber noch mit – ist er zu Ende, markiere ihn im Tab „Verträge“ als beendet.</div>
+        ${gruppen}<div class="summe"><span>${f.an.length} von ${f.alle.length} Verträgen</span><span>${eur(f.summe, 2)}</span></div>
+        <div class="knoepfe"><button data-tab="vertraege">Zum Tab „Verträge“</button></div>`];
+    }
+
+    // Zeitraum eines Monats (der laufende reicht bis zum Stand des Exports)
+    _kzMonat(m) {
+      if (!m) return { von: "", bis: "", name: "" };
+      const [j, mo] = m.split("-").map(Number);
+      return { von: `${m}-01`, bis: `${m}-${String(new Date(j, mo, 0).getDate()).padStart(2, "0")}`, name: new Date(j, mo - 1, 1).toLocaleDateString("de-DE", { month: "long", year: "numeric" }) };
+    }
+
+    _kzArten(key) {
+      return key === "einnahmen" ? ["einnahme"] : key === "ausgaben" ? ["ausgabe"] : key === "laufend" ? ["einnahme", "ausgabe"] : [];
+    }
+
+    // Buchungen zu den Monatssummen holen – genau die, die mitzählen (Dienst „buchungen“, Feld fluss)
+    async _kzLaden() {
+      const key = this._kachel;
+      const arten = this._kzArten(key);
+      if (!arten.length || !this._d) return;
+      const nr = (this._kzNr = (this._kzNr || 0) + 1);
+      const { von, bis } = this._kzMonat(this._kzWerte()[key].monat);
+      const ohne = this._kzE(key).ohne || [];
+      const erg = {};
+      try {
+        for (const art of arten) erg[art] = await this._dienst("buchungen", { fluss: art, von, bis, ...(ohne.length ? { ohne_konten: ohne } : {}), sortierung: "betrag_ab", pro_seite: 1000 });
+      } catch (e) {
+        erg.fehler = e.message || String(e);
+      }
+      if (nr !== this._kzNr || key !== this._kachel) return;
+      this._kzB = { key, ...erg };
+      if (this._tab === "uebersicht") this._darstellen();
+    }
+
+    // Buchungen einer Art nach Kategorie, aufklappbar bis zur einzelnen Buchung – jede Stufe ergibt die Summe darüber
+    _kzGruppen(key, art) {
+      const b = this._kzB?.key === key ? this._kzB : null;
+      if (!b) return `<div class="lade">Buchungen werden geladen …</div>`;
+      if (b.fehler) return `<div class="fehler">Buchungen nicht geladen: ${esc(b.fehler)}</div>`;
+      const r = b[art];
+      const vorz = art === "einnahme" ? 1 : -1;
+      const je = new Map();
+      for (const x of r?.buchungen || []) {
+        const name = (art === "einnahme" ? x.unterkategorie || x.kategorie : x.kategorie) || "Sonstiges";
+        const g = je.get(name) || { summe: 0, liste: [] };
+        g.summe += vorz * x.betrag;
+        g.liste.push(x);
+        je.set(name, g);
+      }
+      const zeilen = [...je].sort((x, y) => y[1].summe - x[1].summe).map(([name, g]) => {
+        const id = `kz:${key}:${art}:${name}`;
+        const auf = this._offen.has(id);
+        return `<div class="kz-z ohne" data-aktion="umschalten|${esc(id)}" aria-expanded="${auf}"><div><div class="n">${esc(name)}</div><div class="u">${g.liste.length === 1 ? "1 Buchung" : `${g.liste.length} Buchungen`}</div></div><div class="b">${eur(g.summe, 2)}</div><ha-icon icon="mdi:chevron-${auf ? "up" : "down"}"></ha-icon></div>${auf ? `<div class="kz-gruppe">${g.liste.map((x) => this._buchungZeile(x)).join("")}</div>` : ""}`;
+      }).join("");
+      if (!zeilen) return `<div class="leer">Keine Buchungen</div>`;
+      return `${zeilen}${r.anzahl > r.buchungen.length ? `<div class="klein">Nur die ${r.buchungen.length} größten von ${zahlF(r.anzahl)} Buchungen.</div>` : ""}<div class="knoepfe"><button data-aktion="kachelbuchungen|${key}|${art}">Alle ${zahlF(r.anzahl)} im Tab „Buchungen“</button></div>`;
+    }
+
+    // Welche Konten zählen in dieser Kachel mit? Zugeklappt; nur Konten mit Bewegung in dem Monat oder abgewählte
+    _kzKontenHtml(key, monat, felder) {
+      const ohne = new Set(this._kzE(key).ohne || []);
+      const liste = (this._d.konten || []).map((k, i) => ({ k, i, w: this._d.monate_konten?.[k.name]?.[monat] })).filter((x) => ohne.has(x.k.name) || (x.w && felder.some((f) => x.w[f[0]])));
+      const id = `kzk:${key}`;
+      const auf = this._offen.has(id);
+      return `<button class="aufklapp bereich" data-aktion="umschalten|${id}" aria-expanded="${auf}"><ha-icon icon="mdi:tune-variant"></ha-icon><span class="ek-text">Konten wählen (${liste.filter((x) => !ohne.has(x.k.name)).length} von ${liste.length} zählen mit)</span><ha-icon icon="mdi:chevron-${auf ? "up" : "down"}"></ha-icon></button>${auf ? `<div class="klein">Einkäufe mit PayPal zählen beim PayPal-Konto, nicht bei der Bank – lässt du es weg, fehlen sie.</div>${liste.map(({ k, i, w }) => this._kzZeile({ an: !ohne.has(k.name), aktion: `kachelkonto|${key}|${i}`, name: k.name, unter: felder.length > 1 ? felder.map(([f, n]) => `${n} ${eur(w?.[f] || 0, 2)}`).join(" · ") : esc(k.typ), betrag: felder.length > 1 ? "" : eur(w?.[felder[0][0]] || 0, 2) })).join("")}` : ""}`;
+    }
+
+    _kz_einnahmen(w) {
+      const m = this._kzMonat(w.einnahmen.monat);
+      return ["mdi:cash-plus", `Einnahmen ${m.name}`, `<div class="klein">Alle Gutschriften mit einer Einnahmen-Kategorie (Gehalt, Kindergeld …). Umbuchungen zwischen deinen Konten zählen nicht; Erstattungen von Händlern mindern stattdessen die Ausgaben. Ø = letzte 12 volle Monate.</div>${this._kzKontenHtml("einnahmen", w.einnahmen.monat, [["einnahmen", "Einnahmen"]])}${this._kzGruppen("einnahmen", "einnahme")}<div class="summe"><span>Summe</span><span class="plus">${eur(w.einnahmen.summe, 2)}</span></div>`];
+    }
+
+    _kz_ausgaben(w) {
+      const m = this._kzMonat(w.ausgaben.monat);
+      return ["mdi:cash-minus", `Ausgaben ${m.name}`, `<div class="klein">Alle Ausgaben, Fixkosten eingeschlossen; Erstattungen sind schon abgezogen. Umbuchungen zwischen deinen Konten und Sparen zählen nicht. Ø = letzte 12 volle Monate.</div>${this._kzKontenHtml("ausgaben", w.ausgaben.monat, [["ausgaben", "Ausgaben"]])}${this._kzGruppen("ausgaben", "ausgabe")}<div class="summe"><span>Summe</span><span class="minus">${eur(w.ausgaben.summe, 2)}</span></div>`];
+    }
+
+    _kz_laufend(w) {
+      const l = w.laufend;
+      const m = this._kzMonat(l.monat);
+      const wahl = [["ausgaben", "Ausgaben"], ["einnahmen", "Einnahmen"], ["differenz", "Differenz"]].map(([a, n]) => `<button class="${l.anzeige === a ? "an" : ""}" aria-pressed="${l.anzeige === a}" data-aktion="kachelanzeige|${a}">${n}</button>`).join("");
+      return ["mdi:cash-fast", `Laufender Monat: ${m.name} bis ${datum(this._d.kennzahlen?.stand)}`, `<div class="rechnung"><span class="plus">${eur(l.einnahmen, 2)} Einnahmen</span> − <span class="minus">${eur(l.ausgaben, 2)} Ausgaben</span> = <b class="${vz(l.differenz)}">${eurVz(l.differenz, 2)} Differenz</b></div>
+        ${l.sparen ? `<div class="klein">Dazu ${eur(l.sparen, 2)} gespart bzw. angelegt – nicht in den Ausgaben.</div>` : ""}
+        <div class="klein">Große Zahl auf der Kachel:</div><div class="chips">${wahl}</div>
+        ${this._kzKontenHtml("laufend", l.monat, [["einnahmen", "Einnahmen"], ["ausgaben", "Ausgaben"]])}
+        <h4><span>Ausgaben</span><span class="minus">${eur(l.ausgaben, 2)}</span></h4>${this._kzGruppen("laufend", "ausgabe")}
+        <h4><span>Einnahmen</span><span class="plus">${eur(l.einnahmen, 2)}</span></h4>${this._kzGruppen("laufend", "einnahme")}`];
+    }
+
+    _kz_sparquote() {
+      const voll = (this._d.monate || []).filter((m) => !m.laufend).slice(-12);
+      const ein = voll.reduce((s, m) => s + m.einnahmen, 0);
+      const aus = voll.reduce((s, m) => s + m.ausgaben, 0);
+      return ["mdi:piggy-bank-outline", "Sparquote der letzten 12 vollen Monate", `<div class="rechnung">(${eur(ein, 2)} Einnahmen − ${eur(aus, 2)} Ausgaben) ÷ Einnahmen = <b>${ein > 0 ? pct((ein - aus) / ein) : "–"}</b></div><div class="klein">Unter 0 % heißt: Es wurde mehr ausgegeben als eingenommen. Gerechnet über alle Konten.</div>`];
+    }
+
+    _kz_frei(w, kz) {
+      return ["mdi:wallet-outline", "Frei verfügbar im Monat", `<div class="rechnung">${eur(kz.fixe_einnahmen_monat, 2)} fixe Einnahmen − ${eur(w.fixkosten.summe, 2)} Fixkosten − ${eur(kz.sparraten_monat, 2)} Sparraten = <b class="${vz(w.frei)}">${eur(w.frei, 2)}</b></div><div class="klein">Nur regelmäßige Zahlungen (Verträge) – Einkäufe, Tanken usw. gehen davon noch ab. In „Fixkosten / Monat“ abgewählte Verträge zählen auch hier nicht.</div><div class="knoepfe"><button data-tab="vertraege">Zum Tab „Verträge“</button></div>`];
+    }
+
+    _kz_ruecklage(_w, kz) {
+      return ["mdi:lifebuoy", "Wie lange die Rücklage reicht", `<div class="rechnung">${eur(kz.liquide, 2)} verfügbar ÷ ${eur(kz.schnitt_ausgaben, 2)} Ø-Ausgaben im Monat = <b>${ok(kz.liquiditaet_monate) ? `${zahlF(kz.liquiditaet_monate, 1)} Monate` : "–"}</b></div><div class="klein">Verfügbar sind alle Girokonten, Tagesgeld und PayPal – ohne Kreditkarten, Depot, Bausparen und Krypto.</div>`];
+    }
+
+    _a_kachel(key) {
+      this._kachel = this._kachel === key ? null : key;
+      this._kzB = null;
+      this._kzStand = null;
+      this._darstellen();
+      if (!this._kachel) return;
+      PebsPosition.zeigen(this.shadowRoot.querySelector('[data-anker="kz"]'));
+      this._kzLaden();
+    }
+
+    // Auswahl einer Kachel sofort zeigen und speichern; bei schnellem Tippen eins nach dem anderen
+    async _kzSpeichern(key, werte) {
+      const alt = this._d.einstellungen || {};
+      this._d.einstellungen = { ...alt, kacheln: { ...(alt.kacheln || {}), [key]: werte || {} } };
+      const nr = (this._kzSpNr = (this._kzSpNr || 0) + 1);
+      this._kzStand = { key, laeuft: true };
+      this._darstellen();
+      this._kzKette = (this._kzKette || Promise.resolve()).then(() => this._dienst("einstellungen", { kacheln: { [key]: werte } }));
+      try {
+        const r = await this._kzKette;
+        if (nr !== this._kzSpNr) return;
+        if (r?.einstellungen) this._d.einstellungen = r.einstellungen;
+        this._kzStand = { key };
+      } catch (e) {
+        this._kzKette = null;
+        if (nr !== this._kzSpNr) return;
+        this._d.einstellungen = alt;
+        this._kzStand = { key, fehler: e.message || String(e) };
+      }
+      this._darstellen();
+      this._kzLaden();
+    }
+
+    _a_kachelkonto(key, i) {
+      const name = (this._d.konten || [])[Number(i)]?.name;
+      if (!name) return;
+      const e = this._kzE(key);
+      if (key === "kontostand") {
+        const an = new Set(this._kzWerte().kontostand.an.map((k) => k.name));
+        if (!an.delete(name)) an.add(name);
+        this._kzSpeichern(key, { ...e, konten: [...an] });
+        return;
+      }
+      const ohne = new Set(e.ohne || []);
+      if (!ohne.delete(name)) ohne.add(name);
+      this._kzSpeichern(key, { ...e, ohne: [...ohne] });
+    }
+
+    _a_kachelvertrag(id) {
+      const ohne = new Set(this._kzE("fixkosten").ohne || []);
+      if (!ohne.delete(id)) ohne.add(id);
+      this._kzSpeichern("fixkosten", { ohne: [...ohne] });
+    }
+
+    _a_kachelanzeige(anzeige) {
+      this._kzSpeichern("laufend", { ...this._kzE("laufend"), anzeige });
+    }
+
+    _a_kachelzurueck(key) {
+      this._kzSpeichern(key, null);
+    }
+
+    _a_kachelauszug(i) {
+      this._auszugKonto = (this._d.konten || [])[Number(i)]?.name || "";
+      this._auszugMonat = null;
+      this._tab = "auszug";
+      this._darstellen();
+      this._auszugLaden(true);
+    }
+
+    _a_kachelbuchungen(key, art) {
+      const { von, bis, name } = this._kzMonat(this._kzWerte()[key].monat);
+      const ohne = this._kzE(key).ohne || [];
+      this._zuBuchungen({ fluss: art, ohne_konten: ohne.length ? ohne : null, auswertung: true, von, bis, zeitraum: "eigen", hinweis: `${art === "einnahme" ? "Einnahmen" : "Ausgaben"} ${name}` });
     }
 
     // Nächste Zahlungen: Ausgebliebene Zahlungen eines Vertrags werden eine Zeile (die erste fehlende, mit Anzahl)
@@ -4853,7 +5141,7 @@
       const vertrag = f.vertrag && (d.vertraege || []).find((v) => v.id === f.vertrag);
       // aus „Buchungen“ unter einem Hinweis: woher die Auswahl kommt und was sie zusätzlich eingrenzt
       const ausHinweis = f.hinweis
-        ? `<button class="an" data-aktion="filterleeren" title="Filter zurücksetzen">Hinweis: ${esc(f.hinweis)}${Array.isArray(f.ids) ? ` · ${f.ids.length === 1 ? "diese Buchung" : `diese ${f.ids.length} Buchungen`}` : ""}${Array.isArray(f.vertraege) ? ` · ${f.vertraege.length === 1 ? "1 Vertrag" : `${f.vertraege.length} Verträge`}` : ""}${f.gebuehren ? " · nur Gebühren und Zinsen" : ""}${f.auswertung ? " · ohne Umbuchungen" : ""} ✕</button>`
+        ? `<button class="an" data-aktion="filterleeren" title="Filter zurücksetzen">${f.fluss ? "Kachel" : "Hinweis"}: ${esc(f.hinweis)}${f.ohne_konten ? ` · ohne ${f.ohne_konten.length === 1 ? "1 Konto" : `${f.ohne_konten.length} Konten`}` : ""}${Array.isArray(f.ids) ? ` · ${f.ids.length === 1 ? "diese Buchung" : `diese ${f.ids.length} Buchungen`}` : ""}${Array.isArray(f.vertraege) ? ` · ${f.vertraege.length === 1 ? "1 Vertrag" : `${f.vertraege.length} Verträge`}` : ""}${f.gebuehren ? " · nur Gebühren und Zinsen" : ""}${f.auswertung ? " · ohne Umbuchungen" : ""} ✕</button>`
         : "";
       return `
         <div class="filter">

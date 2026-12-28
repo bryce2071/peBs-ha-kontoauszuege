@@ -72,6 +72,21 @@ def monate(buchungen: list[dict[str, Any]], stand: str, anzahl: int = 36) -> lis
     return aus
 
 
+def monate_konten(buchungen: list[dict[str, Any]], stand: str, anzahl: int = 13) -> dict[str, dict[str, Any]]:
+    """Ab 1.52.0: Einnahmen, Ausgaben und Sparen je Konto und Monat – gezählt wie in ``monate``. Die Karte zieht damit
+    in den Kacheln der Übersicht abgewählte Konten ab, ohne neue Auswertung."""
+    ab = monat_plus(monat(stand), -(anzahl - 1))
+    feld = {"einnahme": "einnahmen", "ausgabe": "ausgaben", "sparen": "sparen"}
+    je: dict[str, dict[str, Any]] = {}
+    for b in buchungen:
+        m = monat(b["datum"])
+        if m < ab or not (f := fluss(b)):
+            continue
+        e = je.setdefault(b["konto"], {}).setdefault(m, {"einnahmen": 0.0, "ausgaben": 0.0, "sparen": 0.0})
+        e[feld[f[0]]] += f[1]
+    return {k: {m: {x: r2(v) for x, v in e.items()} for m, e in ms.items()} for k, ms in je.items()}
+
+
 def jahre(buchungen: list[dict[str, Any]]) -> list[dict[str, Any]]:
     je: dict[str, dict[str, Any]] = {}
     for b in buchungen:

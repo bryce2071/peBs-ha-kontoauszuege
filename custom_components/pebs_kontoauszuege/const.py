@@ -6,7 +6,7 @@ from typing import Any
 
 DOMAIN = "pebs_kontoauszuege"
 NAME = "peBs Kontoauszüge"
-VERSION = "1.51.4"
+VERSION = "1.52.0"
 REPO = "https://github.com/bryce2071/peBs-kontoauszuege"
 
 # Ändert sich das Lesen des Exports so, dass alte Ergebnisse falsch wären: erhöhen → alle Exporte neu lesen
@@ -109,6 +109,9 @@ DIENST_PAYPAL = "paypal_holen"  # ab 1.40.0: PayPal-Belege aus dem Postfach hole
 DIENST_GOOGLE = "google_holen"  # Google-Belege aus dem Postfach holen (über den peBs Assistenten)
 
 # Ansicht der Karte: Einträge pro Seite in der Buchungsliste (Standard, wenn nichts gespeichert ist)
+# Einstellbare Kacheln der Übersicht (ab 1.52.0) und die große Zahl der Kachel „Laufender Monat“
+KACHELN = ("kontostand", "einnahmen", "ausgaben", "fixkosten", "laufend")
+KACHEL_ANZEIGE = ("ausgaben", "einnahmen", "differenz")
 PRO_SEITE_STANDARD = 50
 PRO_SEITE_MIN = 5
 PRO_SEITE_MAX = 500

@@ -1050,6 +1050,9 @@ class Kontoauszuege:
         for k, v in werte.items():
             if v is None:
                 gespeichert.pop(k, None)
+            elif k == "kacheln":  # je Kachel – die anderen bleiben, None setzt nur diese zurück
+                neu = {**(gespeichert.get(k) or {}), **v}
+                gespeichert[k] = {n: e for n, e in neu.items() if e}
             else:
                 gespeichert[k] = v
         self._speichern_spaeter()

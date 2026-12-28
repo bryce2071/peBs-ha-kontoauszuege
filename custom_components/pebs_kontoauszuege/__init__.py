@@ -46,6 +46,8 @@ from .const import (
     DIENST_VERBUND_SUCHEN,
     DIENST_VERTRAG,
     DOMAIN,
+    KACHEL_ANZEIGE,
+    KACHELN,
     KARTE_URL,
     PRO_SEITE_MAX,
     PRO_SEITE_MIN,
@@ -61,7 +63,7 @@ type KontoauszuegeConfigEntry = ConfigEntry[Kontoauszuege]
 
 _TEXT = vol.Any(None, cv.string)
 _ZAHL = vol.Any(None, vol.Coerce(float))
-TEILE = ("kennzahlen", "konten", "gesamtsaldo", "monate", "jahre", "kategorien", "kategorien_namen",
+TEILE = ("kennzahlen", "konten", "gesamtsaldo", "monate", "monate_konten", "jahre", "kategorien", "kategorien_namen",
          "empfaenger_namen", "haendler",
          "muster", "monatsverlauf", "prognose", "vertraege", "vertraege_zusammenfassung", "termine", "kalender",
          "hinweise", "pruefungen", "steuer", "erstattungen", "auszuege", "quellen", "status", "ablage", "importe",
@@ -78,6 +80,9 @@ SCHEMA_BUCHUNGEN = vol.Schema({
     vol.Optional("vertrag"): _TEXT,
     vol.Optional("steuer"): _TEXT, vol.Optional("umbuchungen", default=True): cv.boolean,
     vol.Optional("auswertung", default=False): cv.boolean,
+    # ab 1.52.0: Kacheln der Übersicht – Buchungen einer Monatssumme, ohne abgewählte Konten
+    vol.Optional("fluss"): vol.Any(None, "", vol.In(("einnahme", "ausgabe", "sparen"))),
+    vol.Optional("ohne_konten"): vol.Any(None, vol.All(cv.ensure_list, [cv.string])),
     vol.Optional("ids"): vol.Any(None, vol.All(cv.ensure_list, [cv.string])),
     vol.Optional("vertraege"): vol.Any(None, vol.All(cv.ensure_list, [cv.string])),
     vol.Optional("gebuehren", default=False): cv.boolean,
@@ -127,7 +132,15 @@ SCHEMA_UMBENENNEN = vol.Schema({
 SCHEMA_PAYPAL_KONTO = vol.Schema({
     vol.Required("mandat"): vol.All(cv.string, vol.Length(min=1, max=60)), vol.Optional("name"): _TEXT,
 })
+# Kacheln der Übersicht (ab 1.52.0): konten = nur diese (Kontostand), ohne = abgewählte Konten bzw. Verträge,
+# anzeige = große Zahl im laufenden Monat; None = Vorgabe
+_KACHEL = vol.Schema({
+    vol.Optional("konten"): vol.All(cv.ensure_list, vol.Length(max=200), [cv.string]),
+    vol.Optional("ohne"): vol.All(cv.ensure_list, vol.Length(max=500), [cv.string]),
+    vol.Optional("anzeige"): vol.In(KACHEL_ANZEIGE),
+})
 SCHEMA_EINSTELLUNGEN = vol.Schema({
+    vol.Optional("kacheln"): vol.Any(None, vol.Schema({vol.Optional(k): vol.Any(None, _KACHEL) for k in KACHELN})),
     vol.Optional("pro_seite"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=PRO_SEITE_MIN, max=PRO_SEITE_MAX))),
 })
 SCHEMA_GOOGLE = vol.Schema({vol.Optional("neu", default=False): cv.boolean,
