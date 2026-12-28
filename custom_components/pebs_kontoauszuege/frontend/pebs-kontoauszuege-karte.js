@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.52.0";
+  const VERSION = "1.52.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -3081,7 +3081,7 @@
   // Domain der Integration, id = Kennung des Eintrags dort, schluessel = Schlüssel aus „Weitergeben“
   // (PebsWeitergeben.schluessel, daran hängen Claude-Fragen und Aufgaben), bezuege = Liste „art:wert“ (buchung:…,
   // vertrag:…, bestellnr:…, vertragsnr:…, paperless:…, mail:…; Beschreibung in docs/verbund.md im Repo
-  // peBs-Assistent). Die Kurzzeilen aller gezeigten Einträge holt der Baustein gesammelt mit einem Aufruf kurz nach
+  // peBs-ha-assistent). Die Kurzzeilen aller gezeigten Einträge holt der Baustein gesammelt mit einem Aufruf kurz nach
   // dem Zeichnen (gemerkt PebsVerbund.MERKEN_MS), das Aufgeklappte beim Antippen. Er zeichnet nur seine eigene Zeile
   // neu – die Karte muss dafür nichts tun. Klicks fängt er an this.shadowRoot ab (Erfassungsphase).
   class PebsVerbund {
@@ -6226,7 +6226,7 @@
   customElements.define(TAG, KontoauszuegeKarte);
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === TAG)) {
-    window.customCards.push({ type: TAG, name: "peBs Kontoauszüge", description: "Buchungen, Verträge, Kategorien, Prüfungen und Prognose aus Finanzguru-Exporten", preview: false, documentationURL: "https://github.com/bryce2071/peBs-kontoauszuege" });
+    window.customCards.push({ type: TAG, name: "peBs Kontoauszüge", description: "Buchungen, Verträge, Kategorien, Prüfungen und Prognose aus Finanzguru-Exporten", preview: false, documentationURL: "https://github.com/bryce2071/peBs-ha-kontoauszuege" });
   }
   console.info(`%c PEBS-KONTOAUSZUEGE %c ${VERSION} `, "background:#1565c0;color:#fff;font-weight:700", "background:#ddd;color:#000");
 })();

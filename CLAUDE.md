@@ -2,6 +2,8 @@
 
 ## Versionsnummern und Releases
 
+- Umbenannt am 28.12.2026: Das Repo hieß bis dahin `peBs-kontoauszuege`. GitHub leitet alte Adressen weiter; der Marketplace
+  behält in Home Assistant Ordner, Domain und Karten-Adresse unverändert – dort heißt also nichts neu.
 - Jede Änderung an `custom_components/` bekommt eine neue Versionsnummer `x.y.z`: Fehlerbehebung → z, neue Funktion → y, große Umstellung → x.
 - Die Nummer steht an diesen Stellen und muss überall gleich sein (der Test `tests/test_paket.py` prüft das):
   - `custom_components/pebs_kontoauszuege/manifest.json` („version“)
@@ -562,7 +564,7 @@
     (nebeneinander, am Handy untereinander). Nur dann eine Aufgabe.
   - Anderes Datum, anderer Betrag, andere Nummer oder eine andere Person im Haushalt: kein Doppel, keine Frage.
 - Dokumente (Paperless, Synology Drive) prüft und löscht nur peBs Assistent; hier geht es um die eigenen Einträge.
-  Vorbild: Repo peBs-Assistent, `dubletten_logik.py`, `dubletten.py`, in der Karte `_dublettenHtml` und
+  Vorbild: Repo peBs-ha-assistent, `dubletten_logik.py`, `dubletten.py`, in der Karte `_dublettenHtml` und
   `_dubletteFrageHtml` (dort in der CLAUDE.md: „Dubletten ab“).
 - Stand hier (geprüft am 27.12.2026, nichts zu ändern): `buchungen.zusammenfuehren` übernimmt jede Buchung nur einmal –
   über die Buchungs-ID, sonst über den Inhalt; zwei gleiche Zeilen im selben Export sind zwei echte Buchungen. Zwei

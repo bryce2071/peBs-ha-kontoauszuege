@@ -144,7 +144,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
 - **Umbenennen:** Jede Buchung kann eine eigene Überschrift bekommen – nur für sie oder für alle Buchungen
   derselben Gegenpartei, auch künftige. Der Name aus dem Export bleibt sichtbar und durchsuchbar; Verträge und
   Händler-Auswertung rechnen mit dem Original weiter.
-- **Rechnungen an den Buchungen:** Der [peBs Assistent](https://github.com/bryce2071/peBs-Assistent) gleicht jede
+- **Rechnungen an den Buchungen:** Der [peBs Assistent](https://github.com/bryce2071/peBs-ha-assistent) gleicht jede
   hochgeladene Rechnung mit den Buchungen ab und hängt sie an die passende Zahlung (Dienst `belege`). Die Buchung
   trägt dann hinter dem Namen „Rechnung“; aufgeklappt stehen Titel, Datum und Betrag der Rechnung – bei abweichendem
   Betrag auch die Differenz (z. B. Mahngebühr). Ein Tipp öffnet das Dokument im Assistenten, „Zuordnung lösen“ nimmt
@@ -164,7 +164,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Zuordnung wird gespeichert und gilt weiter, wenn die Bestellliste einmal nicht erreichbar ist; ändert sich ihr
   Dashboard, rechnet die Integration nach 90 Sekunden neu.
 - **Google Play, YouTube & Co.: was hinter einer Abbuchung steckt** (ab 1.17, mit dem
-  [peBs Assistenten](https://github.com/bryce2071/peBs-Assistent) und seinem E-Mail-Postfach): Im Kontoauszug steht
+  [peBs Assistenten](https://github.com/bryce2071/peBs-ha-assistent) und seinem E-Mail-Postfach): Im Kontoauszug steht
   bei Zahlungen an Google nur „Google Play Store“ oder „Google Payment“. Die Integration holt alle 3 Stunden über den
   Dienst `pebs_assistent.postfach_lesen` die Belege von Google Play und die PayPal-Belege zu Zahlungen an Google – nur
   lesend, nur diese Absender, jede Mail einmal – und liest daraus Produkt, App, Entwickler, Art (Kauf, Abo, Verlängerung,
@@ -229,7 +229,7 @@ Unter jedem Hinweis, jeder Buchung, jedem Vertrag und jeder Steuer-Art fragst du
 3. Fertig: Home Assistant prüft den Ordner (Standard alle 30 Minuten) und übernimmt neue Buchungen. Danach rechnen
    „peBs Strom & Wasser“ und „peBs Versicherungen & Verträge“ neu (abschaltbar).
 
-**Mit dem [peBs Assistenten](https://github.com/bryce2071/peBs-Assistent):** Den Export einfach in dessen Import-Ordner
+**Mit dem [peBs Assistenten](https://github.com/bryce2071/peBs-ha-assistent):** Den Export einfach in dessen Import-Ordner
 („Eingang“, z. B. `00 Eingang`) legen. Der Assistent erkennt ihn nach etwa 5 Minuten, legt ihn in den Finanzguru-Ordner
 und lässt ihn hier sofort einlesen – ohne Paperless und Claude. Die Karte zeigt dann den Eingang als Ablage (Tab
 „Import & Hilfe“); der Finanzguru-Ordner bleibt die Ablage aller Exporte.

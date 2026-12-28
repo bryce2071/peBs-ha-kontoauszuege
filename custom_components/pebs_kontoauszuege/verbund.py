@@ -2,7 +2,7 @@
 Integrationen und Angaben, die unter einem Hinweis eingeklappt stehen (Deutung des Buchungstexts, wessen
 Amazon-Konto). Ohne Home Assistant testbar.
 
-Bezüge sind Texte „art:wert“ und in allen peBs-Integrationen gleich (Beschreibung im Repo peBs-Assistent,
+Bezüge sind Texte „art:wert“ und in allen peBs-Integrationen gleich (Beschreibung im Repo peBs-ha-assistent,
 docs/verbund.md): ``buchung:<uid>`` (Buchung hier), ``vertrag:<id>`` (Vertrag hier), ``bestellnr:<Nummer>``,
 ``vertragsnr:<Nummer>``, schwach (nur zum Anzeigen, nie zum gemeinsamen Erledigen) ``haendler:<name>``,
 ``konto:<name>``. ``eintrag:<Schlüssel>`` ist der Schlüssel des Eintrags im Baustein „Weitergeben“ – daran hängen
