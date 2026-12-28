@@ -150,7 +150,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Betrag auch die Differenz (z. B. Mahngebühr). Ein Tipp öffnet das Dokument im Assistenten, „Zuordnung lösen“ nimmt
   eine falsche Zuordnung wieder weg. In der Buchungsliste lässt sich nach „mit/ohne Rechnung“ filtern; Suche,
   „Kopieren“ und CSV nehmen die Rechnung mit.
-- **Amazon & Co.: Kategorie aus der Bestellung** (mit [peBs Bestellliste](https://github.com/bryce2071/peBs-ha_orderlist)
+- **Amazon & Co.: Kategorie aus der Bestellung** (mit [peBs Bestellliste](https://github.com/bryce2071/peBs-ha_bestellungen-importer)
   ab 1.12): Finanzguru kennt bei Amazon nur den Händler und gibt allen Käufen dieselbe Kategorie. Die Integration
   holt die Zeilen der Bestellliste (Dienst `bestellliste.bestellungen`) und ordnet jede Abbuchung und Erstattung
   von Amazon, eBay, Temu, AliExpress und Shein der passenden Bestellung zu – über die Bestellnummer im
@@ -176,7 +176,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   zum selbst Nachsehen (Google Play, YouTube, Google-Zahlungscenter, PayPal, die Mail in Gmail); Abos werden je
   Produkt ein eigener Vertrag. Filter „Google mit/ohne Beleg“, Suche nach Produkt, Bestellnummer und Code; Stand,
   „Jetzt holen“ und „Wofür Google Geld bekam“ im Tab „Import & Hilfe“ (Dienst `google_holen`). Die Kategorie bleibt.
-  **Ab 1.19 mit [peBs Google Play](https://github.com/bryce2071/peBs-google-play-import):** Ist diese Integration
+  **Ab 1.19 mit [peBs Google Play](https://github.com/bryce2071/peBs-ha-google-play-importer):** Ist diese Integration
   eingerichtet, liest nur noch sie das Postfach (alle Mails von Google Play – dazu Abos mit Status, Probeabos,
   Kündigungen und Hinweise in ihrer eigenen Karte). peBs Kontoauszüge übernimmt die Belege von dort (Dienst
   `pebs_google_play.kaeufe`), sobald es neue gibt, und ordnet sie wie gewohnt den Buchungen zu.

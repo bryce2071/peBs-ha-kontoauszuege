@@ -344,7 +344,7 @@
   Laufzeit: `zuordnen` prüft Buchungen ohne „Google“ im Text nur über den Index nach Betrag (Cent) und Datum – nie
   jede Buchung für jeden Beleg (10 000 Buchungen × 200 Belege kosteten auf dem Home Assistant Yellow eine Minute).
   Produkte hängen am Kurznamen der App (`_app_kurz`), weil Entwickler den Titel im Store ändern.
-- peBs Google Play (ab 1.19, Repo peBs-google-play-import): `google.py` ist dort dieselbe Datei – Änderungen in beiden
+- peBs Google Play (ab 1.19, Repo peBs-ha-google-play-importer): `google.py` ist dort dieselbe Datei – Änderungen in beiden
   Repos gleich halten. Ist sie eingerichtet (`koordinator._play_da`: Dienst `pebs_google_play.kaeufe`), liest diese
   Integration das Postfach nicht mehr selbst: `_google_von_play` übernimmt alle Belege von dort (`kaeufe` mit `ab`,
   Antwort `ok`, `leser`, `stand`, `anzahl`, `belege`), beim Dienst `google_holen` erst `pebs_google_play.aktualisieren`
@@ -589,7 +589,7 @@
   `familienaufgaben.verweise` für alle Karten der Seite (höchstens einmal je Minute, sofort nach dem Anlegen) und
   ersetzt nur den Hinweis; `angelegt(k)`: Liste aus Familienaufgaben vor dem Speicher des Geräts, erledigt → „· erledigt“,
   gelöscht → kein Hinweis. Gleich in allen peBs-Karten mit diesem Baustein – beim Übernehmen in neue Karten mitnehmen.
-  Beschreibung samt Abgleich für Karten mit älterem Baustein: CLAUDE.md im Repo peBs-ha_familytasks.
+  Beschreibung samt Abgleich für Karten mit älterem Baustein: CLAUDE.md im Repo peBs-ha-familienaufgaben.
 
 ## Veröffentlichung: Lizenz, Haftungsausschluss, keine echten Daten
 
