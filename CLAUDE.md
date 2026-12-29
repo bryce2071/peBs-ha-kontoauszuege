@@ -11,7 +11,7 @@
   - `custom_components/pebs_kontoauszuege/frontend/pebs-kontoauszuege-karte.js` (`VERSION`)
 - Nach dem Push auf `main` legt die Action „Release“ (`.github/workflows/release.yml`) Tag und GitHub-Release mit dieser Nummer an (ohne „v“, z. B. `1.0.0`). Die Commit-Texte seit dem letzten Release werden zu den Release-Notes – deshalb als Betreff „x.y.z: Was ist neu“ und darunter kurz auf Deutsch, was sich ändert.
 - Ohne neue Nummer gibt es kein Release, und der Marketplace in Home Assistant bietet kein Update an. Tags und Releases nicht von Hand anlegen oder verschieben.
-- In Home Assistant installieren: warten, bis GitHub das Release zeigt (`git ls-remote --tags origin`), dann im Marketplace `update_information` und `download` für dieses Repo, danach Home Assistant neu starten.
+- In Home Assistant installieren: warten, bis GitHub das Release zeigt (`git ls-remote --tags origin`), dann im Marketplace `update_information` und `download` für dieses Repo, danach den Neustart eintragen: Neustart nur über die Neustart-Zentrale (`pebs_logs_auswertung.neustart`, siehe CLAUDE.md in peBs-ha-logs-auswertung) – nie selbst neu starten.
 - Pushen andere Sitzungen gleichzeitig (so am 09.12.2026): vor dem Push `git fetch`, auf `origin/main` neu aufsetzen und die eigene Nummer über das neueste Release hinaus erhöhen – eine Nummer, die nicht höher als das letzte Release ist, lehnt die Action ab. Antwortet die MCP-Verbindung zu Home Assistant mit „Bad Gateway“, startet Home Assistant meist gerade neu: ein bis zwei Minuten warten, mit `ha_get_hacs_info` nachsehen, was schon installiert ist, erst dann wiederholen.
 
 ## Erklärungen in der Karte
@@ -109,7 +109,9 @@
 - Gewinnsparen (ab 1.0.2): `kategorien.GEWINNSPAREN` – Lose der eigenen Bank zählen als „Sparen/Gewinnsparen“, nie als
   Bankgebühr (`ist_gebuehr`), auch wenn Finanzguru sie als Gebühr führt.
 - „Nächste Abbuchung“/„Nächste Gutschrift“ (ab 1.0.2) nur aus laufenden Verträgen (Status „aktiv“, keine Umbuchung),
-  nicht aus überfälligen. Der Kalender „Zahlungen“ baut seine Termine nur neu, wenn sich das Ergebnis ändert (`_basis`).
+  nicht aus überfälligen. Der Kalender „Zahlungen“ legt nur die Termine an,
+  die gebraucht werden (ab 1.52.2; `CalendarEvent` prüft jeden Termin, alle auf einmal hielten Home Assistant rund eine
+  halbe Sekunde an) – nie die ganze Liste umwandeln.
 - `finanzguru.py` ist dieselbe Datei wie in Strom & Wasser und Versicherungen (seit 7.12.2026 überall mit
   `ohne_iban`); Stand 27.12.2026 weicht Versicherungen ab: dort liefert `krypto_zahlungen` zusätzlich `umbuchung` –
   beim Kopieren in beide Richtungen erhalten.
