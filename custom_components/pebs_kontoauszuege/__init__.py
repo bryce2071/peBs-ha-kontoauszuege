@@ -217,12 +217,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         f = dict(call.data)
         _datum(f.get("von"), "von")
         _datum(f.get("bis"), "bis")
-        return _ka(hass).suchen(f)
+        return await _ka(hass).async_suchen(f)
 
     async def _auszug(call: ServiceCall) -> ServiceResponse:
         monat = call.data["monat"]
         _datum(f"{monat[:7]}-01", "monat")
-        return _ka(hass).auszug(call.data["konto"], monat[:7])
+        return await _ka(hass).async_auszug(call.data["konto"], monat[:7])
 
     async def _vertrag(call: ServiceCall) -> ServiceResponse:
         d = dict(call.data)
@@ -290,7 +290,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return await _ka(hass).async_verbund_status(d["id"], d["status"], d["von"], d.get("von_name"), d.get("notiz"))
 
     async def _verbund_suchen(call: ServiceCall) -> ServiceResponse:
-        return _ka(hass).verbund_suchen(list(call.data["bezuege"]))
+        return await _ka(hass).async_verbund_suchen(list(call.data["bezuege"]))
 
     def anmelden(name: str, funktion: Any, schema: vol.Schema | None, antwort: SupportsResponse) -> None:
         hass.services.async_register(DOMAIN, name, funktion, schema=schema, supports_response=antwort)

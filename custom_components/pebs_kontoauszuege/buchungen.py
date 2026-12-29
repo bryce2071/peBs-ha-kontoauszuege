@@ -227,17 +227,14 @@ def suchwoerter(suche: Any) -> list[tuple[bool, str, re.Pattern[str] | None]]:
     return aus
 
 
-def _woerter_passen(text: str, woerter: list[tuple[bool, str, re.Pattern[str] | None]]) -> bool:
+def _woerter_passen(texte: tuple[str, str], woerter: list[tuple[bool, str, re.Pattern[str] | None]]) -> bool:
     """Alle Suchwörter im Text (ausgeschlossene nicht); lange Wörter auch ohne Leerzeichen."""
-    kompakt = None  # ohne Leerzeichen: „imbissmuster“ findet „Imbiss Muster“
+    text, kompakt = texte  # kompakt = ohne Leerzeichen: „imbissmuster“ findet „Imbiss Muster“
     for nicht, w, muster in woerter:
         if muster is not None:
             drin = muster.search(text) is not None
-        elif w in text:
-            drin = True
         else:
-            kompakt = text.replace(" ", "") if kompakt is None else kompakt
-            drin = w in kompakt
+            drin = w in text or w in kompakt
         if drin == nicht:
             return False
     return True
@@ -253,6 +250,16 @@ def empfaenger_text(b: dict[str, Any]) -> str:
     """Gegenpartei, eigener Name, Anzeigename (bei PayPal mit dem Händler) und bei Abbuchungen für PayPal Empfänger und
     Händler – so normalisiert wie die Suchwörter."""
     return text_norm(" ".join(str(b.get(k) or "") for k in _EMPFAENGER_FELDER)).replace(".", ",")
+
+
+def empfaenger_texte(b: dict[str, Any]) -> tuple[str, str]:
+    """Wie ``such_texte`` für den Filter „Empfänger“ (gemerkt in ``_such_name``; die Namen ändern sich nur mit einer
+    neuen Auswertung)."""
+    texte = b.get("_such_name")
+    if texte is None:
+        text = empfaenger_text(b)
+        texte = b["_such_name"] = (text, text.replace(" ", ""))
+    return texte
 
 
 def empfaenger_namen(buchungen: list[dict[str, Any]], anzahl: int = EMPFAENGER_NAMEN_MAX) -> list[str]:
@@ -271,6 +278,37 @@ def empfaenger_namen(buchungen: list[dict[str, Any]], anzahl: int = EMPFAENGER_N
         schreibweisen.setdefault(schluessel, Counter())[name] += 1
     return [schreibweisen[k].most_common(1)[0][0] for k, _ in sorted(haeufig.items(), key=lambda x: (-x[1], x[0]))
             [:anzahl]]
+
+
+def such_texte(b: dict[str, Any]) -> tuple[str, str]:
+    """Alles, worin die Suche nachsieht – einmal mit und einmal ohne Leerzeichen.
+
+    Ab 1.52.3 an der Buchung gemerkt (``_such``): Vorher baute jede Suche die Texte aller Buchungen neu. Jede Auswertung
+    bildet neue Buchungen, danach ändert sich nur noch ``_belege`` (``koordinator.async_belege`` setzt eine neue Liste) –
+    deshalb gilt das Gemerkte, solange dieselbe Liste daran hängt."""
+    gemerkt = b.get("_such")
+    if gemerkt is not None and gemerkt[0] is b.get("_belege"):
+        return gemerkt[1]
+    liste = b.get("_belege")
+    belege = " ".join(f"{x.get('art') or ''} {x.get('titel') or ''}" for x in liste or [])
+    bon = b.get("_einkauf") or {}
+    if bon:  # Artikel vom Kassenzettel: „milch“ findet den Einkauf
+        belege += " kassenzettel " + " ".join(str(x) for x in bon.get("artikel") or [])
+    best = b.get("_bestellung") or {}
+    g = b.get("_google") or {}
+    artikel = " ".join([*(best.get("artikel") or []), str(best.get("nr") or ""), str(best.get("warengruppe") or ""),
+                        *(str(g.get(k) or "") for k in ("produkt", "artikel", "app", "entwickler", "nr", "code"))])
+    pp = b.get("_paypal_beleg") or {}  # ab 1.40.0: Händler, Artikel und Mitteilung aus dem PayPal-Beleg
+    artikel += " ".join(["", *(str(pp.get(k) or "") for k in ("haendler", "artikel", "mitteilung", "nr", "code")),
+                         *((pp.get("kauf") or {}).get("artikel") or []),
+                         *(str((b.get("_haendler_beleg") or {}).get(k) or "") for k in ("artikel", "nr")),
+                         zweck.such_text(b)])
+    text = text_norm(f"{b.get('gegenpartei')} {b.get('_name_eigen') or ''} {b.get('zweck')} {b.get('_haupt')} "
+                     f"{b.get('_unter')} {b.get('notiz')} {b.get('_notiz')} {b.get('konto')} {b.get('tags')} "
+                     f"{belege} {artikel} {b['betrag']:.2f}".replace(".", ","))
+    texte = (text, text.replace(" ", ""))
+    b["_such"] = (liste, texte)
+    return texte
 
 
 def _passt(b: dict[str, Any], f: dict[str, Any], woerter: list[tuple[bool, str, re.Pattern[str] | None]],
@@ -339,27 +377,10 @@ def _passt(b: dict[str, Any], f: dict[str, Any], woerter: list[tuple[bool, str, 
     if bestellung in ("google", "google_ohne") and (b.get("_umbuchung") or not b.get("_google_kandidat")
                                                      or bool(b.get("_google")) != (bestellung == "google")):
         return False
-    if empfaenger and not _woerter_passen(empfaenger_text(b), empfaenger):
+    if empfaenger and not _woerter_passen(empfaenger_texte(b), empfaenger):
         return False
-    if woerter:
-        belege = " ".join(f"{x.get('art') or ''} {x.get('titel') or ''}" for x in b.get("_belege") or [])
-        bon = b.get("_einkauf") or {}
-        if bon:  # Artikel vom Kassenzettel: „milch“ findet den Einkauf
-            belege += " kassenzettel " + " ".join(str(x) for x in bon.get("artikel") or [])
-        best = b.get("_bestellung") or {}
-        g = b.get("_google") or {}
-        artikel = " ".join([*(best.get("artikel") or []), str(best.get("nr") or ""), str(best.get("warengruppe") or ""),
-                            *(str(g.get(k) or "") for k in ("produkt", "artikel", "app", "entwickler", "nr", "code"))])
-        pp = b.get("_paypal_beleg") or {}  # ab 1.40.0: Händler, Artikel und Mitteilung aus dem PayPal-Beleg
-        artikel += " ".join(["", *(str(pp.get(k) or "") for k in ("haendler", "artikel", "mitteilung", "nr", "code")),
-                             *((pp.get("kauf") or {}).get("artikel") or []),
-                             *(str((b.get("_haendler_beleg") or {}).get(k) or "") for k in ("artikel", "nr")),
-                             zweck.such_text(b)])
-        text = text_norm(f"{b.get('gegenpartei')} {b.get('_name_eigen') or ''} {b.get('zweck')} {b.get('_haupt')} "
-                         f"{b.get('_unter')} {b.get('notiz')} {b.get('_notiz')} {b.get('konto')} {b.get('tags')} "
-                         f"{belege} {artikel} {b['betrag']:.2f}".replace(".", ","))
-        if not _woerter_passen(text, woerter):
-            return False
+    if woerter and not _woerter_passen(such_texte(b), woerter):
+        return False
     return True
 
 
@@ -514,7 +535,8 @@ def suchen(buchungen: list[dict[str, Any]], f: dict[str, Any]) -> dict[str, Any]
     # umbuchungen=False blendet Umbuchungen nur in der Liste aus (ab 1.23, Karte: „zugeklappt“). Summen, Kategorien
     # und „umbuchungen“ rechnen mit allen Treffern – so bleiben die Kacheln beim Auf- und Zuklappen gleich, und
     # „umbuchungen_ausgeblendet“ sagt, wie viele fehlen.
-    alle = [b for b in buchungen if _passt(b, {**f, "umbuchungen": True}, woerter, empfaenger)]
+    f_alle = {**f, "umbuchungen": True}
+    alle = [b for b in buchungen if _passt(b, f_alle, woerter, empfaenger)]
     if f.get("fluss"):  # ab 1.52.0: genau die Buchungen einer Monatssumme (Erstattungen mindern die Ausgaben)
         from .auswertung import fluss  # hier, weil auswertung.py dieses Modul einbindet
 

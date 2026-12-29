@@ -93,6 +93,12 @@
 - Suche über Wortgrenzen (ab 1.0.2): `buchungen._passt` vergleicht jedes Suchwort auch mit dem Text ohne Leerzeichen
   („mediamarkt“ findet „Media Markt“). Das macht die Suche breiter (auch „arval“ in „Tar Vala“) – wer damit eine
   Gegenpartei zuordnet, prüft selbst auf Wortanfänge (so Bestellliste und Leasingrechner).
+- Schnellere Suche (ab 1.52.3, Anlass 29.12.2026: Die Stillstand-Messung in peBs Logs-Auswertung zeigte je 5–6 Sekunden am Stück in
+  `_passt`): `such_texte`/`empfaenger_texte` merken den Suchtext an der Buchung (`_such`, `_such_name`); er gilt, solange
+  dieselbe Liste `_belege` daran hängt. Wer nach der Auswertung noch etwas an `vorbereitet` ändert, das die Suche findet,
+  muss `_such` entfernen. Neue Suchfelder in `such_texte` ergänzen. `suchen`, `auszug` und `verbund.suchen` laufen im
+  Hintergrund-Thread (`async_suchen`, `async_auszug`, `async_verbund_suchen`) – sie dürfen an Buchungen nichts ändern außer
+  diesen beiden Feldern. Test: `test_suchtext_wird_gemerkt_und_gilt_nur_fuer_dieselben_belege`.
 - Einträge pro Seite (ab 1.1.0, Wunsch vom 7.12.2026): Auswahl `PRO_SEITE_AUSWAHL` unter der Buchungsliste (`_seitenHtml`,
   `data-proseite`, dazu « und » für erste und letzte Seite); `_proSeiteJetzt` gilt nur in der geöffneten Ansicht,
   „Als Standard speichern“ (`_a_proseitespeichern`) ruft den Dienst `einstellungen` (`pro_seite` 5–500) – gespeichert in

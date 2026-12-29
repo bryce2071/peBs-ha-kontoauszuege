@@ -189,3 +189,27 @@ def test_kennung_pruefen():
     r = bu.suchen(liste, {"empfaenger": "laden muster"})
     assert "kennung" not in r
     assert all("gegen_kennung" not in x and "konto_kennung" not in x for x in r["buchungen"])
+
+
+def test_suchtext_wird_gemerkt_und_gilt_nur_fuer_dieselben_belege(monkeypatch):
+    """Ab 1.52.3: Der Suchtext einer Buchung wird einmal gebildet; ein neuer oder gelöster Beleg zählt sofort."""
+    b = {**beispiel._b("2026-11-04", -3.5, "Imbiss Muster", "Kartenzahlung", "Essen & Trinken", "Imbiss", bid="G1"),
+         "uid": "fg:G1"}
+    gebildet = []
+    original = bu.text_norm
+    monkeypatch.setattr(bu, "text_norm", lambda s: gebildet.append(1) or original(s))
+
+    def anzahl(suche):
+        gebildet.clear()
+        n = bu.suchen([b], {"suche": suche})["anzahl"]
+        return n, len(gebildet) - 2  # die Suchwörter (Suche, Empfänger) selbst werden immer umgeformt
+
+    assert anzahl("imbissmuster") == (1, 1)
+    assert anzahl("imbiss") == (1, 0)
+    assert anzahl("quittung") == (0, 0)
+    b["_belege"] = [{"art": "Quittung", "titel": "Mittagessen"}]
+    assert anzahl("quittung") == (1, 1)
+    b["_belege"] = [{"art": "Rechnung", "titel": "Mittagessen"}]
+    assert anzahl("quittung") == (0, 1)
+    b.pop("_belege")
+    assert anzahl("mittagessen") == (0, 1)

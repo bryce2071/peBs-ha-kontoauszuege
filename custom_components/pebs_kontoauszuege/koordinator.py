@@ -937,9 +937,11 @@ class Kontoauszuege:
         return {"ok": True, "name": verbund.QUELLE_NAME, "karte": verbund.KARTE,
                 "eintraege": verbund.eintraege((self.ergebnis or {}).get("hinweise") or [])}
 
-    def verbund_suchen(self, bezuege: list[str]) -> dict[str, Any]:
+    async def async_verbund_suchen(self, bezuege: list[str]) -> dict[str, Any]:
+        vertraege = (self.ergebnis or {}).get("vertraege") or []
+        treffer = await self.hass.async_add_executor_job(verbund.suchen, self.vorbereitet, vertraege, bezuege)
         return {"ok": True, "name": verbund.QUELLE_NAME, "karte": verbund.KARTE,
-                "treffer": verbund.suchen(self.vorbereitet, (self.ergebnis or {}).get("vertraege") or [], bezuege)}
+                "treffer": treffer}
 
     async def async_verbund_status(self, hid: str, status: str, von: str, von_name: str | None,
                                    notiz: str | None) -> dict[str, Any]:
@@ -1060,9 +1062,13 @@ class Kontoauszuege:
 
     # ------------------------------------------------------------------ Abfragen
 
-    def suchen(self, filter_: dict[str, Any]) -> dict[str, Any]:
-        return bu.suchen(self.vorbereitet, filter_)
+    # Ab 1.52.3 im Hintergrund: Über viele tausend Buchungen rechnet das spürbar – Home Assistant arbeitet derweil weiter.
+    # Die Auswertung ersetzt self.vorbereitet als Ganzes, eine laufende Suche rechnet mit der alten Liste zu Ende.
+    async def async_suchen(self, filter_: dict[str, Any]) -> dict[str, Any]:
+        return await self.hass.async_add_executor_job(bu.suchen, self.vorbereitet, filter_)
 
-    def auszug(self, konto: str, monat: str) -> dict[str, Any]:
+    async def async_auszug(self, konto: str, monat: str) -> dict[str, Any]:
         # ohne Konto: alle Konten in einer Liste (ab 1.37.0)
-        return bu.auszug(self.vorbereitet, konto, monat) if konto else bu.auszug_alle(self.vorbereitet, monat)
+        if konto:
+            return await self.hass.async_add_executor_job(bu.auszug, self.vorbereitet, konto, monat)
+        return await self.hass.async_add_executor_job(bu.auszug_alle, self.vorbereitet, monat)
