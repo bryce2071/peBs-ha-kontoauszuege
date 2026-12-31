@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.53.0";
+  const VERSION = "1.54.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -34,7 +34,7 @@
     ["analysen", "Analysen", "mdi:chart-box-outline"],
     ["pruefungen", "Prüfungen", "mdi:shield-check-outline"],
     ["steuer", "Steuer", "mdi:calculator-variant-outline"],
-    ["import", "Import & Hilfe", "mdi:file-import-outline"],
+    ["import", "Import", "mdi:file-import-outline"],
   ];
   const STEUER_NAMEN = {
     handwerker: "Handwerkerleistungen", haushaltsnah: "Haushaltsnahe Dienstleistungen",
@@ -1629,6 +1629,261 @@
   }
   PebsAz.gebunden = new WeakSet();
   // ------------------------------------------------------------------ Ende „Auswahllisten von A bis Z“
+
+  // ------------------------------------------------------------------ Auf- und Zuklappen (gleich in allen peBs-Karten)
+  // Jeder aufklappbare Bereich (<details>) zeigt rechts in seiner Überschrift einen Doppelpfeil als Markierung: nach unten =
+  // lässt sich aufklappen, nach oben = ist offen. Die ganze Zeile der Überschrift reagiert auf Tipp und Klick, ein Tipp auf
+  // eine offene Überschrift klappt den Bereich wieder zu. Ist ein Bereich offen, steht an seinem Ende die Zeile „Zuklappen“
+  // mit Doppelpfeil nach oben – auch sie reagiert auf ganzer Breite. Danach rollt die Überschrift wieder ins Bild, falls sie
+  // nach oben hinausgeschoben war. Am Aufbau der Karte ändert sich nichts: Pfeil und Zeile unten sind reine Gestaltung
+  // (::after), der Tipp auf die Zeile unten wird an der Wurzel abgefangen; die Karte erfährt das Zuklappen wie gewohnt über
+  // „toggle“. Ausnehmen: <details data-pebs-klapp="aus"> (z. B. Menüs, die nur wie ein Aufklapp-Bereich gebaut sind).
+  // Einbinden: PebsKlappen.anbinden(shadowRoot) – auch für Fenster mit eigener Wurzel; mehrfaches Anbinden schadet nicht.
+  class PebsKlappen {
+    static anbinden(wurzel) {
+      if (!wurzel) return null;
+      let k = PebsKlappen.gebunden.get(wurzel);
+      if (!k) {
+        k = new PebsKlappen(wurzel);
+        PebsKlappen.gebunden.set(wurzel, k);
+      }
+      return k;
+    }
+
+    constructor(wurzel) {
+      this.wurzel = wurzel;
+      try {
+        const blatt = new CSSStyleSheet();
+        blatt.replaceSync(PebsKlappen.stil());
+        wurzel.adoptedStyleSheets = [...(wurzel.adoptedStyleSheets || []), blatt];
+      } catch (e) {
+        return; // ältere Browser oder Tests ohne echtes DOM: ohne Pfeil und ohne Zeile unten
+      }
+      if (typeof wurzel.addEventListener !== "function") return;
+      wurzel.addEventListener("click", (e) => this.klick(e));
+    }
+
+    // Ein Klick, der den Bereich selbst trifft (nicht seinen Inhalt), und zwar in der Zeile ganz unten
+    klick(e) {
+      const d = e.target;
+      if (!d || d.localName !== "details" || !d.open || d.getAttribute("data-pebs-klapp") === "aus") return;
+      if (!PebsKlappen.inZeileUnten(d, e.clientY)) return;
+      e.preventDefault();
+      d.open = false;
+      const kopf = d.querySelector(":scope > summary") || d;
+      const zeigen = () => {
+        const r = kopf.getBoundingClientRect();
+        const hoehe = window.innerHeight || document.documentElement.clientHeight;
+        if (r.top < 64 || r.bottom > hoehe) kopf.scrollIntoView({ block: "center", behavior: "auto" });
+      };
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(zeigen);
+      else zeigen();
+    }
+
+    static inZeileUnten(d, y) {
+      const r = d.getBoundingClientRect();
+      let hoehe = 40, rand = 0;
+      try {
+        const zeile = getComputedStyle(d, "::after"), eigen = getComputedStyle(d);
+        const px = (v) => parseFloat(v) || 0;
+        hoehe = (px(zeile.height) || 20) + px(zeile.paddingTop) + px(zeile.paddingBottom) + px(zeile.borderTopWidth);
+        rand = px(eigen.paddingBottom) + px(eigen.borderBottomWidth);
+      } catch (e) {
+        /* dann mit den üblichen Maßen */
+      }
+      return y >= r.bottom - rand - hoehe - 1 && y <= r.bottom;
+    }
+
+    static pfeil(pfad) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#8a8a8a" d="${pfad}"/></svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    }
+
+    static stil() {
+      const K = `details:not([data-pebs-klapp="aus"])`;
+      const runter = PebsKlappen.pfeil("M16.59,5.59L18,7L12,13L6,7L7.41,5.59L12,10.17L16.59,5.59M16.59,11.59L18,13L12,19L6,13L7.41,11.59L12,16.17L16.59,11.59Z");
+      const hoch = PebsKlappen.pfeil("M7.41,18.41L6,17L12,11L18,17L16.59,18.41L12,13.83L7.41,18.41M7.41,12.41L6,11L12,5L18,11L16.59,12.41L12,7.83L7.41,12.41Z");
+      return `
+        ${K} > summary { cursor: pointer; list-style: none; position: relative; box-sizing: border-box; padding-right: 30px;
+          min-height: 28px; -webkit-tap-highlight-color: transparent; }
+        ${K} > summary::-webkit-details-marker { display: none; }
+        ${K} > summary::marker { content: ""; }
+        ${K} > summary::after { content: ""; position: absolute; right: 4px; top: 50%; width: 22px; height: 22px;
+          margin: -11px 0 0; padding: 0; border: 0; transform: none; background: ${runter} center / 22px 22px no-repeat; }
+        ${K}[open] > summary::after { background-image: ${hoch}; }
+        ${K}[open]::after { content: "Zuklappen"; display: block; box-sizing: content-box; height: 20px; line-height: 20px;
+          margin: 8px 0 0; padding: 10px 30px 10px 4px; border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+          color: var(--secondary-text-color, #727272); font-size: 13px; font-weight: 400; text-align: left; cursor: pointer;
+          background: ${hoch} right 4px center / 22px 22px no-repeat; -webkit-tap-highlight-color: transparent; }
+      `;
+    }
+  }
+  PebsKlappen.gebunden = new WeakMap();
+  // ------------------------------------------------------------------ Ende „Auf- und Zuklappen“
+
+  // ------------------------------------------------------------------ Fragezeichen und Zahnrad (gleich in allen peBs-Karten)
+  // Über der Karte steht rechts außen eine schmale Zeile mit zwei Zeichen: Fragezeichen = Erklärungen (grün umrandet),
+  // Zahnrad = Einstellungen (blau umrandet). Nur die Zeichen öffnen (nicht die Zeile, kein Pfeil nach unten); der Bereich
+  // geht direkt darunter auf und schiebt die Karte nach unten. Oben und unten hat er je eine Zeile in der Rahmenfarbe mit
+  // Pfeil nach oben, die auf ganzer Breite schließt. Die Erklärungen sind nach Abschnitten gegliedert (Balken über die
+  // ganze Breite): „Zu den Einstellungen“ (nur solange sie offen sind), „Zum Reiter …“ (nur der gerade offene), „Allgemein“.
+  // Muster: peBs FRITZ!Box-Infos 1.14.0 (Wünsche des Nutzers vom 30.12.2026); Stand des Bausteins: 30.12.2026.
+  //
+  // Einbinden (Karten, die alles neu zeichnen – shadowRoot.innerHTML = …):
+  //   direkt nach dem Zeichnen, vor dem Anbinden der Klicks:
+  //     PebsLeiste.zeichnen(this, { hilfe: () => [[titel, html], …], einst: () => html, geaendert: bool, neu: () => this._render() });
+  //   hilfe  – Abschnitte der Erklärungen; leere fallen weg. Fehlt hilfe, gibt es kein Fragezeichen.
+  //   einst  – eigene Einstellungen der Karte als HTML (wird in den blauen Bereich gesetzt). Fehlt einst, zeigt die Karte
+  //            das Zahnrad nur, wenn „peBs Menü-Zahlen“ Schalter für sie hat (es fragt dann pebsEinstellungenPlatz() ab).
+  //   einstHilfe – Erklärung zu den Einstellungen (HTML), steht bei offenen Einstellungen als erster Abschnitt.
+  //   geaendert – oranger Punkt am Zahnrad (nicht gespeicherte Änderungen).
+  //   schonen – true: Erklärungen und Einstellungen nur bei Änderung neu setzen, die Einstellungen nie, während darin
+  //            getippt wird (für Karten, die nur Teile neu zeichnen und ihre Klicks an der Wurzel abfangen).
+  //   neu    – zeichnet die Karte neu, wenn ein Bereich auf- oder zugeht. Fehlt neu (Karten, die ihr Gerüst nur einmal bauen),
+  //            zeichnet nur der Baustein seine Zeile und Bereiche neu.
+  //   In der Karte außerdem: pebsEinstellungenPlatz() { return PebsLeiste.platz(this); }
+  // Der Baustein hält seine Zeile und die beiden Bereiche in einem eigenen Knoten und setzt ihn nach jedem Zeichnen wieder
+  // an den Anfang – so überleben die Schalter von „peBs Menü-Zahlen“ das Neuzeichnen. Offen/zu merkt er sich selbst:
+  // PebsLeiste.offen(karte, "einst" | "hilfe") und PebsLeiste.oeffnen(karte, name, auf = true, zeichnen = true).
+  class PebsLeiste {
+    static stand(karte) {
+      return (karte._pl ||= { hilfe: false, einst: false, mz: 0, knoten: null, opt: {}, gebunden: false });
+    }
+
+    static offen(karte, name) { return !!PebsLeiste.stand(karte)[name === "hilfe" ? "hilfe" : "einst"]; }
+
+    static oeffnen(karte, name, auf = true, zeichnen = true) {
+      const p = PebsLeiste.stand(karte), n = name === "hilfe" ? "hilfe" : "einst";
+      if (p[n] === !!auf) return;
+      p[n] = !!auf;
+      if (!zeichnen) return;
+      if (typeof p.opt.neu === "function") p.opt.neu(); else PebsLeiste.zeichnen(karte, p.opt); // ohne „neu“ zeichnet nur der Baustein neu
+    }
+
+    // Für „peBs Menü-Zahlen“ (ab 2.14.0): Platz für seine Schalter, solange die Einstellungen offen sind
+    static platz(karte) {
+      const p = PebsLeiste.stand(karte), neu = !PebsLeiste.mzDa(p);
+      p.mz = Date.now();
+      if (neu && p.knoten) PebsLeiste.leiste(karte); // jetzt ist bekannt, dass es Schalter gibt: Zahnrad zeigen
+      return p.einst && p.knoten ? p.knoten.querySelector("#pl-mz") : null;
+    }
+
+    static mzDa(p) { return Date.now() - p.mz < 20000; }
+
+    static esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    static bauen(karte) {
+      const p = PebsLeiste.stand(karte);
+      if (p.knoten) return p.knoten;
+      const k = p.knoten = document.createElement("div");
+      k.id = "pl";
+      const zu = (name, icon, text) => `<div id="pl-${name}" class="pl pl-${name}" hidden><button type="button" class="pl-zu" data-pl="${name}-zu" title="${text} schließen"><ha-icon icon="${icon}"></ha-icon><span>${text}</span><b>▴</b></button><div id="pl-${name}-inhalt" class="pl-inhalt"></div>${name === "einst" ? `<div id="pl-mz" class="pl-inhalt pl-mz"></div>` : ""}<button type="button" class="pl-zu unten" data-pl="${name}-zu" data-unten="1" title="${text} schließen"><b>▴</b>${text} schließen</button></div>`;
+      k.innerHTML = `<style>${PebsLeiste.stil()}</style><div id="pl-leiste"></div>${zu("hilfe", "mdi:help-circle-outline", "Erklärungen")}${zu("einst", "mdi:cog-outline", "Einstellungen")}`;
+      return k;
+    }
+
+    static binden(karte) {
+      const p = PebsLeiste.stand(karte), w = karte.shadowRoot;
+      if (p.gebunden || !w || typeof w.addEventListener !== "function") return;
+      p.gebunden = true;
+      w.addEventListener("click", (ev) => {
+        const el = (ev.composedPath?.() || []).find((x) => x?.dataset?.pl);
+        if (!el || !p.knoten?.contains(el)) return;
+        ev.stopPropagation();
+        const a = el.dataset.pl;
+        if (a === "hilfe") PebsLeiste.oeffnen(karte, "hilfe", !p.hilfe);
+        else if (a === "einst") PebsLeiste.oeffnen(karte, "einst", !p.einst);
+        else if (a === "hilfe-zu" || a === "einst-zu") {
+          PebsLeiste.oeffnen(karte, a.startsWith("hilfe") ? "hilfe" : "einst", false);
+          // unten geschlossen: die Zeile mit den Zeichen wieder ins Bild holen (nur so weit wie nötig)
+          if (el.dataset.unten) {
+            const z = p.knoten.querySelector("#pl-leiste");
+            if (typeof PebsPosition !== "undefined" && PebsPosition.zeigen) PebsPosition.zeigen(z);
+          }
+        }
+      }, true);
+    }
+
+    static leiste(karte) {
+      const p = PebsLeiste.stand(karte), o = p.opt, ziel = p.knoten.querySelector("#pl-leiste");
+      const mitHilfe = typeof o.hilfe === "function", mitEinst = typeof o.einst === "function" || PebsLeiste.mzDa(p);
+      if (!mitEinst && p.einst) p.einst = false;
+      const html = !mitHilfe && !mitEinst ? "" : `<div class="pl-leiste">${mitHilfe ? `<button type="button" class="pl-knopf pl-k-hilfe${p.hilfe ? " an" : ""}" data-pl="hilfe" aria-expanded="${p.hilfe}" aria-label="Erklärungen" title="Erklärungen zu dem, was gerade offen ist"><ha-icon icon="mdi:help-circle-outline"></ha-icon></button>` : ""}${mitEinst ? `<button type="button" class="pl-knopf pl-k-einst${p.einst ? " an" : ""}" data-pl="einst" aria-expanded="${p.einst}" aria-label="Einstellungen" title="Einstellungen${o.geaendert ? " – nicht gespeicherte Änderungen" : ""}"><ha-icon icon="mdi:cog-outline"></ha-icon>${o.geaendert ? `<span class="pl-punkt">•</span>` : ""}</button>` : ""}</div>`;
+      if (p.leisteHtml !== html) { ziel.innerHTML = html; p.leisteHtml = html; }
+    }
+
+    static zeichnen(karte, opt = {}) {
+      const w = karte.shadowRoot;
+      if (!w || typeof document === "undefined" || typeof w.insertBefore !== "function") return; // Tests ohne echtes DOM: ohne Zeile
+      const p = PebsLeiste.stand(karte);
+      p.opt = opt;
+      const k = PebsLeiste.bauen(karte);
+      PebsLeiste.binden(karte);
+      if (w.firstChild !== k) w.insertBefore(k, w.firstChild);
+      PebsLeiste.leiste(karte);
+      const teil = (titel, html) => (html ? `<div class="pl-teil"><div class="pl-titel">${titel}</div>${html}</div>` : "");
+      const hilfe = k.querySelector("#pl-hilfe"), einst = k.querySelector("#pl-einst");
+      // zuerst die Einstellungen: Ihre Erklärung („Zu den Einstellungen“) kann dabei erst entstehen
+      einst.hidden = !p.einst;
+      const eigen = p.einst && typeof opt.einst === "function" ? opt.einst() || "" : "";
+      const ziel = k.querySelector("#pl-einst-inhalt");
+      // schonen: Bereich nur bei Änderung neu setzen und nie, während darin getippt wird (Karten, die nur Teile neu zeichnen)
+      const aktiv = w.activeElement, tippt = opt.schonen && aktiv && ziel.contains(aktiv) && /^(INPUT|TEXTAREA|SELECT)$/.test(aktiv.tagName);
+      if (!(opt.schonen && (tippt || p.einstHtml === eigen))) { ziel.innerHTML = eigen; p.einstHtml = eigen; }
+      ziel.hidden = !eigen;
+      const hilfeAuf = p.hilfe && typeof opt.hilfe === "function";
+      hilfe.hidden = !hilfeAuf;
+      const hilfeHtml = hilfeAuf
+        ? (p.einst && opt.einstHilfe ? teil("Zu den Einstellungen", typeof opt.einstHilfe === "function" ? opt.einstHilfe() : opt.einstHilfe) : "")
+          + (opt.hilfe() || []).filter(Boolean).map(([t, h]) => teil(t, h)).join("")
+        : "";
+      // schonen: Aufgeklapptes bleibt offen, solange sich der Text nicht ändert
+      if (!(opt.schonen && p.hilfeHtml === hilfeHtml)) { k.querySelector("#pl-hilfe-inhalt").innerHTML = hilfeHtml; p.hilfeHtml = hilfeHtml; }
+    }
+
+    static stil() {
+      const grund = "var(--card-background-color, var(--ha-card-background, #fff))";
+      return `
+        #pl { display: block; color: var(--primary-text-color); font-size: 14px; }
+        .pl-leiste { display: flex; justify-content: flex-end; align-items: center; gap: 2px; min-height: 32px; padding: 0 8px; }
+        .pl-knopf { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--secondary-text-color); cursor: pointer; --mdc-icon-size: 20px; }
+        .pl-knopf:hover, .pl-knopf:focus-visible { color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); outline: none; }
+        .pl-knopf.pl-k-einst.an { color: #1976d2; } .pl-knopf.pl-k-hilfe.an { color: var(--success-color, #43a047); }
+        .pl-punkt { position: absolute; top: -2px; right: 4px; font-size: 20px; line-height: 1; color: var(--accent-color, #ff9800); }
+        .pl { --pl-farbe: #1976d2; --pl-grund: color-mix(in srgb, var(--primary-text-color) 7%, ${grund}); --pl-kopf: color-mix(in srgb, var(--primary-text-color) 28%, ${grund});
+          margin: 0 8px 8px; border: 2px solid var(--pl-farbe); border-radius: 12px; overflow: hidden; background: var(--pl-grund); color: var(--primary-text-color); }
+        .pl[hidden], .pl-inhalt[hidden] { display: none; }
+        .pl-hilfe { --pl-farbe: var(--success-color, #43a047); --pl-grund: color-mix(in srgb, var(--success-color, #43a047) 9%, ${grund}); --pl-kopf: color-mix(in srgb, var(--success-color, #43a047) 46%, ${grund}); }
+        .pl-zu { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; margin: 0; padding: 2px 12px; border: 0; border-radius: 0; background: var(--pl-farbe); font: inherit; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; text-align: left; --mdc-icon-size: 16px; }
+        .pl-zu span { flex: 1; min-width: 0; } .pl-zu b { flex: none; font-size: 13px; padding: 0 6px; }
+        .pl-zu.unten { justify-content: center; font-weight: 500; } .pl-zu.unten b { padding: 0 6px 0 0; }
+        .pl-inhalt { padding: 6px 12px 8px; } .pl-mz:empty { display: none; } .pl-inhalt:not([hidden]) + .pl-mz { border-top: 1px solid var(--divider-color); }
+        .pl-titel { margin: 10px -12px 4px; padding: 6px 12px; background: var(--pl-kopf); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--primary-text-color); }
+        .pl-hilfe .pl-inhalt { padding-top: 0; } .pl-hilfe .pl-teil:first-child > .pl-titel { margin-top: 0; }
+        .pl-einst #pl-einst-inhalt h3, .pl-einst #pl-einst-inhalt h4 { margin: 14px -12px 8px; padding: 6px 12px; background: var(--pl-kopf); font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+        .pl-einst #pl-einst-inhalt > :first-child > h4:first-child, .pl-einst #pl-einst-inhalt > h4:first-child { margin-top: -6px; }
+        /* Einstellungen, die die Karte bisher als eigenen Kasten (.einst) in sich zeigte: ohne dessen Rahmen */
+        #pl .pl-einst .einst { border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
+        /* Einstellungen, die die Karte bisher als Fenster (.dialog) zeigte: hier ohne Kasten, Schatten und feste Breite */
+        #pl .pl-einst .dialog { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; overflow: visible; transform: none; animation: none; }
+        /* … oder als Kasten in der Kopfzeile (.panel.settings mit eigener Überschrift .p-title) */
+        #pl .pl-einst .panel { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+        #pl .pl-einst .panel > .p-title:first-child { display: none; }
+        /* Erklärungen als Zeilen – gleich, wie die Karte ihre zugeklappten Erklärungen baut (details.pebs-hilfe, .hilfe, .erkl …) */
+        #pl .pl-hilfe details { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+        #pl .pl-hilfe details + details { border-top: 1px solid color-mix(in srgb, var(--pl-farbe) 18%, transparent); }
+        #pl .pl-hilfe details > summary { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 0; font-size: 14px; font-weight: 400; color: var(--primary-text-color); cursor: pointer; list-style: none; }
+        #pl .pl-hilfe details > summary::-webkit-details-marker { display: none; }
+        #pl .pl-hilfe details > summary ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--secondary-text-color); transform: none; }
+        #pl .pl-hilfe details > summary .pebs-hilfe-pfeil, #pl .pl-hilfe details > summary .pfeil, #pl .pl-hilfe details > summary ha-icon[icon^="mdi:chevron"] { display: none; }
+        #pl .pl-hilfe details > :not(summary) { font-size: 13.5px; line-height: 1.45; color: var(--primary-text-color); }
+        #pl .pl-hilfe details ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+        #pl .pl-hilfe details p { margin: 6px 0 0; }
+        @media print { #pl { display: none; } }
+      `;
+    }
+  }
+  // ------------------------------------------------------------------ Ende „Fragezeichen und Zahnrad“
 
   // ------------------------------------------------------------------ ✕ zum Leeren (gleich in allen peBs-Karten)
   // Jedes Eingabe- und Suchfeld (Text, Zahl, Suche, E-Mail, Telefon, Passwort, mehrzeilig) zeigt rechts ein ✕, sobald etwas
@@ -4361,11 +4616,15 @@
       this._inKarte(`
         <div class="kopf"><ha-icon icon="mdi:bank-outline"></ha-icon><div class="t">${esc(this._c.titel)}</div>
           <div class="stand">Stand ${datum(kz.stand)}<br>${kz.buchungen ? `${zahlF(kz.buchungen)} Buchungen · ${kz.konten} Konten` : ""}</div></div>
-        ${this._hilfeAllgemein()}
         <div class="tabs">${tabs}</div>
         <div class="meldung box" style="display:${this._hinweisText ? "block" : "none"}">${this._meldungInhalt()}</div>
-        <div class="inhalt">${this._hilfeTab(this._tab)}${inhalt}</div>
+        <div class="inhalt">${inhalt}</div>
         <div class="tip"></div>`);
+      PebsKlappen.anbinden(root);
+      PebsLeiste.zeichnen(this, { // ab 1.54.0: Erklärungen hinter dem Fragezeichen über der Karte
+        hilfe: () => [[`Zum Reiter „${esc((TABS.find((x) => x[0] === this._tab) || TABS[0])[1])}“`, this._hilfeTab(this._tab)], ["Allgemein", this._hilfeAllgemein()]],
+        neu: () => this._darstellen(),
+      });
       const neu = root.querySelector(".inhalt");
       if (neu) neu.scrollTop = scroll;
       requestAnimationFrame(() => this._zeichnen());
@@ -4391,13 +4650,17 @@
       return `<details class="pebs-hilfe" data-hilfe="${key}"${this._hilfeOffen.has(key) ? " open" : ""}><summary><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${titel}</span><ha-icon class="pebs-hilfe-pfeil" icon="mdi:chevron-down"></ha-icon></summary><div class="pebs-hilfe-text"><ul>${punkte.filter(Boolean).map((p) => `<li>${p}</li>`).join("")}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ""}</div></details>`;
     }
 
+    pebsEinstellungenPlatz() { return PebsLeiste.platz(this); }
+
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Fragezeichen und Zahnrad (neu in 1.54):</b> Alle Erklärungen stehen jetzt hinter dem <b>Fragezeichen</b> rechts über der Karte – immer nur die zu dem, was gerade offen ist, und darunter „Allgemein“. Das <b>Zahnrad</b> daneben öffnet die Einstellungen; bei dieser Karte sind das die Schalter „Im Menü mitzählen“. Der Reiter „Import &amp; Hilfe“ heißt jetzt nur noch „Import“. Nur die beiden Zeichen öffnen. Der Bereich geht direkt darunter auf (Erklärungen grün, Einstellungen blau umrandet) und lässt sich oben und unten über die Zeile mit dem Pfeil schließen.",
+        "<b>Auf- und Zuklappen (neu in 1.54):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“; ein Tipp auf die offene Überschrift schließt sie ebenfalls.",
         "<b>Kacheln antippen und einstellen (neu in 1.52):</b> Jede Kachel der Übersicht lässt sich antippen – darunter steht, wie sich die Zahl zusammensetzt. Bei Kontostand, Einnahmen, Ausgaben, Fixkosten und laufendem Monat wählst du dort Konten bzw. Verträge an oder ab; gespeichert wird sofort und für alle Geräte. Genauer im Tab „Übersicht“ unter „So funktioniert's“.",
         "<b>Nach einem Neustart (neu in 1.43.3):</b> Neu eingelesen wird erst, wenn Home Assistant fertig gestartet ist – ein paar Minuten danach ist alles aktuell. So hält das Einlesen den Start nicht auf.",
         "<b>Verbindung getrennt (neu in 1.51.1):</b> Bricht die Verbindung zur NAS ab, wird es gleich noch zweimal versucht. Klappt es auch dann nicht, holt die Integration zehn Minuten später von selbst alles noch einmal, höchstens dreimal.",
         this._d?.ablage?.eingang
-          ? `Die Buchungen kommen aus <b>Finanzguru-Exporten</b>: In der App unter Benutzer-Symbol → „Buchungen exportieren“ (Finanzguru PLUS) und die Excel-Datei unverändert in den Eingang „${esc(this._d.ablage.eingang.text.split(" › ").pop())}“ in Synology Drive legen – oder in der Karte des peBs Assistenten hochladen. Der Assistent gibt sie hierher weiter (Tab „Import &amp; Hilfe“).`
+          ? `Die Buchungen kommen aus <b>Finanzguru-Exporten</b>: In der App unter Benutzer-Symbol → „Buchungen exportieren“ (Finanzguru PLUS) und die Excel-Datei unverändert in den Eingang „${esc(this._d.ablage.eingang.text.split(" › ").pop())}“ in Synology Drive legen – oder in der Karte des peBs Assistenten hochladen. Der Assistent gibt sie hierher weiter (Tab „Import“).`
           : "Die Buchungen kommen aus <b>Finanzguru-Exporten</b>: In der App unter Benutzer-Symbol → „Buchungen exportieren“ (Finanzguru PLUS) und die Excel-Datei unverändert in den Drive-Ordner legen – oder in der Karte des peBs Assistenten hochladen.",
         "Der Ordner wird regelmäßig geprüft. Übernommen werden nur neue Buchungen, ohne Doppelte und über beliebig viele Exporte hinweg; ältere bleiben gespeichert, auch wenn ein späterer Export kürzer ist.",
         "Verträge erkennt die Integration selbst an wiederkehrenden Buchungen (SEPA-Mandat oder Empfänger, regelmäßiger Abstand, ähnlicher Betrag) und ergänzt die, die Finanzguru kennt.",
@@ -4408,11 +4671,11 @@
         "<b>Auswahllisten von A bis Z (neu in 1.53):</b> Auswahllisten mit Namen – zum Beispiel Personen, Kategorien, Konten oder Gruppen – sind alphabetisch sortiert, ebenso die Vorschläge, die beim Tippen in einem Feld erscheinen. Umlaute stehen bei ihrem Grundbuchstaben (Ä bei A), Groß- und Kleinschreibung spielt keine Rolle. Einträge wie „alle“, „automatisch“ oder „bitte wählen“ bleiben oben, ein Eintrag zum Neuanlegen bleibt unten. Listen mit eigener Reihenfolge – Zeiträume, Jahre, Sortierung, Zustand, Einheiten – bleiben, wie sie sind.",
         "<b>✕ zum Leeren:</b> Steht in einem Such- oder Eingabefeld etwas, zeigt es rechts ein ✕ – in Suchfeldern immer, in den anderen Feldern, während du darin schreibst (am Rechner auch beim Darüberfahren). Ein Tipp darauf leert das Feld; ein Suchfeld leert sich, ohne dass die Tastatur aufgeht. Strg+Z holt den Text gleich danach zurück. Datum und Uhrzeit haben kein ✕.",
         "<b>Zuletzt aktualisiert (neu in 1.45):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
-        "<b>Jetzt prüfen und Alle Exporte neu einlesen</b> (Tab „Import &amp; Hilfe“): Drückst du einen der beiden Knöpfe, dreht sich sein ⟳ und ein Lichtstreifen läuft darüber („Wird geprüft …“ bzw. „Wird eingelesen …“), bis die Arbeit fertig ist. Danach steht dort kurz „Geprüft“ bzw. „Eingelesen“ mit ✓ (grün) – klappt es nicht, steht es rot mit dem Grund darunter.",
+        "<b>Jetzt prüfen und Alle Exporte neu einlesen</b> (Tab „Import“): Drückst du einen der beiden Knöpfe, dreht sich sein ⟳ und ein Lichtstreifen läuft darüber („Wird geprüft …“ bzw. „Wird eingelesen …“), bis die Arbeit fertig ist. Danach steht dort kurz „Geprüft“ bzw. „Eingelesen“ mit ✓ (grün) – klappt es nicht, steht es rot mit dem Grund darunter.",
         "<b>Freistellungsaufträge:</b> Zinsen, Dividenden und einbehaltene Kapitalertragsteuer wertet peBs Versicherungen &amp; Verträge in seinem Tab „Freistellungsaufträge“ aus – je Person und Bank, mit Prüfung und Vorschlag. Dafür liest es den Finanzguru-Export selbst; findet es keinen, holt es die Buchungen nur lesend über den Dienst <code>buchungen</code> von hier.",
         "<b>Amazon &amp; Co. – Kategorie aus der Bestellung (neu in 1.14):</b> Finanzguru kennt bei Amazon nur den Händler und gibt allen Käufen dieselbe Kategorie – lernt es aus einer einzigen Änderung „Amazon → Aquarium“, landen sogar alle dort. Ist peBs Bestellliste installiert, ordnet diese Integration jede Amazon-Abbuchung und -Erstattung der passenden Bestellung zu: über die Bestellnummer im Verwendungszweck (Lastschrift), sonst über Betrag und Datum (Kreditkarte, PayPal), und die PayPal-Umbuchungen derselben Zahlung gleich mit. Die Buchung bekommt dann die Kategorie aus der Warengruppe der Artikel (Marke „laut Bestellung“, aufgeklappt mit den Artikeln). Welche Warengruppe welche Kategorie ergibt, stellst du im Tab „Kategorien“ unter „Kategorien aus der Bestellliste“ ein. Eine eigene Kategorie der Buchung geht immer vor.",
         "<b>Ohne passende Bestellung:</b> Passt die Finanzguru-Kategorie eines Händlers bei den zugeordneten Buchungen meist nicht (z. B. fast alles „Aquarium“ bei Amazon), gilt sie bei seinen übrigen Buchungen auch nicht – dort steht die allgemeine Kategorie „Shopping / Online &amp; Handel“ mit der Marke „allgemein“. Das betrifft vor allem Bestellungen aus einem Amazon-Konto, dessen Mails nicht in deinem Postfach landen; kommen sie in die Bestellliste (z. B. als Shop „Amazon (2. Konto)“), ordnen sich die Buchungen von selbst richtig ein. Ändert sich die Bestellliste, rechnet diese Integration nach etwa zwei Minuten neu.",
-        "<b>Google Play, YouTube &amp; Co. – was hinter einer Abbuchung steckt (neu in 1.17):</b> Bei Zahlungen an Google steht im Kontoauszug nur „Google Play Store“ oder „Google Payment“ – welches Abo oder welcher Kauf es war, steht nur im Beleg, den Google bzw. PayPal per Mail schickt. Mit dem peBs Assistenten (E-Mail-Postfach) holt diese Integration alle 3 Stunden die Belege von Google Play und die PayPal-Belege zu Zahlungen an Google aus dem Postfach – nur lesend und nur diese Absender – und ordnet sie den Buchungen zu: über Betrag und Datum (bei PayPal auch nur den Teil, der vom Bankkonto kam), bei Abos auch eine einzelne Zahlung, deren Beleg fehlt, und die Abbuchung bei Bank oder Karte zur selben PayPal-Zahlung gleich mit. Unter dem Namen steht dann, was gekauft wurde; aufgeklappt Bestellnummer, PayPal-Transaktionscode, Zahlungsart, Abo und Links, um selbst nachzusehen. Abos über Google werden je Produkt ein eigener Vertrag statt alle zusammen „Google Play Store“. Stand, „Jetzt holen“ und die Liste, wofür Google Geld bekam, stehen im Tab „Import &amp; Hilfe“ unter „Google-Belege aus dem Postfach“. <b>Ab 1.19 mit peBs Google Play:</b> Ist die Integration „peBs Google Play“ eingerichtet, liest nur noch sie das Postfach (alle Mails von Google Play, auch Kündigungen, Probeabos und Erinnerungen) – diese Integration übernimmt die Belege von dort, sobald es neue gibt, und ordnet sie wie gewohnt zu.",
+        "<b>Google Play, YouTube &amp; Co. – was hinter einer Abbuchung steckt (neu in 1.17):</b> Bei Zahlungen an Google steht im Kontoauszug nur „Google Play Store“ oder „Google Payment“ – welches Abo oder welcher Kauf es war, steht nur im Beleg, den Google bzw. PayPal per Mail schickt. Mit dem peBs Assistenten (E-Mail-Postfach) holt diese Integration alle 3 Stunden die Belege von Google Play und die PayPal-Belege zu Zahlungen an Google aus dem Postfach – nur lesend und nur diese Absender – und ordnet sie den Buchungen zu: über Betrag und Datum (bei PayPal auch nur den Teil, der vom Bankkonto kam), bei Abos auch eine einzelne Zahlung, deren Beleg fehlt, und die Abbuchung bei Bank oder Karte zur selben PayPal-Zahlung gleich mit. Unter dem Namen steht dann, was gekauft wurde; aufgeklappt Bestellnummer, PayPal-Transaktionscode, Zahlungsart, Abo und Links, um selbst nachzusehen. Abos über Google werden je Produkt ein eigener Vertrag statt alle zusammen „Google Play Store“. Stand, „Jetzt holen“ und die Liste, wofür Google Geld bekam, stehen im Tab „Import“ unter „Google-Belege aus dem Postfach“. <b>Ab 1.19 mit peBs Google Play:</b> Ist die Integration „peBs Google Play“ eingerichtet, liest nur noch sie das Postfach (alle Mails von Google Play, auch Kündigungen, Probeabos und Erinnerungen) – diese Integration übernimmt die Belege von dort, sobald es neue gibt, und ordnet sie wie gewohnt zu.",
         "<b>PayPal zählt einmal (neu in 1.20):</b> Ein Einkauf über PayPal steht im Export als Zahlung im PayPal-Konto und als Abbuchung bei Karte oder Bank. Hat Finanzguru die Abbuchung nicht als Umbuchung markiert, erkennt die Integration sie selbst (gleicher Betrag, wenige Tage, derselbe Google-Beleg, „PayPal“ im Text oder bei der Karte derselbe Händler; Google ohne Beleg nur bei höchstens einem Tag Abstand) und zählt nur die Zahlung im PayPal-Konto – in Summen, Monaten, Kategorien und Verträgen. Beide Buchungen bleiben in der Liste und zeigen mit ⇄, wozu sie gehören; Einzelheiten im Tab „Buchungen“ unter „So funktioniert's“.",
         "<b>PayPal-Abbuchung ohne Zahlung im PayPal-Konto (neu in 1.29):</b> Finanzguru führt Abbuchungen von PayPal beim Girokonto als Umbuchung – das Geld geht ja erst ins PayPal-Konto. Oft fehlt dort aber die Zahlung an den Händler, und es steht nur die „Automatische Aufladung“ (z. B. bei Kino, Bahn, Freizeitpark oder Apps). Dann ging der Einkauf bisher ganz verloren. Jetzt zählt in diesem Fall die Abbuchung als Ausgabe – mit der Kategorie von Finanzguru, in Summen, Monaten, Kategorien und Verträgen. Raten und „Später bezahlen“ (PayPal selbst als Empfänger), Geld an Personen ohne Händler und Abbuchungen, zu denen im PayPal-Konto eine passende Zahlung steht, bleiben Umbuchung – sonst zählte ein Einkauf doppelt. Aufgeklappt steht bei der Buchung, warum; der Tab „Prüfungen“ zählt beides und zeigt die Buchungen.",
         "<b>Abos über PayPal – ein Vertrag je Abo (neu in 1.28):</b> Bucht PayPal ein Abo vom Girokonto ab, stehen im Export zwei Buchungen: die Zahlung beim Händler im PayPal-Konto und die Abbuchung von PayPal beim Girokonto. Bisher wurde aus der Abbuchung ein zweiter Vertrag mit eigenen „nächsten Zahlungen“ – ein Abo stand dann doppelt oder dreifach da. Jetzt trägt nur die Zahlung beim Händler den Vertrag; darunter steht, von welchem Konto PayPal abbucht („bezahlt über …“), und die Prognose des Girokontos rechnet die Zahlung dort ein. Zwei Abos beim selben Händler bleiben zwei Verträge, und eine Preiserhöhung bei einem Jahresabo (z. B. von 39,99 € auf 47,99 €) setzt den Vertrag fort, statt die schon bezahlte Zahlung weiter zu erwarten. Einzelheiten im Tab „Verträge“ unter „So funktioniert's“.",
@@ -4425,9 +4688,9 @@
         "<b>Mitgliedsbeiträge und fremde Bestellungen (neu in 1.32):</b> Amazon zieht Prime-Beitrag und Bestellungen über dasselbe Lastschrift-Mandat ein. Der Beitrag („… AMZNPrime DE …“) bekommt jetzt nie mehr einen Artikel aus der Bestellliste, der zufällig gleich viel kostet, und eine Bestellnummer im Buchungstext gilt allein – steht sie nicht in deiner Bestellliste, wird die Buchung keinem anderen Artikel über den Betrag zugeordnet. Verträge trennt die Erkennung bei Amazon &amp; Co. nach der Art laut Buchungstext; wechselt ein Vertrag das Konto bzw. Mandat (gleicher Betrag, nahtlos), bleibt er ein Vertrag mit Kontowechsel – statt „Neu erkannt“ steht dann der Hinweis „Anderes Konto: …“.",
         "<b>Einkäufe sind keine Verträge (neu in 1.34):</b> Zahlungen für lauter verschiedene Bestellungen gelten nicht mehr als Vertrag, auch wenn Betrag und Abstand zufällig passen – etwa fünf Amazon-Käufe zu je rund 17 € alle zwei Monate (laut Bestellliste jedes Mal andere Artikel) oder Lastschriften mit jedes Mal neuer Bestellnummer und verschiedenen Beträgen. Das Lastschrift-Mandat des Händlers allein macht bei Bestellungen keinen Vertrag mehr. Ein Spar-Abo mit immer demselben Artikel und Mitgliedsbeiträge wie Prime bleiben Verträge.",
         "<b>Claude antworten und abhaken lassen (neu in 1.33):</b> Unter der letzten Antwort von Claude steht <b>Antworten</b> – das Feld öffnet sich genau dort, du musst nirgends hinspringen. Schreibst du bei einem offenen Hinweis, dass die Sache für dich erledigt oder in Ordnung ist („passt so“, „hab ich gesehen“), hakt Claude den Hinweis selbst ab, dazu offene Hinweise derselben Art mit genau demselben Titel (z. B. zwei Abos, die beide gleich teurer wurden). Unter der Antwort steht dann „… als erledigt markiert – von Claude“ mit <b>Rückgängig</b>, der Hinweis steht unter „Erledigt und ignoriert“ mit der Marke „erledigt · von Claude“, und die Rückfrage gilt auch im peBs Assistenten als gelesen. Ist eine Frage offen oder etwas unklar, hakt Claude nichts ab. Braucht peBs Assistent ab 1.68.0; mit der Zentrale (peBs-Verbund) gilt das Abhaken auch dort, wo dieselbe Sache steht.",
-        "<b>PayPal-Belege aus dem Postfach (neu in 1.40):</b> PayPal schickt zu fast jeder Zahlung eine Mail. Diese Integration liest sie über den peBs Assistenten (nur lesend) und schreibt an die Buchung, wofür sie war: Händler, Artikel, Rate mit offenem Rest und dem Kauf dahinter, Mitteilung bei Geld an Personen. Stand und „Jetzt holen“ im Tab „Import &amp; Hilfe“.",
+        "<b>PayPal-Belege aus dem Postfach (neu in 1.40):</b> PayPal schickt zu fast jeder Zahlung eine Mail. Diese Integration liest sie über den peBs Assistenten (nur lesend) und schreibt an die Buchung, wofür sie war: Händler, Artikel, Rate mit offenem Rest und dem Kauf dahinter, Mitteilung bei Geld an Personen. Stand und „Jetzt holen“ im Tab „Import“.",
         "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
-        "<b>GitHub: wofür die Zahlung war (neu in 1.41):</b> Kontoauszug und PayPal nennen nur „GitHub“. Was bezahlt wurde (z. B. das Sponsoring eines Projekts oder ein Abo), steht in der Mail „Payment Receipt“ von GitHub. Sie kommt über den peBs Assistenten aus deinem Postfach – ein Login bei GitHub ist nicht nötig. Der Posten steht mit dem Brief-Symbol unter der Buchung und lässt sich suchen. GitHub rechnet in Dollar ab, deshalb wird über Datum und einen passenden Kurs zugeordnet. Fehlt die Mail eines Monats, steht dort der Posten der Monate davor und danach mit dem Zusatz „vermutlich“. Geholt wird mit den PayPal-Belegen (alle 3 Stunden oder „Jetzt holen“ im Tab „Import &amp; Hilfe“).",
+        "<b>GitHub: wofür die Zahlung war (neu in 1.41):</b> Kontoauszug und PayPal nennen nur „GitHub“. Was bezahlt wurde (z. B. das Sponsoring eines Projekts oder ein Abo), steht in der Mail „Payment Receipt“ von GitHub. Sie kommt über den peBs Assistenten aus deinem Postfach – ein Login bei GitHub ist nicht nötig. Der Posten steht mit dem Brief-Symbol unter der Buchung und lässt sich suchen. GitHub rechnet in Dollar ab, deshalb wird über Datum und einen passenden Kurs zugeordnet. Fehlt die Mail eines Monats, steht dort der Posten der Monate davor und danach mit dem Zusatz „vermutlich“. Geholt wird mit den PayPal-Belegen (alle 3 Stunden oder „Jetzt holen“ im Tab „Import“).",
         "<b>Anderes PayPal-Konto (neu in 1.38):</b> Bucht noch ein PayPal-Konto von deinem Bankkonto ab (z. B. das deines Partners), schreibt Finanzguru auch dessen Zahlungen deinem PayPal-Konto zu – in deinen PayPal-Aktivitäten findest du sie dann nicht. Die Integration erkennt das jetzt am SEPA-Mandat und schreibt „PayPal (anderes PayPal-Konto)“ dazu. Einen Namen dafür vergibst du im Tab „Prüfungen“.",
         "<b>Datum mit Jahr (neu in 1.36.1):</b> Ein Datum ohne Jahr ist immer aus diesem Jahr. Liegt es in einem anderen Jahr, steht das Jahr dabei – an den Verträgen („beendet · zuletzt 15.11.2025“, „nächste 03.01.2027“, „gekündigt zum …“), bei „Nächste Abbuchung“, „tiefster Stand“ und an PayPal-Zahlungen; unter den Diagrammen kurz („12.03.25“), im Kalender trägt der Januar das Jahr. Bisher fehlte es immer, und ein Tag aus dem Vorjahr sah aus wie einer von diesem Jahr.",
         "<b>Ansicht bleibt stehen (neu in 1.25):</b> Was du antippst, bleibt an seiner Stelle auf dem Bildschirm – auch wenn die Karte neu zeichnet oder kurz lädt. Verschwindet es (etwa weil es erledigt ist), rückt das Nächste an seinen Platz. Aufgeklapptes rollt nur so weit ins Bild, dass sein Anfang zu sehen ist – nie mehr von selbst ganz nach oben. Sobald du selbst rollst, hält die Karte nichts mehr fest.",
@@ -4460,7 +4723,7 @@
           "<b>Umbuchungen zugeklappt (neu in 1.23):</b> Umbuchungen zwischen deinen eigenen Konten (z. B. die Abbuchung, mit der PayPal eine Zahlung bezahlt, oder ein Übertrag aufs Tagesgeld) sind in der Liste zugeklappt – über der Liste steht, wie viele es sind. „Aufklappen“ zeigt sie, „Zuklappen“ blendet sie wieder aus; „Filter zurücksetzen“ und jedes neue Öffnen der Karte klappen sie wieder zu. Aufgeklappt stehen sie blass auf grauem Grund, der Betrag in Klammern und ohne Farbe – sie zählen in keiner Summe. Die Kacheln bleiben beim Auf- und Zuklappen gleich; „Als CSV herunterladen“ nimmt nur, was in der Liste steht. Zeigt die Liste genau bestimmte Buchungen – aus einem Hinweis, „Beide zeigen“ oder die Zahlungen eines Vertrags –, stehen die Umbuchungen immer darin (grau), dann ohne Schalter.",
           "<b>Empfänger bei PayPal (neu in 1.27):</b> Bucht PayPal bei der Bank oder Karte ab („PayPal“ im Text, z. B. „Ihr Einkauf bei …“), steht unter dem Namen „⇄ Empfänger: PayPal (dein PayPal-Konto) · für …“ – das Geld ging an dein PayPal-Konto, der Händler bekommt es von dort. Gehört die Abbuchung zu einer Zahlung im PayPal-Konto, ist sie eine Umbuchung; fehlt die Zahlung dort, zählt die Abbuchung selbst – aufgeklappt steht, warum. Andere peBs-Integrationen (z. B. der Assistent beim Abgleich der Rechnungen) zeigen denselben Empfänger.",
           "<b>PayPal-Belege aus dem Postfach (neu in 1.40):</b> Mit dem Brief-Symbol steht unter der Buchung, wofür die Zahlung laut PayPal-Mail war – auch bei Raten und „Bezahlung nach 30 Tagen“, bei denen die Bank keinen Händler nennt. Aufgeklappt stehen Datum, Transaktionscode, Bestellnummer, offener Rest und der Kauf dazu. Händler, Artikel und Mitteilung findet auch die Suche. „Kein PayPal-Beleg im Postfach“ heißt: PayPal nennt bei der Bank keinen Händler, und eine Mail dazu gibt es in deinem Postfach nicht – meist, weil die Zahlung über ein anderes PayPal-Konto lief.",
-          "<b>GitHub: wofür die Zahlung war (neu in 1.41):</b> Kontoauszug und PayPal nennen nur „GitHub“. Was bezahlt wurde (z. B. das Sponsoring eines Projekts oder ein Abo), steht in der Mail „Payment Receipt“ von GitHub. Sie kommt über den peBs Assistenten aus deinem Postfach – ein Login bei GitHub ist nicht nötig. Der Posten steht mit dem Brief-Symbol unter der Buchung und lässt sich suchen. GitHub rechnet in Dollar ab, deshalb wird über Datum und einen passenden Kurs zugeordnet. Fehlt die Mail eines Monats, steht dort der Posten der Monate davor und danach mit dem Zusatz „vermutlich“. Geholt wird mit den PayPal-Belegen (alle 3 Stunden oder „Jetzt holen“ im Tab „Import &amp; Hilfe“).",
+          "<b>GitHub: wofür die Zahlung war (neu in 1.41):</b> Kontoauszug und PayPal nennen nur „GitHub“. Was bezahlt wurde (z. B. das Sponsoring eines Projekts oder ein Abo), steht in der Mail „Payment Receipt“ von GitHub. Sie kommt über den peBs Assistenten aus deinem Postfach – ein Login bei GitHub ist nicht nötig. Der Posten steht mit dem Brief-Symbol unter der Buchung und lässt sich suchen. GitHub rechnet in Dollar ab, deshalb wird über Datum und einen passenden Kurs zugeordnet. Fehlt die Mail eines Monats, steht dort der Posten der Monate davor und danach mit dem Zusatz „vermutlich“. Geholt wird mit den PayPal-Belegen (alle 3 Stunden oder „Jetzt holen“ im Tab „Import“).",
           "<b>Anderes PayPal-Konto (neu in 1.38):</b> Steht unter dem Namen „Empfänger: PayPal (anderes PayPal-Konto)“, lief die Zahlung nicht über das PayPal-Konto aus deinem Export, sondern über ein zweites, das auch hier abbucht. Such sie in den Aktivitäten dieses anderen Kontos. Erkannt wird es am SEPA-Mandat: Jedes PayPal-Konto hat sein eigenes, und zu diesem passt (fast) keine Zahlung in deinem PayPal-Konto. Die Abbuchung zählt als Ausgabe – seit 1.39 auch ohne Händler (Geld an Personen, Raten), denn die Zahlungen des anderen Kontos stehen in keinem Export. Soll eine nicht zählen: aufklappen und „Doch als Umbuchung“.",
           "<b>Zahlung im PayPal-Konto fehlt (neu in 1.29):</b> Steht im PayPal-Konto zu einer Abbuchung nur die „Automatische Aufladung“, aber keine Zahlung an den Händler, zählt die Abbuchung als Ausgabe, auch wenn Finanzguru sie als Umbuchung führt – sonst ginge der Einkauf verloren. Unter dem Namen steht dann „· Zahlung im PayPal-Konto fehlt“, aufgeklappt das Datum der Aufladung und der Knopf „Doch als Umbuchung“. Umbuchung bleiben: Raten und „Später bezahlen“ (die Abbuchung nennt PayPal selbst statt eines Händlers), Geld an Personen (kein Händler) und Abbuchungen, zu denen im PayPal-Konto eine Zahlung ohne eigene Abbuchung passt – mit gleichem Betrag oder beim selben Händler mit höchstens 5 % Unterschied (Umrechnung aus einer anderen Währung), bis 45 Tage vor der Abbuchung. Dort steht „Doch mitzählen“. Die Lastschriften von PayPal erkennt die Integration auch ohne „PayPal“ im Text, am Mandat von PayPal und am Zweck „Ihr Einkauf bei …“.",
           "<b>PayPal – dieselbe Zahlung zweimal im Export (neu in 1.20):</b> Bezahlt PayPal mit der Kreditkarte oder per Lastschrift vom Girokonto, steht ein Einkauf zweimal da: als Zahlung im PayPal-Konto (z. B. „Google Play Store“) und als Abbuchung bei Karte oder Bank (z. B. mit dem Namen der App). Finanzguru markiert die Abbuchung meist als Umbuchung, aber nicht immer. Die Integration verbindet beide, wenn der Betrag gleich ist, sie höchstens ein paar Tage auseinanderliegen und es dafür einen Beleg gibt: derselbe Google-Beleg an beiden, „PayPal“ im Text der Abbuchung oder – bei der Kreditkarte – derselbe Händler. „Google“ allein genügt nur, wenn es zu keiner der beiden einen Beleg gibt und die Karte höchstens einen Tag neben der Zahlung im PayPal-Konto bucht – Käufe mit Karte und mit PayPal sehen sonst gleich aus; trägt eine der beiden einen Beleg, entscheidet der. Die Abbuchung bekommt dann die Marke „Umbuchung“ und zählt in Summen und Auswertungen nicht mit; gezählt wird die Zahlung im PayPal-Konto. Unter dem Namen steht ⇄ mit der jeweils anderen Buchung („Abbuchung für PayPal: …“ bzw. „bezahlt über …“), aufgeklappt woran es erkannt wurde, „Beide zeigen“ und „Abbuchung doch mitzählen“ – falls es doch zwei Einkäufe waren. „Wieder automatisch“ hebt das auf. Hat eine Zahlung im PayPal-Konto schon ihre Abbuchung, bekommt sie keine zweite.",
@@ -5475,7 +5738,7 @@
       if (!x) {
         if (!b.paypal_ohne_beleg) return "";
         const wo = b.paypal_fremd
-          ? `Die Zahlung lief über ${b.paypal_fremd.name ? `das PayPal-Konto „${esc(b.paypal_fremd.name)}“` : "ein anderes PayPal-Konto"}, dessen Mails nicht in dein Postfach kommen. Nachsehen geht nur dort in den Aktivitäten. Automatisch geht es, wenn die Mails von PayPal von dort an dein Postfach weitergeleitet werden (Tab „Import &amp; Hilfe“).`
+          ? `Die Zahlung lief über ${b.paypal_fremd.name ? `das PayPal-Konto „${esc(b.paypal_fremd.name)}“` : "ein anderes PayPal-Konto"}, dessen Mails nicht in dein Postfach kommen. Nachsehen geht nur dort in den Aktivitäten. Automatisch geht es, wenn die Mails von PayPal von dort an dein Postfach weitergeleitet werden (Tab „Import“).`
           : `Vielleicht ist die Mail gelöscht oder noch nicht geholt. Selbst nachsehen: ${aktiv}`;
         return `<div class="bestellung"><div class="klein"><ha-icon icon="mdi:email-off-outline"></ha-icon> <b>Kein PayPal-Beleg im Postfach</b></div><div class="klein">PayPal nennt bei der Bank keinen Händler, und im Postfach liegt keine passende Mail. ${wo}</div></div>`;
       }
