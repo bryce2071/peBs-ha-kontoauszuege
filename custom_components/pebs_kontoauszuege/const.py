@@ -6,7 +6,7 @@ from typing import Any
 
 DOMAIN = "pebs_kontoauszuege"
 NAME = "peBs Kontoauszüge"
-VERSION = "1.54.1"
+VERSION = "1.55.0"
 REPO = "https://github.com/bryce2071/peBs-ha-kontoauszuege"
 
 # Ändert sich das Lesen des Exports so, dass alte Ergebnisse falsch wären: erhöhen → alle Exporte neu lesen
@@ -91,6 +91,8 @@ DIENST_WARENGRUPPE = "warengruppe"  # Warengruppe der Bestellliste → Kategorie
 DIENST_UMBENENNEN = "umbenennen"
 DIENST_PAYPAL_KONTO = "paypal_konto"  # ab 1.38.0: anderes PayPal-Konto (SEPA-Mandat) benennen
 DIENST_ANTWORT = "antwort"
+DIENST_ASSISTENT_OFFEN = "assistent_offen"  # ab 1.55.0: Hinweise für „Zu entscheiden“ im peBs Assistenten
+DIENST_ASSISTENT_ENTSCHEIDEN = "assistent_entscheiden"  # ab 1.55.0: Antwort von dort
 # Ab 1.33.0: der peBs Assistent hakt einen Hinweis ab, wenn der Nutzer in seiner Rückfrage sagt, dass er erledigt ist
 DIENST_EINTRAG_ERLEDIGT = "eintrag_erledigt"
 # ab 1.47.0 die Zustände von „Zu tun“ im peBs Assistenten (hinweise.STATUS), dazu „spaeter“ (mit Tag) und „notiz“;

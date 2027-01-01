@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from . import buchungen as bu
 from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, paare, paypal_belege, \
     pruefungen, quellen, verbindung, verbund
+from . import assistent as assi
 from . import hinweise as hs
 from . import kategorien as kat
 from .const import (
@@ -927,6 +928,37 @@ class Kontoauszuege:
         return {"ok": True, "hinweis": hid, "antwort": antworten.get(hid), "status": st["status"],
                 "spaeter": st.get("spaeter", ""), "text": hs.text(st) if antwort != "notiz" else "Notiz gespeichert.",
                 "vorher": {"status": vor["status"], "spaeter": vor.get("spaeter", "")}}
+
+    # ------------------------------------------------------------------ peBs Assistent „Zu entscheiden“ (ab 1.55.0)
+
+    def assistent_offen(self, mit_verworfen: bool = False) -> dict[str, Any]:
+        """Die Hinweise als Gruppe für „Zu entscheiden“ im peBs Assistenten."""
+        return {"ok": True, "name": NAME,
+                "gruppen": assi.gruppen((self.ergebnis or {}).get("hinweise") or [], self._heute(), mit_verworfen)}
+
+    async def async_assistent_entscheiden(self, gruppe: str, eid: str, aktion: str,
+                                          werte: dict[str, Any] | None) -> dict[str, Any]:
+        """Antwort aus „Zu entscheiden“ – derselbe Weg wie die Karte (``async_antwort`` bzw. ``async_vertrag``)."""
+        if gruppe != assi.GRUPPE_HINWEISE:
+            return {"ok": False, "fehler": f"Unbekannter Bereich „{gruppe}“."}
+        h = self._hinweis(eid)
+        if h is None:
+            return {"ok": False, "fehler": "Diesen Hinweis gibt es nicht mehr."}
+        if aktion == "beendet":
+            if not h.get("vertrag") or h.get("art") not in assi.BEENDEN:
+                return {"ok": False, "fehler": "Zu diesem Hinweis gehört kein Vertrag, der beendet werden kann."}
+            await self.async_vertrag(str(h["vertrag"]), {"beendet": True})
+            if self._hinweis(eid) is not None:  # bleibt der Hinweis nach dem Rechnen stehen, ist er damit erledigt
+                await self.async_antwort(eid, "erledigt", None)
+            return {"ok": True, "text": "Als beendet markiert – rückgängig im Tab „Verträge“ unter „Beendet“."}
+        try:
+            a = assi.hinweis_antwort(aktion, werte)
+        except ValueError as err:
+            return {"ok": False, "fehler": str(err)}
+        r = await self.async_antwort(eid, a["antwort"], a["notiz"], spaeter=a["spaeter"])
+        if not r.get("ok", True):
+            return {"ok": False, "fehler": r.get("fehler") or "Nicht gespeichert."}
+        return {"ok": True, "text": r.get("text") or "Gespeichert."}
 
     # ------------------------------------------------------------------ peBs-Verbund (ab 1.32.0)
 

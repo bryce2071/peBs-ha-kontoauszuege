@@ -27,6 +27,8 @@ from .const import (
     ANTWORTEN,
     DIENST_AKTUALISIEREN,
     DIENST_ANTWORT,
+    DIENST_ASSISTENT_ENTSCHEIDEN,
+    DIENST_ASSISTENT_OFFEN,
     DIENST_EINTRAG_ERLEDIGT,
     DIENST_AUSZUG,
     DIENST_BELEGE,
@@ -268,6 +270,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return await _ka(hass).async_antwort(call.data["hinweis_id"], call.data["antwort"], call.data.get("notiz"),
                                              spaeter=call.data.get("spaeter"))
 
+    async def _assistent_offen(call: ServiceCall) -> ServiceResponse:
+        return _ka(hass).assistent_offen(bool(call.data.get("mit_verworfen")))
+
+    async def _assistent_entscheiden(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        return await _ka(hass).async_assistent_entscheiden(d["gruppe"], d["id"], d["aktion"], d.get("werte"))
+
     async def _eintrag_erledigt(call: ServiceCall) -> ServiceResponse:
         d = call.data
         return await _ka(hass).async_eintrag_erledigt(d["ziel"], d["auftrag"], d["grund"], d["antwort"],
@@ -311,6 +320,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     anmelden(DIENST_PAYPAL_KONTO, _paypal_konto, SCHEMA_PAYPAL_KONTO, optional)
     anmelden(DIENST_ANTWORT, _antwort, SCHEMA_ANTWORT, optional)
     anmelden(DIENST_EINTRAG_ERLEDIGT, _eintrag_erledigt, SCHEMA_EINTRAG_ERLEDIGT, optional)
+    # ab 1.55.0: Hinweise stehen im peBs Assistenten unter „Zu entscheiden“
+    anmelden(DIENST_ASSISTENT_OFFEN, _assistent_offen,
+             vol.Schema({vol.Optional("mit_verworfen", default=False): cv.boolean}, extra=vol.REMOVE_EXTRA), nur)
+    anmelden(DIENST_ASSISTENT_ENTSCHEIDEN, _assistent_entscheiden, vol.Schema({
+        vol.Required("gruppe"): vol.All(cv.string, vol.Length(max=40)),
+        vol.Required("id"): vol.All(cv.string, vol.Length(max=200)),
+        vol.Required("aktion"): vol.All(cv.string, vol.Length(max=40)),
+        vol.Optional("werte"): vol.Any(None, dict),
+        vol.Optional("trotzdem", default=False): cv.boolean,
+    }, extra=vol.REMOVE_EXTRA), optional)
     anmelden(DIENST_EINSTELLUNGEN, _einstellungen, SCHEMA_EINSTELLUNGEN, optional)
     anmelden(DIENST_GOOGLE, _google, SCHEMA_GOOGLE, optional)
     anmelden(DIENST_PAYPAL, _paypal, SCHEMA_GOOGLE, optional)

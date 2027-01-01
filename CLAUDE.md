@@ -655,3 +655,20 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Aufklappbare Zeilen im grünen und blauen Bereich hinterlegt (`--pl-zeile` grau, `--pl-zeile-offen` hellgrün/hellblau, oben und „Zuklappen“ unten) und schmaler.
 - Im blauen Bereich keine Trennlinien (`section`, `hr`) und kein Leerraum vor den Überschriften-Balken.
 - Versionsnummer rechts in der Kopfzeile: Getter `pebsVersion` der Karte (oder `version` an `PebsLeiste.zeichnen`); eigene Versionszeilen in Erklärungen/Einstellungen entfernt.
+
+## Entscheiden im peBs Assistenten (ab 1.55.0)
+
+- Wunsch des Nutzers (31.12.2026/1.1.2027): Fragen und Entscheidungen stehen nur noch im Persönlichen Assistenten
+  (peBs Assistent ab 1.114.0, „Zu entscheiden“). Aus dieser Integration: alle Hinweise (Übersicht „Wichtig“ und Tab
+  „Prüfungen“ sind dieselbe Liste) und „Beendet“ an einer ausgebliebenen Zahlung. Es bleiben in der Karte (vom Nutzer
+  bestätigt): „Doch als Umbuchung“/„Doch mitzählen“ an der Buchung, Vertrag bearbeiten – Korrekturen, keine Fragen.
+- Regel „jedes Thema nur einmal“ (Nutzer, 1.1.2027): „Beendet“ ist keine eigene Gruppe, sondern die Aktion `beendet`
+  am Hinweis zum selben Vertrag (Arten in `assistent.BEENDEN` = `BEENDEN_HINWEISE` der Karte). Der Knopf an der
+  Terminzeile (`_terminZeile`) springt zu diesem Hinweis (`_beendenHinweis`); gibt es keinen offenen, bleibt „Beendet“.
+- Logik: `assistent.py` (ohne Home Assistant, Test `tests/test_assistent.py`) – `gruppen()` (Wichtiges zuerst,
+  zurückgestellte und abgeschlossene unter `verworfen`), `hinweis_antwort()`. Dienste `assistent_offen` /
+  `assistent_entscheiden`; gespeichert wird über `async_antwort` (mit Notiz, meldet an den Verbund) bzw. bei
+  `beendet` über `async_vertrag(…, {beendet: True})`.
+- Karte: `_imBerater()` → `_hinweisHtml` zeichnet nur Titel, Stand, Details, „Im Berater entscheiden“
+  (`_a_berater`, Sprung mit `eintrag: <Kennung>`) und „Buchungen“. Ohne Assistent bleibt die alte Bedienung.
+- In der Karte erklärt unter „Wichtig zu wissen“ und im Tab „Prüfungen“.

@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.54.1";
+  const VERSION = "1.55.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -4675,6 +4675,7 @@
 
     _hilfeAllgemein() {
       return this._hilfe("allgemein", "Wichtig zu wissen", [
+        "<b>Entscheiden im Persönlichen Assistenten (neu in 1.55):</b> Hinweise beantwortest du nicht mehr hier, sondern im peBs Assistenten unter „Zu tun“ › „Zu entscheiden“ („Kontoauszüge: Hinweise“). Hier – auf der Übersicht unter „Wichtig“ und im Tab „Prüfungen“ – steht je Hinweis nur noch eine Zeile mit <b>Im Berater entscheiden</b>; der Tipp springt direkt zu genau diesem Eintrag. Dort stehen der ganze Text und die Antworten: Erledigt, Nichts zu tun, Anders beantworten … (zu prüfen, zu klären, wartet auf Antwort, später, nein – mache ich nicht, ignoriert, mit Notiz). Fehlt die Zahlung eines Vertrags, gibt es dort zusätzlich <b>Vertrag ist beendet</b> – deshalb führt auch der Knopf an einer ausgebliebenen Zahlung unter „Nächste Zahlungen“ zu diesem Eintrag; das Thema steht im Berater nur einmal. Was du dort abhakst, verschwindet auch hier; „Zurück zu den Kontoauszügen“ führt wieder hierher. <b>Hier bleiben:</b> Details und Buchungen zu einem Hinweis zum Nachsehen, „Doch als Umbuchung“/„Doch mitzählen“ an der Buchung und alles an den Verträgen selbst (das sind Korrekturen, keine Fragen). Ohne den Assistenten (oder mit einer Fassung vor 1.114) bleibt alles wie bisher in dieser Karte.",
         "<b>Fragezeichen und Zahnrad (neu in 1.54):</b> Alle Erklärungen stehen jetzt hinter dem <b>Fragezeichen</b> rechts über der Karte – immer nur die zu dem, was gerade offen ist, und darunter „Allgemein“. Das <b>Zahnrad</b> daneben öffnet die Einstellungen; bei dieser Karte sind das die Schalter „Im Menü mitzählen“. Der Reiter „Import &amp; Hilfe“ heißt jetzt nur noch „Import“. Nur die beiden Zeichen öffnen. Der Bereich geht direkt darunter auf (Erklärungen grün, Einstellungen blau umrandet) und lässt sich oben und unten über die Zeile mit dem Pfeil schließen.",
         "<b>Auf- und Zuklappen (neu in 1.54):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“; ein Tipp auf die offene Überschrift schließt sie ebenfalls. Neu in 1.54.1: Aufklappbare Zeilen sind hinterlegt (zugeklappt grau, offen hellgrün bzw. in den Einstellungen hellblau) und schmaler, in den Einstellungen gibt es keine Trennlinien und Leerräume mehr vor den Überschriften, und die Versionsnummer steht rechts in der Kopfzeile neben dem Pfeil.",
         "<b>Kacheln antippen und einstellen (neu in 1.52):</b> Jede Kachel der Übersicht lässt sich antippen – darunter steht, wie sich die Zahl zusammensetzt. Bei Kontostand, Einnahmen, Ausgaben, Fixkosten und laufendem Monat wählst du dort Konten bzw. Verträge an oder ab; gespeichert wird sofort und für alle Geräte. Genauer im Tab „Übersicht“ unter „So funktioniert's“.",
@@ -4801,6 +4802,7 @@
         ],
         pruefungen: [
           CLAUDE_HILFE,
+          "<b>Entscheiden im Persönlichen Assistenten (neu in 1.55):</b> Hinweise beantwortest du nicht mehr hier, sondern im peBs Assistenten unter „Zu tun“ › „Zu entscheiden“ („Kontoauszüge: Hinweise“). Hier – auf der Übersicht unter „Wichtig“ und im Tab „Prüfungen“ – steht je Hinweis nur noch eine Zeile mit <b>Im Berater entscheiden</b>; der Tipp springt direkt zu genau diesem Eintrag. Dort stehen der ganze Text und die Antworten: Erledigt, Nichts zu tun, Anders beantworten … (zu prüfen, zu klären, wartet auf Antwort, später, nein – mache ich nicht, ignoriert, mit Notiz). Fehlt die Zahlung eines Vertrags, gibt es dort zusätzlich <b>Vertrag ist beendet</b> – deshalb führt auch der Knopf an einer ausgebliebenen Zahlung unter „Nächste Zahlungen“ zu diesem Eintrag; das Thema steht im Berater nur einmal. Was du dort abhakst, verschwindet auch hier; „Zurück zu den Kontoauszügen“ führt wieder hierher. <b>Hier bleiben:</b> Details und Buchungen zu einem Hinweis zum Nachsehen, „Doch als Umbuchung“/„Doch mitzählen“ an der Buchung und alles an den Verträgen selbst (das sind Korrekturen, keine Fragen). Ohne den Assistenten (oder mit einer Fassung vor 1.114) bleibt alles wie bisher in dieser Karte.",
           "<b>Bereiche und Zahlen (neu in 1.44):</b> Die offenen Hinweise stehen in farbigen Bereichen – rot „Wichtig“, orange „Prüfen“, blau „Hinweise“ –, jeder mit seiner Anzahl in Orange. Zusammen ergeben sie die Zahl am Reiter „Prüfungen“, am Tab „Kontoauszüge“ und ihren Anteil links bei „Finanzen“. Oben steht die Aufteilung, antippen springt zum Bereich.",
           "Unter jedem Hinweis (auch auf der Übersicht): <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b> – mit Text, Quelle und deiner Antwort; als Aufgabe mit Titel = Hinweis und Tag #Finanzen. Danach steht dort „Als Aufgabe angelegt: …“ mit Link – auf jedem Gerät (die Aufgabe merkt sich in peBs Familienaufgaben ab 1.13.0, aus welchem Eintrag sie kommt; erledigt mit „erledigt“ dahinter, gelöscht ohne Hinweis; vorher angelegte nur auf dem Gerät, mit dem sie angelegt wurden).",
           "Hinweise und Vorschläge: Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen, Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue oder kleine Abos, doppelte Verträge, Gebühren und Dispo, knapper Kontostand, große Ausgaben.",
@@ -5015,11 +5017,41 @@
        („wieder da“, „kommt … wieder“, „erledigt am … · von Claude“, „erledigt in … am …“ aus einer anderen
        peBs-Integration) und die Auswahl mit allen Zuständen – „später …“ fragt nach dem Tag. Die Notiz steht im
        Tooltip der Marke. */
+    /* ab 1.55.0: Hinweise werden im peBs Assistenten („Persönlicher Assistent“) unter „Zu entscheiden“ beantwortet –
+       hier bleibt je Hinweis eine Zeile mit Sprung direkt zum Eintrag, dazu Details und Buchungen zum Nachsehen. Ohne
+       Assistent (nicht eingerichtet oder älter als 1.114) bleibt die bisherige Bedienung mit Kreis und Auswahl. */
+    _imBerater() {
+      const pa = window.pebsAssistent;
+      return !!(pa?.oeffnen && pa.da?.(this._hass) && this._hass?.services?.[DOMAIN]?.assistent_entscheiden);
+    }
+
+    async _a_berater(hid) {
+      const ok = await window.pebsAssistent?.oeffnen?.(this._hass, {
+        ansicht: "entscheiden", ziel: DOMAIN, gruppe: "hinweise", eintrag: hid, zurueck: location.pathname + location.search,
+        zurueckText: "Zurück zu den Kontoauszügen", herkunft: HERKUNFT,
+      });
+      if (!ok) this._meldung("Der peBs Assistent ist gerade nicht erreichbar.");
+    }
+
+    // offener Hinweis zu einer ausgebliebenen Zahlung dieses Vertrags – dort steht im Berater auch „Vertrag ist beendet“
+    _beendenHinweis(vid) {
+      return (this._d?.hinweise || []).find((h) => h.offen && h.vertrag === vid && BEENDEN_HINWEISE[h.art]);
+    }
+
     _hinweisHtml(h) {
       const q = h.q && this._d.quellen && this._d.quellen[h.q];
       const s = h.antwort || {};
       const st = s.status || "offen";
       const zu = !!s.zu;
+      if (this._imBerater()) { // ab 1.55.0: nur noch die Zeile – entschieden wird im Berater
+        const vb = s.verbund;
+        const stand = st === "spaeter" ? `kommt ${tagText(s.spaeter)} wieder` : st === "offen" ? "" : vb && zu ? `${STATUS_NAME[st] || st} in ${vb.von_name || vb.von}` : `${STATUS_NAME[st] || st}${zu && s.zeit ? ` am ${datum(String(s.zeit).slice(0, 10))}` : ""}${s.von === "claude" ? " · von Claude" : ""}`;
+        const offenB = !zu && st !== "spaeter";
+        return `<div class="hinweis im-berater ${h.schwere} ${zu ? "zu" : ""} ${st === "spaeter" ? "zurueck" : ""}" data-hinweis="${esc(h.id)}"><div class="ht"><span class="htt">${esc(h.titel)}${this._cz(`hinweis:${h.id}`)}</span></div>
+        ${stand || s.notiz ? `<div class="chips h-chips">${stand ? `<span class="chip ${st === "erledigt" ? "gut" : ""}">${esc(stand)}</span>` : ""}${s.notiz ? `<span class="chip" title="${esc(s.notiz)}"><ha-icon icon="mdi:note-text-outline"></ha-icon>Notiz</span>` : ""}</div>` : ""}
+        ${this._hinweisDetailsHtml(h)}
+        <div class="knoepfe"><button class="${offenB ? "haupt" : ""}" data-aktion="berater|${esc(h.id)}"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>${offenB ? "Im Berater entscheiden" : "Im Berater ansehen"}</button>${h.vertrag ? `<button data-aktion="filtervertrag|${esc(h.vertrag)}">Buchungen</button>` : h.filter || h.buchungen?.length ? `<button data-aktion="hinweisbuchungen|${esc(h.id)}">Buchungen</button>` : ""}</div></div>`;
+      }
       const ohneTun = zu ? STATUS_OHNE_TUN[st] || "" : "";
       const vb = s.verbund;
       const marke = !zu ? "" : vb ? `${STATUS_NAME[st] || st} in ${vb.von_name || vb.von}${vb.zeit ? ` am ${datum(String(vb.zeit).slice(0, 10))}` : ""}` : `${STATUS_NAME[st] || st}${s.zeit ? ` am ${datum(String(s.zeit).slice(0, 10))}` : ""}${s.von === "claude" ? " · von Claude" : ""}`;
@@ -5456,13 +5488,14 @@
     // Zahlung noch nicht im Export (noch in der Toleranz) → orange „noch nicht gebucht“; PayPal: „bezahlt über …“.
     _terminZeile(t, uebersicht) {
       const fehlt = !!t.ausgeblieben;
+      const bh = fehlt && this._imBerater() ? this._beendenHinweis(t.vertrag) : null; // ab 1.55.0
       const offen = !fehlt && !!t.nicht_gebucht;
       const wann = fehlt ? `erwartet ${datum(t.datum)}${t.fehlend > 1 ? ` · ${t.fehlend} Zahlungen fehlen` : ""}` : offen ? `fällig ${datum(t.datum)}` : datum(t.datum);
       const dazu = uebersicht ? esc(t.zyklus) : `${esc(t.konto || "")}${t.ueber ? ` · bezahlt über ${esc(t.ueber)}` : ""}`;
       const marke = fehlt ? `<span class="marke rot">ausgeblieben</span>` : offen ? `<span class="marke orange" title="Der Tag ist vorbei, die Zahlung steht aber noch nicht im Export. Als ausgeblieben gilt sie erst, wenn sie deutlich überfällig ist (bei jährlichen Verträgen nach gut einem Monat).">noch nicht gebucht</span>` : "";
       return `<div class="zeile${uebersicht ? " klickbar" : ""}"${uebersicht ? ` data-aktion="filtervertrag|${esc(t.vertrag)}"` : ""}>
         <div><div class="n">${esc(t.name)}${marke}</div><div class="u">${wann}${dazu ? ` · ${dazu}` : ""}</div>
-        ${fehlt ? `<div class="knoepfe"><button data-aktion="vertragbeendet|${esc(t.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">Beendet</button></div>` : ""}</div>
+        ${fehlt ? (bh ? `<div class="knoepfe"><button data-aktion="berater|${esc(bh.id)}" title="Im Persönlichen Assistenten entscheiden – dort steht auch „Vertrag ist beendet“"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button></div>` : `<div class="knoepfe"><button data-aktion="vertragbeendet|${esc(t.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">Beendet</button></div>`) : ""}</div>
         <div class="b ${terminFarbe(t)}">${t.richtung === "einnahme" ? "+" : "−"}${t.variabel ? "ca. " : ""}${eur(t.betrag)}</div></div>`;
     }
 
