@@ -6,7 +6,7 @@ from typing import Any
 
 DOMAIN = "pebs_kontoauszuege"
 NAME = "peBs Kontoauszüge"
-VERSION = "1.57.0"
+VERSION = "1.58.0"
 REPO = "https://github.com/bryce2071/peBs-ha-kontoauszuege"
 
 # Ändert sich das Lesen des Exports so, dass alte Ergebnisse falsch wären: erhöhen → alle Exporte neu lesen
@@ -98,7 +98,7 @@ DIENST_EINTRAG_ERLEDIGT = "eintrag_erledigt"
 # ab 1.47.0 die Zustände von „Zu tun“ im peBs Assistenten (hinweise.STATUS), dazu „spaeter“ (mit Tag) und „notiz“;
 # die alten Werte (ignorieren, zuruecksetzen) gelten weiter
 ANTWORTEN = ("offen", "zu_pruefen", "zu_klaeren", "wartet", "spaeter", "erledigt", "hat_sich_erledigt", "abgelehnt",
-             "ignoriert", "notiz", "ignorieren", "zuruecksetzen", "nichts_zu_tun", "nein")
+             "ignoriert", "falsch", "stimmt_nicht", "notiz", "ignorieren", "zuruecksetzen", "nichts_zu_tun", "nein")
 DIENST_EINSTELLUNGEN = "einstellungen"
 # peBs-Verbund (ab 1.32.0): Einträge an die Zentrale im peBs Assistenten, Status von dort, Suche nach Bezügen
 DIENST_VERBUND_EINTRAEGE = "verbund_eintraege"

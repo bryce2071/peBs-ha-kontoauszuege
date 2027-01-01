@@ -17,7 +17,7 @@ from typing import Any
 from . import hinweise as hs
 
 GRUPPE_HINWEISE = "hinweise"
-FORM_ZUSTAND = ("zu_pruefen", "zu_klaeren", "wartet", "spaeter", "abgelehnt", "ignoriert")
+FORM_ZUSTAND = ("zu_pruefen", "zu_klaeren", "wartet", "spaeter", "falsch", "abgelehnt", "ignoriert")
 SCHWERE_NAME = {"hoch": "Wichtig", "mittel": "Prüfen"}
 # Hinweisarten, bei denen „Vertrag ist beendet“ die Antwort sein kann (wie BEENDEN_HINWEISE in der Karte)
 BEENDEN = {"ausgeblieben": "Vertrag ist beendet", "weg": "Vertrag ist beendet", "wieder_gebucht": "Trotzdem beendet"}
@@ -41,6 +41,9 @@ def _felder(st: str, spaeter: str, notiz: str) -> list[dict[str, Any]]:
         {"key": "wieder_am", "name": "Später: wieder zeigen am", "typ": "datum", "wert": spaeter,
          "hinweis": "Nur bei „später“. Leer lassen = in 30 Tagen."},
         {"key": "notiz", "name": "Notiz", "typ": "text", "wert": notiz},
+        {"key": "eigene_antwort", "name": "Eigene Antwort (statt Zustand)", "typ": "text", "wert": "",
+         "hinweis": "Freier Text, z. B. „ist längst bezahlt“. Er wird gedeutet (erledigt, stimmt nicht …); "
+                    "gelingt das nicht, steht der Hinweis auf „zu klären“."},
     ]
 
 
@@ -86,6 +89,10 @@ def hinweis_antwort(aktion: str, werte: dict[str, Any] | None) -> dict[str, Any]
     if aktion != "anders":
         raise ValueError(f"Unbekannte Aktion „{aktion}“.")
     zustand = str(werte.get("zustand") or "").strip()
+    eigen = " ".join(str(werte.get("eigene_antwort") or "").split())[:60]
+    if eigen:  # eigene Antwort geht vor dem Zustand
+        return {"antwort": "eigen:" + eigen, "spaeter": str(werte.get("wieder_am") or "").strip()[:10] or None,
+                "notiz": str(werte.get("notiz") or "").strip() or None}
     if zustand not in FORM_ZUSTAND:
         raise ValueError("Bitte einen Zustand wählen.")
     spaeter = str(werte.get("wieder_am") or "").strip()[:10] or None

@@ -147,7 +147,7 @@ SCHEMA_EINSTELLUNGEN = vol.Schema({
 })
 SCHEMA_GOOGLE = vol.Schema({vol.Optional("neu", default=False): cv.boolean,
                             vol.Optional("warten", default=False): cv.boolean})
-SCHEMA_ANTWORT = vol.Schema({vol.Required("hinweis_id"): cv.string, vol.Required("antwort"): vol.In(ANTWORTEN),
+SCHEMA_ANTWORT = vol.Schema({vol.Required("hinweis_id"): cv.string, vol.Required("antwort"): vol.Any(vol.In(ANTWORTEN), vol.Match(r"^eigen:\S.{0,79}$")),
                              vol.Optional("notiz"): cv.string, vol.Optional("spaeter"): cv.string})
 # peBs-Verbund (ab 1.32.0): Aufrufe der Zentrale im peBs Assistenten
 SCHEMA_VERBUND_STATUS = vol.Schema({

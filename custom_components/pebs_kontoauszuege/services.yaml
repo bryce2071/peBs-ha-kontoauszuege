@@ -317,6 +317,7 @@ antwort:
             - "hat_sich_erledigt"
             - "abgelehnt"
             - "ignoriert"
+            - "falsch"
             - "notiz"
     notiz:
       selector:
