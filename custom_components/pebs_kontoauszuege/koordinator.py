@@ -22,6 +22,7 @@ from . import buchungen as bu
 from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, paare, paypal_belege, \
     pruefungen, quellen, verbindung, verbund
 from . import assistent as assi
+from . import lernen as ln
 from . import hinweise as hs
 from . import kategorien as kat
 from .const import (
@@ -89,6 +90,7 @@ LEER: dict[str, Any] = {
     # paypal_konten: {Mandatsreferenz: Name} – andere PayPal-Konten, die hier abbuchen (ab 1.38.0)
     "anpassungen": {"vertraege": {}, "buchungen": {}, "regeln": [], "namen": [], "warengruppen": []},
     "antworten": {},
+    "lernen": {"wissen": [], "eigene": {}},  # was aus deinen Antworten gelernt wurde (lernen.py)
     "vertraege_bekannt": {},
     "einstellungen": {},  # Ansicht der Karte, z. B. {"pro_seite": 100}
     # Letzte Zuordnung zu peBs Bestellliste {zeit, quelle, daten, zuordnung: uid → Bestellung} – gilt weiter, solange
@@ -130,6 +132,8 @@ class Kontoauszuege:
                                        "meldungen": [], "ordner": [], "dateien": []}
         self._sperre = asyncio.Lock()
         self._abmelden: list[Any] = []
+        self.lernen = ln.Lernen(hass, DOMAIN, NAME, lambda: self.daten, lambda hid, wert: self.async_antwort(hid, wert, None),
+                                lambda: self._speichern_spaeter(), stufen={"schwere": {"mittel": "info"}})
         self._nachholen_ab: Any = None  # Abruf nach einem Verbindungsabbruch (verbindung.py)
         self._nachgeholt = 0
         self._bestell_nachlauf: Any = None
@@ -167,6 +171,7 @@ class Kontoauszuege:
         self.speicher.async_delay_save(lambda: self.daten, 15)
 
     async def async_start(self) -> None:
+        self._abmelden.append(self.lernen.start())
         self.entry.async_create_background_task(self.hass, self.async_berechnen("Start", speichern=False),
                                                 f"{DOMAIN}_start")
         self._abmelden.append(async_call_later(self.hass, START_VERZOEGERUNG_S, self._zeitplan))
@@ -782,6 +787,7 @@ class Kontoauszuege:
                                   "belege": sum(1 for a in eigene.values() if a.get("belege")),
                                   "vertraege": len(self.daten["anpassungen"].get("vertraege") or {})}
             self.ergebnis = erg
+            self.lernen.anwenden(erg.get("hinweise") or [])
             if speichern:
                 self._speichern_spaeter()
         async_dispatcher_send(self.hass, SIGNAL_NEU)
@@ -889,6 +895,7 @@ class Kontoauszuege:
         await self.async_berechnen("Regel geändert")
         return {"regeln": regeln}
 
+    @ln.lernend
     async def async_antwort(self, hid: str, antwort: str, notiz: str | None,
                             verbund_von: dict[str, Any] | None = None, spaeter: str | None = None) -> dict[str, Any]:
         """Antwort auf einen Hinweis (ab 1.47.0 mit den Zuständen von „Zu tun“ im peBs Assistenten, ``hinweise``):
@@ -933,12 +940,15 @@ class Kontoauszuege:
 
     def assistent_offen(self, mit_verworfen: bool = False) -> dict[str, Any]:
         """Die Hinweise als Gruppe für „Zu entscheiden“ im peBs Assistenten."""
+        liste = (self.ergebnis or {}).get("hinweise") or []
         return {"ok": True, "name": NAME,
-                "gruppen": assi.gruppen((self.ergebnis or {}).get("hinweise") or [], self._heute(), mit_verworfen)}
+                "gruppen": self.lernen.gruppen(assi.gruppen(liste, self._heute(), mit_verworfen), liste)}
 
     async def async_assistent_entscheiden(self, gruppe: str, eid: str, aktion: str,
                                           werte: dict[str, Any] | None) -> dict[str, Any]:
         """Antwort aus „Zu entscheiden“ – derselbe Weg wie die Karte (``async_antwort`` bzw. ``async_vertrag``)."""
+        if gruppe == ln.GRUPPE:  # „Was bedeutet deine Antwort …?“ (lernen.py)
+            return await self.lernen.entscheiden(eid, aktion)
         if gruppe != assi.GRUPPE_HINWEISE:
             return {"ok": False, "fehler": f"Unbekannter Bereich „{gruppe}“."}
         h = self._hinweis(eid)
@@ -1018,6 +1028,7 @@ class Kontoauszuege:
             hinweise = pruefungen.antworten_neu_anwenden(self.ergebnis.get("hinweise") or [], self.daten["antworten"],
                                                          self._heute())
             self.ergebnis["hinweise"] = hinweise
+            self.lernen.anwenden(hinweise)
             kz = self.ergebnis.get("kennzahlen")
             if isinstance(kz, dict):
                 kz["hinweise_offen"] = sum(1 for h in hinweise if h.get("offen"))
