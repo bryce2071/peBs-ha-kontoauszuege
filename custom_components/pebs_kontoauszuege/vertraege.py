@@ -59,7 +59,10 @@ _ALLGEMEIN = ("", "sonstiges", "sonstige", "none", text_norm(bestellungen.UNBEKA
 
 
 # Steuerausgleich (ab 1.68.0): Zahlungen von und an das Finanzamt, ohne feste Abgaben und Vorauszahlungen
-_FINANZAMT = re.compile(r"finanzamt|steuerverwaltung|landeshauptkasse|landesoberkasse")
+_FINANZAMT = re.compile(r"finanzamt|steuerverwaltung")
+# Landeskassen ziehen auch Gebühren und Bußgelder ein – sie zählen nur mit Einkommensteuer im Verwendungszweck (ab 1.69.0)
+_LANDESKASSE = re.compile(r"landeshauptkasse|landesoberkasse|landeskasse")
+_EINKOMMENSTEUER = re.compile(r"eink\.?\s?-?st|einkommen-?steuer|lohnsteuer|steuererstattung")
 _ANDERE_STEUER = re.compile(r"vorausz|kfz|kraftfahrz|grundst|grunderw|umsatzst|ust-|gewerbe|erbschaft|schenkung|"
                             r"saeumnis|verspaet|mahn|pfaend")
 STEUER_SCHLUESSEL = "r|steuerausgleich"
@@ -69,8 +72,10 @@ REGEL_SPIELRAUM = 120  # Tage: höchstens so weit dehnt ein schwankender Termin 
 
 def steuerausgleich(b: dict[str, Any]) -> bool:
     """Erstattung oder Nachzahlung zur Einkommensteuer – kommt jedes Jahr, ist aber kein Vertrag."""
-    return bool(_FINANZAMT.search(text_norm(b.get("gegenpartei")))) and not _ANDERE_STEUER.search(
-        text_norm(b.get("zweck")))
+    partei, zweck = text_norm(b.get("gegenpartei")), text_norm(b.get("zweck"))
+    if _ANDERE_STEUER.search(zweck):
+        return False
+    return bool(_FINANZAMT.search(partei) or _LANDESKASSE.search(partei) and _EINKOMMENSTEUER.search(zweck))
 
 
 def _mandat(b: dict[str, Any]) -> bool:

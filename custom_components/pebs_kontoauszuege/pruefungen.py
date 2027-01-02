@@ -39,6 +39,9 @@ ABO_KATEGORIEN = re.compile(r"streaming|medien|software|cloud|freizeit|abo|zeitu
                             r"mitglied", re.I)
 
 
+BEREICH = "Regelmäßige Buchungen"  # bis 1.68 „Verträge“
+
+
 def _h(art: str, schluessel: Any, schwere: str, bereich: str, titel: str, text: str, **extra: Any) -> dict[str, Any]:
     return {"id": f"{art}:{kurz_id(schluessel, laenge=8)}", "art": art, "schwere": schwere, "bereich": bereich,
             "titel": titel, "text": text, **{k: v for k, v in extra.items() if v is not None}}
@@ -137,14 +140,14 @@ def vertrag_fraglich(vertraege: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not grund:
             continue
         ein = v["richtung"] == "einnahme"
-        aus.append(_h("vertrag_fraglich", v["id"], "info", "Verträge",
+        aus.append(_h("vertrag_fraglich", v["id"], "info", BEREICH,
                       f"Regelmäßig oder Einzelfall? {v['name']} ({eur(v['betrag'])} {v['zyklus']})",
                       f"{grund} Zurzeit zählt es mit {eur(v['jahresbetrag'])} im Jahr zu deinen festen "
                       f"{'Einnahmen' if ein else 'Ausgaben'} und steht in der Vorschau der nächsten Zahlungen.\n"
-                      "„Ja, ein Vertrag“: bleibt so, mit Hinweis bei Preiserhöhungen.\n"
-                      "„Ja, regelmäßige Buchung“: kommt immer wieder, ist aber kein Vertrag. Erwartet wird jedes Mal der "
+                      "„Regelmäßig: ein Vertrag“: bleibt so, mit Hinweis bei Preiserhöhungen.\n"
+                      "„Regelmäßig: kein Vertrag“: kommt immer wieder, ohne dass es ein Vertrag ist. Erwartet wird jedes Mal der "
                       "letzte Betrag, und es darf ein Plus oder ein Minus sein.\n"
-                      "„Nein, Einzelfall“: zählt dort nicht mehr mit; die Buchungen selbst bleiben.",
+                      "„Einzelfall“: zählt dort nicht mehr mit; die Buchungen selbst bleiben.",
                       datum=v["letzte"], betrag=v["betrag"], vertrag=v["id"]))
     return aus
 
@@ -273,7 +276,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
             schwere = "hoch" if wichtig else "mittel" if v["betrag"] >= 20 else "info"
             erwartet = v.get("naechste")
             if v.get("regelbuchung"):  # ab 1.68.0: Termin und Betrag schwanken – erinnern, nicht warnen
-                aus.append(_h("ausgeblieben", (v["id"], v["letzte"]), "info", "Verträge", f"Noch nicht da: {v['name']}",
+                aus.append(_h("ausgeblieben", (v["id"], v["letzte"]), "info", BEREICH, f"Noch nicht da: {v['name']}",
                               f"{v['name']} kommt regelmäßig ({v['zyklus']}), zuletzt am {d(v['letzte'])} mit "
                               f"{'+' if einnahme else '−'}{eur(v['betrag'])}. Die nächste Buchung war um den {d(erwartet)} "
                               "erwartet, als Plus oder Minus. Steht sie noch aus, kannst du den Hinweis auf „später“ stellen; "
@@ -290,7 +293,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
                            if versicherung else "")
                         + " Ist der Vertrag beendet, „Beendet“ antippen – dann fehlt er nicht mehr bei den nächsten "
                           "Zahlungen und in der Prognose.")
-            aus.append(_h("ausgeblieben", (v["id"], v["letzte"]), schwere, "Verträge",
+            aus.append(_h("ausgeblieben", (v["id"], v["letzte"]), schwere, BEREICH,
                           f"{'Gutschrift' if einnahme else 'Abbuchung'} ausgeblieben: {v['name']}", text,
                           datum=erwartet, betrag=v["betrag"], vertrag=v["id"]))
         for p in v.get("preisaenderungen") or []:
@@ -302,21 +305,21 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
             schwere = "mittel" if (p.get("prozent") or 0) >= 10 or mehr >= 30 else "info"
             if v["richtung"] == "ausgabe" and ABGABE.search(text_norm(f"{v['kategorie']} {v['unterkategorie']} "
                                                                        f"{v['name']}")):
-                aus.append(_h("hoeher", (v["id"], p["datum"]), "info", "Verträge",
+                aus.append(_h("hoeher", (v["id"], p["datum"]), "info", BEREICH,
                               f"Höher: {v['name']} +{str(p.get('prozent')).replace('.', ',')} %",
                               f"Seit {d(p['datum'])} {eur(p['neu'])} statt {eur(p['alt'])} je Zahlung ({v['zyklus']}) "
                               f"– {eur(mehr)} mehr im Jahr. Bescheid prüfen, falls die Erhöhung nicht angekündigt "
                               "war.", datum=p["datum"], betrag=mehr, vertrag=v["id"]))
                 continue
             if v["richtung"] == "einnahme":
-                aus.append(_h("erhoehung_ein", (v["id"], p["datum"]), "info", "Verträge",
+                aus.append(_h("erhoehung_ein", (v["id"], p["datum"]), "info", BEREICH,
                               f"Mehr Geld: {v['name']}",
                               f"Seit {d(p['datum'])} kommen {eur(p['neu'])} statt {eur(p['alt'])} "
                               f"({'+' if (p.get('prozent') or 0) >= 0 else ''}"
                               f"{str(p.get('prozent')).replace('.', ',')} %"
                               f", {eur(mehr)} im Jahr).", datum=p["datum"], betrag=mehr, vertrag=v["id"]))
                 continue
-            aus.append(_h("preiserhoehung", (v["id"], p["datum"]), schwere, "Verträge",
+            aus.append(_h("preiserhoehung", (v["id"], p["datum"]), schwere, BEREICH,
                           f"Teurer: {v['name']} +{str(p.get('prozent')).replace('.', ',')} %",
                           f"Seit {d(p['datum'])} {eur(p['neu'])} statt {eur(p['alt'])} je Zahlung ({v['zyklus']}) – "
                           f"{eur(mehr)} mehr im Jahr. Angebote vergleichen; bei Preiserhöhungen gibt es oft ein "
@@ -339,11 +342,11 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
                 text = (f"{v['name']} ({eur(v['betrag'])} {v['zyklus']}) wird seit {d(w['datum'])} mit einem neuen "
                         f"Lastschrift-Mandat {verb} (Konto „{w.get('nach')}“). Der Vertrag läuft weiter. Hast du "
                         "nichts geändert, beim Empfänger nachfragen.")
-            aus.append(_h("kontowechsel", (v["id"], w["datum"]), "info", "Verträge", titel, text, datum=w["datum"],
+            aus.append(_h("kontowechsel", (v["id"], w["datum"]), "info", BEREICH, titel, text, datum=w["datum"],
                           betrag=v["betrag"], vertrag=v["id"]))
         if v["status"] != "beendet" and tage(v["erste"], stand) <= 90 and v["richtung"] == "ausgabe" \
                 and not v["sparen"] and v["sicherheit"] != "niedrig":
-            aus.append(_h("neu", v["id"], "info", "Verträge", f"Neu erkannt: {v['name']}",
+            aus.append(_h("neu", v["id"], "info", BEREICH, f"Neu erkannt: {v['name']}",
                           f"Seit {d(v['erste'])} {eur(v['betrag'])} {v['zyklus']} ({eur(v['jahresbetrag'])} im Jahr). "
                           "Bewusst abgeschlossen? Probe-Abos laufen oft unbemerkt weiter.", datum=v["erste"],
                           betrag=v["jahresbetrag"], vertrag=v["id"]))
@@ -352,7 +355,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
                 and v["sicherheit"] != "niedrig" and v["zyklus_tage"] <= 92 and tage(v["letzte"], stand) <= 120:
             einnahme = v["richtung"] == "einnahme"
             versicherung = "versicher" in text_norm(f"{v['kategorie']} {v['unterkategorie']} {v['name']}")
-            aus.append(_h("weg", (v["id"], v["letzte"]), "mittel" if einnahme or versicherung else "info", "Verträge",
+            aus.append(_h("weg", (v["id"], v["letzte"]), "mittel" if einnahme or versicherung else "info", BEREICH,
                           f"Seit {d(v['letzte'])} keine {'Gutschrift' if einnahme else 'Abbuchung'} mehr: {v['name']}",
                           f"{v['name']} lief {v['zyklus']} über {eur(v['betrag'])} und ist seit {d(v['letzte'])} nicht "
                           "mehr gekommen. Gekündigt oder beendet? Dann „Beendet“ antippen – der Hinweis verschwindet."
@@ -364,7 +367,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
             einnahme = v["richtung"] == "einnahme"
             neu = next((x for x in v.get("verlauf") or [] if x[0] > v["beendet_aufgehoben"]), None) \
                 or [v["letzte"], v["betrag"]]
-            aus.append(_h("wieder_gebucht", (v["id"], v["beendet_aufgehoben"]), "mittel", "Verträge",
+            aus.append(_h("wieder_gebucht", (v["id"], v["beendet_aufgehoben"]), "mittel", BEREICH,
                           f"Wieder {'gutgeschrieben' if einnahme else 'abgebucht'}: {v['name']}",
                           f"Du hattest {v['name']} als beendet markiert (letzte Zahlung "
                           f"{d(v['beendet_aufgehoben'])}). Am {d(neu[0])} kam aber wieder eine Zahlung über "
@@ -374,7 +377,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
         # gekündigt, aber es wird weiter gebucht
         if v.get("weiter_nach_kuendigung"):
             einnahme = v["richtung"] == "einnahme"
-            aus.append(_h("nach_kuendigung", (v["id"], v["gekuendigt"]), "mittel" if einnahme else "hoch", "Verträge",
+            aus.append(_h("nach_kuendigung", (v["id"], v["gekuendigt"]), "mittel" if einnahme else "hoch", BEREICH,
                           f"Trotz Kündigung {'gutgeschrieben' if einnahme else 'abgebucht'}: {v['name']}",
                           f"{v['name']} ist zum {d(v['gekuendigt'])} gekündigt, am {d(v['letzte'])} wurden aber noch "
                           f"{eur(v['betrag'])} {'gutgeschrieben' if einnahme else 'abgebucht'}. Der Vertrag zählt "
@@ -393,7 +396,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
         namen = {text_norm(v["name"]) for v in liste}
         if len(liste) >= 2 and len(namen) >= 2:
             summe = sum(v["jahresbetrag"] for v in liste)
-            aus.append(_h("doppelt_vertrag", tuple(sorted(v["id"] for v in liste)), "info", "Verträge",
+            aus.append(_h("doppelt_vertrag", tuple(sorted(v["id"] for v in liste)), "info", BEREICH,
                           f"Mehrfach: {art}",
                           "Mehrere laufende Verträge gleicher Art: " + ", ".join(
                               f"{v['name']} ({eur(v['betrag'])} {v['zyklus']})" for v in liste)
@@ -405,7 +408,7 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
              and ABO_KATEGORIEN.search(text_norm(f"{v['kategorie']} {v['unterkategorie']}"))]
     if len(klein) >= 3:
         summe = sum(v["jahresbetrag"] for v in klein)
-        aus.append(_h("abos", len(klein), "info", "Verträge", f"{len(klein)} kleine Abos: {eur(summe)} im Jahr",
+        aus.append(_h("abos", len(klein), "info", BEREICH, f"{len(klein)} kleine Abos: {eur(summe)} im Jahr",
                       "Kleinbeträge summieren sich: " + ", ".join(f"{v['name']} {eur(v['betrag'])}" for v in
                                                                  sorted(klein, key=lambda v: -v["jahresbetrag"])[:8])
                       + ". Welche werden wirklich genutzt?", betrag=summe, vertraege=[v["id"] for v in klein],

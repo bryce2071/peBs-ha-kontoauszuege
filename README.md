@@ -68,7 +68,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Fixkosten und frei verfügbares Geld, Kategorien mit Verlauf und Vergleich zum Schnitt, Händler, Wochentage,
   Ausgaben je Tag, Betragsstufen, Bargeld und Gebühren, Monatsauszüge mit laufendem Kontostand, Prognose des
   Girokontos für 90 Tage.
-- **Gegenprüfungen und Vorschläge:** Lücken im Export (Kontostand passt nicht; mit Rechnung, ab 1.62 erst als Frage, wenn auch der nächste Export sie nicht schließt), „Regelmäßig oder Einzelfall?“ bei zweifelhaften Einträgen (ab 1.62, seit 1.68 mit der dritten Antwort „regelmäßige Buchung“ für alles, was wiederkommt, aber kein Vertrag ist, z. B. der Steuerausgleich: erwartet wird der letzte Betrag, als Plus oder Minus), doppelte Abbuchungen (Monatsabschläge mit gleicher Kundennummer zählen nicht dazu),
+- **Gegenprüfungen und Vorschläge:** Lücken im Export (Kontostand passt nicht; mit Rechnung, ab 1.62 erst als Frage, wenn auch der nächste Export sie nicht schließt), „Regelmäßig oder Einzelfall?“ bei zweifelhaften Einträgen (ab 1.62, seit 1.68 mit der dritten Antwort „Regelmäßig: kein Vertrag“ für alles, was wiederkommt, aber kein Vertrag ist, z. B. der Steuerausgleich: erwartet wird der letzte Betrag, als Plus oder Minus), doppelte Abbuchungen (Monatsabschläge mit gleicher Kundennummer zählen nicht dazu),
   Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue Abos, doppelte Verträge gleicher
   Art, kleine Abos, Bankgebühren und Dispo, knapper Kontostand, Notgroschen, Ausreißer und große Ausgaben,
   Erstattungen mit dem passenden Kauf, Abgleich mit den Verträgen von Finanzguru. **„Buchungen“ unter einem
@@ -89,7 +89,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   eine Zahlung bezahlt) stehen in der Liste, zählen aber nicht mit – ihre Summe steht klein unter der Kachel; bei
   aufgeteilten Buchungen zählen die Teile statt des Originals. Ab 1.21 sind die Beträge farbig: Gutschriften grün,
   Abbuchungen ab 100 € orange und ab 1.000 € rot (auch im Auszug); ab 1.22 auch die anstehenden Zahlungen in der
-  Übersicht („Nächste Zahlungen“, Kachel „Nächste Abbuchung“) und im Tab „Verträge“. Ab 1.23 sind Umbuchungen in
+  Übersicht („Nächste Zahlungen“, Kachel „Nächste Abbuchung“) und im Tab „Regelmäßige Buchungen“ (bis 1.68 „Verträge“). Ab 1.23 sind Umbuchungen in
   der Liste zugeklappt („Aufklappen“ über der Liste zeigt sie); aufgeklappt und im Auszug stehen sie blass auf grauem
   Grund, der Betrag in Klammern ohne Farbe. Aus einem Hinweis, bei „Beide zeigen“ und den Zahlungen eines Vertrags
   stehen sie immer in der Liste. **Eigener Zeitraum (ab 1.30):** „Eigener Zeitraum …“ in der Zeitraum-Auswahl zeigt

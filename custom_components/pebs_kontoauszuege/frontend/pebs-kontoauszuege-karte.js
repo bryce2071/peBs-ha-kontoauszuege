@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.68.1";
+  const VERSION = "1.69.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -29,7 +29,7 @@
     ["uebersicht", "Übersicht", "mdi:view-dashboard-outline"],
     ["buchungen", "Buchungen", "mdi:format-list-bulleted"],
     ["auszug", "Auszug", "mdi:file-document-outline"],
-    ["vertraege", "Verträge", "mdi:file-sign"],
+    ["vertraege", "Regelmäßige Buchungen", "mdi:calendar-sync-outline"], // bis 1.68 „Verträge“
     ["kategorien", "Kategorien", "mdi:chart-donut"],
     ["analysen", "Analysen", "mdi:chart-box-outline"],
     ["pruefungen", "Prüfungen", "mdi:shield-check-outline"],
@@ -4871,7 +4871,7 @@
       await this._sp.speichern(knopf, async () => {
         try {
           await this._dienst("vertrag", { id: vid, beendet: true });
-          this._meldung(`${v ? `„${v.name}“` : "Vertrag"} als beendet markiert – rückgängig im Tab „Verträge“ unter „Beendet“.`);
+          this._meldung(`${v ? `„${v.name}“` : "Eintrag"} als beendet markiert – rückgängig im Tab „Regelmäßige Buchungen“ unter „Beendet“.`);
           await this._laden();
         } catch (e) {
           this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
@@ -5319,7 +5319,7 @@
         "<b>Google Play, YouTube &amp; Co. – was hinter einer Abbuchung steckt (neu in 1.17):</b> Bei Zahlungen an Google steht im Kontoauszug nur „Google Play Store“ oder „Google Payment“ – welches Abo oder welcher Kauf es war, steht nur im Beleg, den Google bzw. PayPal per Mail schickt. Mit dem peBs Assistenten (E-Mail-Postfach) holt diese Integration alle 3 Stunden die Belege von Google Play und die PayPal-Belege zu Zahlungen an Google aus dem Postfach – nur lesend und nur diese Absender – und ordnet sie den Buchungen zu: über Betrag und Datum (bei PayPal auch nur den Teil, der vom Bankkonto kam), bei Abos auch eine einzelne Zahlung, deren Beleg fehlt, und die Abbuchung bei Bank oder Karte zur selben PayPal-Zahlung gleich mit. Unter dem Namen steht dann, was gekauft wurde; aufgeklappt Bestellnummer, PayPal-Transaktionscode, Zahlungsart, Abo und Links, um selbst nachzusehen. Abos über Google werden je Produkt ein eigener Vertrag statt alle zusammen „Google Play Store“. Stand, „Jetzt holen“ und die Liste, wofür Google Geld bekam, stehen im Tab „Import“ unter „Google-Belege aus dem Postfach“. <b>Ab 1.19 mit peBs Google Play:</b> Ist die Integration „peBs Google Play“ eingerichtet, liest nur noch sie das Postfach (alle Mails von Google Play, auch Kündigungen, Probeabos und Erinnerungen) – diese Integration übernimmt die Belege von dort, sobald es neue gibt, und ordnet sie wie gewohnt zu.",
         "<b>PayPal zählt einmal (neu in 1.20):</b> Ein Einkauf über PayPal steht im Export als Zahlung im PayPal-Konto und als Abbuchung bei Karte oder Bank. Hat Finanzguru die Abbuchung nicht als Umbuchung markiert, erkennt die Integration sie selbst (gleicher Betrag, wenige Tage, derselbe Google-Beleg, „PayPal“ im Text oder bei der Karte derselbe Händler; Google ohne Beleg nur bei höchstens einem Tag Abstand) und zählt nur die Zahlung im PayPal-Konto – in Summen, Monaten, Kategorien und Verträgen. Beide Buchungen bleiben in der Liste und zeigen mit ⇄, wozu sie gehören; Einzelheiten im Tab „Buchungen“ unter „So funktioniert's“.",
         "<b>PayPal-Abbuchung ohne Zahlung im PayPal-Konto (neu in 1.29):</b> Finanzguru führt Abbuchungen von PayPal beim Girokonto als Umbuchung – das Geld geht ja erst ins PayPal-Konto. Oft fehlt dort aber die Zahlung an den Händler, und es steht nur die „Automatische Aufladung“ (z. B. bei Kino, Bahn, Freizeitpark oder Apps). Dann ging der Einkauf bisher ganz verloren. Jetzt zählt in diesem Fall die Abbuchung als Ausgabe – mit der Kategorie von Finanzguru, in Summen, Monaten, Kategorien und Verträgen. Raten und „Später bezahlen“ (PayPal selbst als Empfänger), Geld an Personen ohne Händler und Abbuchungen, zu denen im PayPal-Konto eine passende Zahlung steht, bleiben Umbuchung – sonst zählte ein Einkauf doppelt. Aufgeklappt steht bei der Buchung, warum; der Tab „Prüfungen“ zählt beides und zeigt die Buchungen.",
-        "<b>Abos über PayPal – ein Vertrag je Abo (neu in 1.28):</b> Bucht PayPal ein Abo vom Girokonto ab, stehen im Export zwei Buchungen: die Zahlung beim Händler im PayPal-Konto und die Abbuchung von PayPal beim Girokonto. Bisher wurde aus der Abbuchung ein zweiter Vertrag mit eigenen „nächsten Zahlungen“ – ein Abo stand dann doppelt oder dreifach da. Jetzt trägt nur die Zahlung beim Händler den Vertrag; darunter steht, von welchem Konto PayPal abbucht („bezahlt über …“), und die Prognose des Girokontos rechnet die Zahlung dort ein. Zwei Abos beim selben Händler bleiben zwei Verträge, und eine Preiserhöhung bei einem Jahresabo (z. B. von 39,99 € auf 47,99 €) setzt den Vertrag fort, statt die schon bezahlte Zahlung weiter zu erwarten. Einzelheiten im Tab „Verträge“ unter „So funktioniert's“.",
+        "<b>Abos über PayPal – ein Vertrag je Abo (neu in 1.28):</b> Bucht PayPal ein Abo vom Girokonto ab, stehen im Export zwei Buchungen: die Zahlung beim Händler im PayPal-Konto und die Abbuchung von PayPal beim Girokonto. Bisher wurde aus der Abbuchung ein zweiter Vertrag mit eigenen „nächsten Zahlungen“ – ein Abo stand dann doppelt oder dreifach da. Jetzt trägt nur die Zahlung beim Händler den Vertrag; darunter steht, von welchem Konto PayPal abbucht („bezahlt über …“), und die Prognose des Girokontos rechnet die Zahlung dort ein. Zwei Abos beim selben Händler bleiben zwei Verträge, und eine Preiserhöhung bei einem Jahresabo (z. B. von 39,99 € auf 47,99 €) setzt den Vertrag fort, statt die schon bezahlte Zahlung weiter zu erwarten. Einzelheiten im Tab „Regelmäßige Buchungen“ unter „So funktioniert's“.",
         "<b>Kassenzettel (neu in 1.26):</b> Mit peBs Einkäufe hängt an der Kartenzahlung der Kassenzettel mit den Artikeln (Marke „Kassenzettel“, aufgeklappt Laden, Artikel, Aufteilung und Sprung nach peBs Einkäufe), und für die Auswertung zählt die Buchung nach den Kategorien der Artikel aufgeteilt. Die Suche findet auch Artikel vom Bon („milch“). Einzelheiten im Tab „Kategorien“ unter „So funktioniert's“.",
         "<b>Kassenzettel fehlt (neu in 1.61):</b> Zahlungen im Laden ohne Beleg sind markiert; aufgeklappt lädst du den Beleg hoch, suchst ihn in Paperless oder sagst „Gibt es nicht“. Tankbuchungen zeigen Liter, Preis und Tankbeleg aus dem Fahrtenbuch. Einzelheiten im Tab „Buchungen“ unter „So funktioniert's“.",
         "<b>Rechnungen:</b> Der peBs Assistent gleicht jede hochgeladene Rechnung mit den Buchungen hier ab – auch Lastschriften und Zahlungen mit abweichendem Betrag (Mahngebühr, Skonto, Teilzahlungen), wenn die Rechnungsnummer im Verwendungszweck steht. Gefundene Zahlungen tragen hinter dem Namen „Rechnung“ und zeigen aufgeklappt das Dokument mit Link: Antippen öffnet die Rechnung im peBs Assistenten (Dienst <code>belege</code>). Seit 1.44.1 gilt das auch für Rechnungen, die nur in einer E-Mail stecken – sie öffnen sich dort unter „E-Mails“. Rechnungen, zu denen noch keine Buchung gefunden ist, stehen im Assistenten unter „Zahlungen“ › „Ohne Buchung“.",
@@ -5349,7 +5349,7 @@
           "Kacheln für Kontostand, Einnahmen und Ausgaben im Vormonat, Sparquote, Fixkosten, frei verfügbares Geld, nächste Abbuchung, wie lange die Rücklage reicht und offene Hinweise.",
           "„Wichtig“ zeigt die dringendsten Hinweise; alle stehen unter „Prüfungen“.",
           "<b>Farben der Beträge (neu in 1.22):</b> Unter „Nächste Zahlungen“ und in der Kachel „Nächste Abbuchung“ stehen Abbuchungen ab 100 € <span style=\"color:" + ORANGE + "\">orange</span> und ab 1.000 € <span class=\"minus\">rot</span>, Gutschriften <span class=\"plus\">grün</span> – wie bei den Buchungen. Kleinere Abbuchungen stehen in der normalen Schriftfarbe.",
-          "<b>Ausgeblieben und beendet (neu in 1.24):</b> Fehlt die Zahlung eines Vertrags, steht sie unter „Nächste Zahlungen“ mit der roten Marke „ausgeblieben“ – mit dem Tag, an dem sie erwartet war, und wie viele fehlen (eine Zeile je Vertrag). Ist der Vertrag zu Ende, tippe auf <b>Beendet</b>: Ab der letzten Zahlung erwartet die Integration keine mehr – er fällt aus den nächsten Zahlungen, der Prognose, den Fixkosten und dem Kalender und steht im Tab „Verträge“ unter „Beendet“ (Marke „von dir“). Denselben Knopf haben die Hinweise „ausgeblieben“ und „keine Abbuchung mehr“. Kommt später doch wieder eine Zahlung, läuft der Vertrag von selbst weiter, und ein Hinweis sagt es dir. Rückgängig: im Tab „Verträge“ unter „Beendet“ den Vertrag antippen, den Haken bei „beendet“ entfernen und speichern.",
+          "<b>Ausgeblieben und beendet (neu in 1.24):</b> Fehlt die Zahlung eines Vertrags, steht sie unter „Nächste Zahlungen“ mit der roten Marke „ausgeblieben“ – mit dem Tag, an dem sie erwartet war, und wie viele fehlen (eine Zeile je Vertrag). Ist der Vertrag zu Ende, tippe auf <b>Beendet</b>: Ab der letzten Zahlung erwartet die Integration keine mehr – er fällt aus den nächsten Zahlungen, der Prognose, den Fixkosten und dem Kalender und steht im Tab „Regelmäßige Buchungen“ unter „Beendet“ (Marke „von dir“). Denselben Knopf haben die Hinweise „ausgeblieben“ und „keine Abbuchung mehr“. Kommt später doch wieder eine Zahlung, läuft der Vertrag von selbst weiter, und ein Hinweis sagt es dir. Rückgängig: im Tab „Regelmäßige Buchungen“ unter „Beendet“ den Vertrag antippen, den Haken bei „beendet“ entfernen und speichern.",
           "<b>Noch nicht gebucht (neu in 1.28):</b> Ist der Tag einer erwarteten Zahlung schon vorbei, steht sie aber noch nicht im Export, zeigt „Nächste Zahlungen“ sie mit „fällig …“ und der orangen Marke „noch nicht gebucht“ – sie ist dann keine kommende Zahlung mehr. Als „ausgeblieben“ (rot) gilt sie erst, wenn sie deutlich überfällig ist: bei monatlichen Verträgen nach gut einer Woche, bei jährlichen nach gut einem Monat. Kommt sie mit dem nächsten Export, verschwindet die Zeile.",
           "Diagramme: Einnahmen und Ausgaben je Monat, Kontostände im Verlauf, Ausgaben diesen Monat und die Prognose des Girokontos für 90 Tage aus den erwarteten Buchungen. Ein Tipp auf einen Balken, Punkt oder Ring zeigt die Werte in einem Zettel zum Markieren und Kopieren.",
         ],
@@ -5381,7 +5381,7 @@
           "<b>Trinkgeld und PayPal (neu in 1.61):</b> Im Restaurant wird ein Bon auch dann zugeordnet, wenn bis zu 25 % mehr abgebucht wurde (Trinkgeld). Nennt ein Bon keine Zahlungsart, etwa bei PayPal, zählt die Summe zusammen mit dem Namen des Ladens.",
           "<b>Rechnung an der Buchung:</b> Der peBs Assistent gleicht jede hochgeladene Rechnung mit den Buchungen ab. Findet er die Zahlung, steht hinter dem Namen grün „Rechnung“; aufgeklappt Titel, Datum und Betrag der Rechnung – bei abweichendem Betrag auch, um wie viel (z. B. 5,00 € mehr durch eine Mahngebühr). Ein Tipp auf den Titel öffnet das Dokument im Assistenten (mit „Zurück zu den Kontoauszügen“). „Zuordnung lösen“ nimmt eine falsche Zuordnung weg – der Assistent ordnet diese Buchung der Rechnung dann nicht noch einmal zu. Die Auswahl „nur mit/ohne Rechnung“ in der Filterleiste (erscheint, sobald es Zuordnungen gibt) und die Suche nach dem Titel der Rechnung finden sie; „Kopieren“ und die CSV-Datei nehmen die Rechnung mit.",
           "Unter einer aufgeklappten Buchung: <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b>. Kopieren nimmt die ganze Buchung (Datum, Name, Betrag, Verwendungszweck, Konto, Kategorie, Notiz) wie bisher; Teilen und Als Aufgabe dazu den Kontostand danach. „Claude fragen“: Frage eintippen (z. B. „Was ist das für eine Abbuchung?“ oder „Ist das doppelt?“), Zeitpunkt wählen, senden – Claude bekommt die Buchung dazu, kann in den Kontoauszügen und in Paperless nachsehen und antwortet direkt unter der Buchung (über den peBs Assistenten). Das Symbol neben dem Verwendungszweck kopiert nur diesen.",
-          "<b>Umbenennen:</b> Im Feld „Name (Überschrift)“ einen eigenen Namen eintragen und „Speichern“ – leer heißt wieder der Name aus dem Export. Mit „Name für alle Buchungen von …“ gilt er für alle Buchungen dieser Gegenpartei, auch für künftige. Der Stift hinter der Überschrift zeigt einen eigenen Namen, „Im Export“ in der geöffneten Buchung den ursprünglichen. Namen für alle stehen unter „Prüfungen“ und lassen sich dort löschen; Verträge benennst du im Tab „Verträge“ um.",
+          "<b>Umbenennen:</b> Im Feld „Name (Überschrift)“ einen eigenen Namen eintragen und „Speichern“ – leer heißt wieder der Name aus dem Export. Mit „Name für alle Buchungen von …“ gilt er für alle Buchungen dieser Gegenpartei, auch für künftige. Der Stift hinter der Überschrift zeigt einen eigenen Namen, „Im Export“ in der geöffneten Buchung den ursprünglichen. Namen für alle stehen unter „Prüfungen“ und lassen sich dort löschen; regelmäßige Buchungen benennst du im Tab „Regelmäßige Buchungen“ um.",
           "<b>Markieren und kopieren:</b> Text lange antippen (Handy, Tablet) oder mit der Maus ziehen bzw. doppelt klicken – dann wie gewohnt kopieren, die Buchung klappt dabei nicht zu. In der geöffneten Buchung kopiert das Symbol neben dem Verwendungszweck genau diesen, „Kopieren“ die ganze Buchung (Datum, Name, Betrag, Verwendungszweck, Konto, Kategorie, Notiz).",
           "Einträge pro Seite (10 bis 500) unten unter der Liste; „Als Standard speichern“ legt das für alle Geräte fest. „Als CSV herunterladen“ exportiert die gefilterte Liste, mit Spalte „Eigener Name“.",
         ],
@@ -5400,11 +5400,12 @@
         ],
         vertraege: [
           CLAUDE_HILFE,
-          "<b>Regelmäßige Buchungen ohne Vertrag (neu in 1.68):</b> Nicht alles, was wiederkommt, ist ein Vertrag. Der Steuerausgleich kommt jedes Jahr, aber mit anderem Betrag, und mal bekommst du etwas, mal zahlst du. Solche Einträge tragen die Marke „regelmäßige Buchung“.<ul><li>Erwartet wird immer der <b>letzte Betrag</b>, auch sein Plus oder Minus. Kommt die nächste Buchung, gilt ab da deren Betrag.</li><li>Erstattungen und Nachzahlungen stehen in <b>einem</b> Eintrag; „zusammen“ rechnet Plus und Minus gegeneinander.</li><li>Zahlungen von und an das Finanzamt zur Einkommensteuer erkennt die Karte von selbst. Kfz-Steuer, Grundsteuer und Vorauszahlungen bleiben, wie sie sind.</li><li>Jeden anderen Eintrag stellst du um: aufklappen, Haken bei „regelmäßige Buchung, kein Vertrag“, Speichern. Haken weg und Speichern macht es rückgängig.</li><li>Kommt sie später als sonst, wartet die Karte so lange, wie die Termine bisher schwankten. Danach steht „Noch nicht da: …“ bei den Hinweisen, ohne Warnung.</li></ul>Auch bei Verträgen mit wechselndem Betrag gilt jährlich und halbjährlich jetzt die letzte Zahlung; vorher war es der mittlere Wert der letzten drei.",
+          "<b>Der Reiter hieß bis 1.68 „Verträge“:</b> Hier steht alles, was regelmäßig wiederkommt: Verträge, Abos, Beiträge, Gehalt und der Steuerausgleich. Das meiste davon sind Verträge; was keiner ist, trägt die Marke „kein Vertrag“. An einer Buchung heißt die Marke jetzt „regelmäßig“.",
+          "<b>Regelmäßig, aber kein Vertrag (neu in 1.68):</b> Der Steuerausgleich kommt jedes Jahr, aber mit anderem Betrag, und mal bekommst du etwas, mal zahlst du.<ul><li>Erwartet wird immer der <b>letzte Betrag</b>, auch sein Plus oder Minus. Kommt die nächste Buchung, gilt ab da deren Betrag.</li><li>Erstattungen und Nachzahlungen stehen in <b>einem</b> Eintrag; „zusammen“ rechnet Plus und Minus gegeneinander.</li><li>Zahlungen von und an das Finanzamt zur Einkommensteuer erkennt die Karte von selbst. Kfz-Steuer, Grundsteuer, Vorauszahlungen und andere Zahlungen an die Landeskasse (seit 1.69) gehören nicht dazu.</li><li>Jeden anderen Eintrag stellst du um: aufklappen, Haken bei „kein Vertrag“, Speichern. Haken weg und Speichern macht es rückgängig.</li><li>Kommt sie später als sonst, wartet die Karte so lange, wie die Termine bisher schwankten. Danach steht „Noch nicht da: …“ bei den Hinweisen, ohne Warnung.</li></ul>Auch bei Verträgen mit wechselndem Betrag gilt jährlich und halbjährlich jetzt die letzte Zahlung; vorher war es der mittlere Wert der letzten drei.",
           "<b>Krypto-Sparplan nur einmal (neu in 1.48):</b> Gutschriften im Wallet (z. B. „Bitcoin Wallet“), die zu einem Kauf bei der Börse gehören, sind keine eigenen Verträge mehr („Unbekannt“, Kapitalerträge) und zählen nicht mehr bei den festen Einnahmen. Der Sparplan steht nur noch als Kauf da – mehr dazu im Tab „Buchungen“ unter „So funktioniert's“.",
-          "Fixkosten je Monat und Jahr, feste Einnahmen, Sparraten und Abos; „Ausgeblieben“ zählt Verträge, deren Zahlung fehlt.",
-          "Jeder Vertrag hat Zyklus, Betrag, Jahressumme, nächste Buchung, Status (läuft, ausgeblieben, beendet) und Preisänderungen; schwankende Beträge zählen als „variabel“ (erwartet wird dann der mittlere Wert der letzten drei Zahlungen, jährlich und halbjährlich der letzte).",
-          "<b>So werden Verträge erkannt (ab 1.16.0):</b> zuerst an der Nummer im Verwendungszweck – Vertrags-, Versicherungs-, Kunden- oder Ratenplannummer, die in mehreren Buchungen steht. Das klappt über alle Formate der Exporte hinweg (alte Buchungstexte mit SEPA-Angaben, Monate ohne Mandat) und auch, wenn die Nummer am Wort hängt. Steht „neu (bisher: alt)“ im Text, läuft der Vertrag unter der neuen Nummer weiter. Läuft unter einer Kundennummer ein Ratenplan mit eigener Nummer neben den Rechnungen (z. B. fürs Handy), ist er ein eigener Vertrag – Rechnungen mit ähnlichem Betrag kommen nicht hinein. Viele Versicherer ziehen alle Verträge eines Kunden mit derselben Gläubiger-ID und demselben Mandat ein: Verschiedene Nummern bleiben deshalb verschiedene Verträge (z. B. Kfz- und Zusatz-Krankenversicherung), und ein neuer Betrag zählt nur als Preisänderung, wenn die Nummer gleich ist – ohne Nummer, wenn Gläubiger und Art (Unterkategorie) passen. Jährliche Beiträge mit wechselnder Höhe (z. B. Kfz) stehen samt Vorgeschichte in einem Vertrag; ein Gehalt mit Urlaubs- und Weihnachtsgeld ist ein Vertrag mit schwankendem Betrag. Heißen mehrere Verträge gleich (z. B. nur nach dem Versicherer), hängen Art und Nummer aus dem Verwendungszweck daran, etwa „… Kfz-Versicherung 12345678“. Ohne Nummer zählen wie bisher Mandat bzw. Gegenpartei. Telefonnummern, Mandats-, End-to-End- und Bestellnummern zählen nie als Vertragsnummer.",
+          "Fixkosten je Monat und Jahr, feste Einnahmen, Sparraten und Abos; „Ausgeblieben“ zählt Einträge, deren Zahlung fehlt.",
+          "Jeder Eintrag hat Zyklus, Betrag, Jahressumme, nächste Buchung, Status (läuft, ausgeblieben, beendet) und Preisänderungen; schwankende Beträge zählen als „variabel“ (erwartet wird dann der mittlere Wert der letzten drei Zahlungen, jährlich und halbjährlich der letzte).",
+          "<b>So werden regelmäßige Buchungen erkannt (ab 1.16.0):</b> zuerst an der Nummer im Verwendungszweck – Vertrags-, Versicherungs-, Kunden- oder Ratenplannummer, die in mehreren Buchungen steht. Das klappt über alle Formate der Exporte hinweg (alte Buchungstexte mit SEPA-Angaben, Monate ohne Mandat) und auch, wenn die Nummer am Wort hängt. Steht „neu (bisher: alt)“ im Text, läuft der Vertrag unter der neuen Nummer weiter. Läuft unter einer Kundennummer ein Ratenplan mit eigener Nummer neben den Rechnungen (z. B. fürs Handy), ist er ein eigener Vertrag – Rechnungen mit ähnlichem Betrag kommen nicht hinein. Viele Versicherer ziehen alle Verträge eines Kunden mit derselben Gläubiger-ID und demselben Mandat ein: Verschiedene Nummern bleiben deshalb verschiedene Verträge (z. B. Kfz- und Zusatz-Krankenversicherung), und ein neuer Betrag zählt nur als Preisänderung, wenn die Nummer gleich ist – ohne Nummer, wenn Gläubiger und Art (Unterkategorie) passen. Jährliche Beiträge mit wechselnder Höhe (z. B. Kfz) stehen samt Vorgeschichte in einem Vertrag; ein Gehalt mit Urlaubs- und Weihnachtsgeld ist ein Vertrag mit schwankendem Betrag. Heißen mehrere Verträge gleich (z. B. nur nach dem Versicherer), hängen Art und Nummer aus dem Verwendungszweck daran, etwa „… Kfz-Versicherung 12345678“. Ohne Nummer zählen wie bisher Mandat bzw. Gegenpartei. Telefonnummern, Mandats-, End-to-End- und Bestellnummern zählen nie als Vertragsnummer.",
           "Antippen zum Umbenennen, Einordnen, Ignorieren oder als beendet bzw. gekündigt markieren. Darunter die Zahlungen der nächsten Wochen.",
           "<b>Beendet und gekündigt (neu in 1.24):</b> „Beendet“ heißt: ab der letzten Zahlung keine mehr erwarten – per Knopf an einer ausgebliebenen Zahlung (hier unter „Zahlungen der nächsten Wochen“, auf der Übersicht unter „Nächste Zahlungen“ und an den Hinweisen) oder mit dem Haken „beendet“ im aufgeklappten Vertrag und „Speichern“. Der Vertrag steht dann unter „Beendet“ mit „(von dir)“ und zählt nicht mehr bei Fixkosten, Prognose, nächsten Zahlungen und im Kalender. Kommt danach doch wieder eine Zahlung, läuft er weiter (Marke „wieder gebucht“, Hinweis mit „Trotzdem beendet“, falls es nur eine letzte Abrechnung war). <b>„Gekündigt zum“ wirkt jetzt auch:</b> Nach diesem Tag erwartet die Integration keine Zahlung mehr; ist er erreicht, steht der Vertrag unter „Beendet“. Bis dahin läuft er ohne weitere Zahlung. Eine Zahlung bis etwa einen halben Zyklus nach dem Tag (monatlich gut drei Wochen) zählt noch als letzte, etwa eine Abrechnung im Nachhinein; bucht es später weiter ab, gilt die Kündigung nicht – Marke „trotz Kündigung gebucht“ und ein wichtiger Hinweis.",
           "<b>„beendet · zuletzt …“ (neu in 1.36.1):</b> Die Marke an einem beendeten Vertrag nennt den Tag seiner letzten Zahlung – mit Jahr, wenn er nicht aus diesem Jahr ist (vorher stand dort nur „beendet 15.11.“, auch bei einem Vertrag, der schon im Vorjahr endete).",
@@ -5434,8 +5435,8 @@
           "Unter jedem Hinweis (auch auf der Übersicht): <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b> – mit Text, Quelle und deiner Antwort; als Aufgabe mit Titel = Hinweis und Tag #Finanzen. Danach steht dort „Als Aufgabe angelegt: …“ mit Link – auf jedem Gerät (die Aufgabe merkt sich in peBs Familienaufgaben ab 1.13.0, aus welchem Eintrag sie kommt; erledigt mit „erledigt“ dahinter, gelöscht ohne Hinweis; vorher angelegte nur auf dem Gerät, mit dem sie angelegt wurden).",
           "<b>„Für dich“ (neu in 1.62):</b> Unter den Hinweisen beginnt der Teil „nur zur Information“. An jedem Abschnitt steht in einem farbigen Kasten, ob du etwas tun musst: grün = nichts zu tun, blau = freiwillig, orange = eine Frage wartet.",
           "<b>Lücken im Export (neu erklärt in 1.62):</b> Zu jeder Buchung steht im Finanzguru-Export der Kontostand danach. Stand vorher plus Buchung muss den neuen Stand ergeben; geht das nicht auf, fehlt dazwischen eine Buchung. Gezeigt wird die Rechnung mit beiden Kontoständen.<ul><li>Lücken der letzten Tage warten auf den nächsten Export, oft liefert die Bank die Buchung noch nach.</li><li>Bleibt eine, kommt die Frage „Fehlt eine Buchung?“ in den Berater, mit den Buchungen dieser Tage.</li><li>Suchen lohnt sich nur in der App der Bank, bei genau diesem Konto: In Finanzguru fehlt die Buchung ja, und derselbe Betrag auf einem anderen Konto gehört zu einer anderen.</li><li>Über 2 Jahre alte werden nur noch gezeigt.</li><li>Krypto-Konten (Wallet) werden nicht geprüft, weil dort alles in Euro umgerechnet ist.</li></ul>Bis 1.61 standen hier auch Lücken, die keine waren, und der Betrag konnte falsch sein; dadurch war manchmal auch der Kontostand des letzten Tages falsch.",
-          "<b>Abgleich mit Finanzguru (neu erklärt in 1.62):</b> Finanzguru und diese Integration suchen getrennt nach regelmäßigen Zahlungen. Findet nur einer der beiden etwas, ist das kein Fehler; der Grund steht an jeder Zeile. <b>Einzelfall</b> nimmt einen Eintrag aus Fixkosten, nächsten Zahlungen und Vorschau (rückgängig direkt danach oder im Tab „Verträge“ unter „Ignoriert“).",
-          "<b>„Regelmäßig oder Einzelfall?“ (seit 1.68, vorher „Ist das ein Vertrag?“):</b> Diese Frage kommt nur, wenn wirklich Zweifel bestehen: erst zwei Zahlungen mit verschiedenen Beträgen ohne Vertragsnummer, oder nur Finanzguru nennt es Vertrag und die Beträge schwanken um mehr als das Doppelte. Drei Antworten:<ul><li><b>Ja, ein Vertrag</b>: bleibt so, mit Hinweis bei Preiserhöhungen.</li><li><b>Ja, regelmäßige Buchung</b>: kommt immer wieder, ist aber kein Vertrag. Erwartet wird der letzte Betrag, als Plus oder Minus (mehr dazu im Tab „Verträge“).</li><li><b>Nein, Einzelfall</b>: wird nicht mehr erwartet.</li></ul>Die Zahlungen stehen in der Frage; deine Antwort gilt dauerhaft. Beim Steuerausgleich fragt die Karte nicht mehr, der gilt von selbst als regelmäßige Buchung.",
+          "<b>Abgleich mit Finanzguru (neu erklärt in 1.62):</b> Finanzguru und diese Integration suchen getrennt nach regelmäßigen Zahlungen. Findet nur einer der beiden etwas, ist das kein Fehler; der Grund steht an jeder Zeile. <b>Einzelfall</b> nimmt einen Eintrag aus Fixkosten, nächsten Zahlungen und Vorschau (rückgängig direkt danach oder im Tab „Regelmäßige Buchungen“ unter „Ignoriert“).",
+          "<b>„Regelmäßig oder Einzelfall?“ (seit 1.68, vorher „Ist das ein Vertrag?“):</b> Diese Frage kommt nur, wenn wirklich Zweifel bestehen: erst zwei Zahlungen mit verschiedenen Beträgen ohne Vertragsnummer, oder nur Finanzguru nennt es Vertrag und die Beträge schwanken um mehr als das Doppelte. Drei Antworten:<ul><li><b>Regelmäßig: ein Vertrag</b>: bleibt so, mit Hinweis bei Preiserhöhungen.</li><li><b>Regelmäßig: kein Vertrag</b>: kommt immer wieder, ohne dass es ein Vertrag ist. Erwartet wird der letzte Betrag, als Plus oder Minus (mehr dazu im Tab „Regelmäßige Buchungen“).</li><li><b>Einzelfall</b>: wird nicht mehr erwartet.</li></ul>Die Zahlungen stehen in der Frage; deine Antwort gilt dauerhaft. Beim Steuerausgleich fragt die Karte nicht mehr, der gilt von selbst als regelmäßig, aber kein Vertrag.",
           "Hinweise und Vorschläge: Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen, Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue oder kleine Abos, doppelte Verträge, Gebühren und Dispo, knapper Kontostand, große Ausgaben.",
           "<b>Details und Buchungen (neu in 1.32, seit 1.63 an Ort und Stelle):</b> Unter einem Hinweis mit Vertrag steht „Details: …“ mit den wichtigsten Angaben schon in der Zeile. Die Zeile „Buchungen“ klappt genau die Buchungen zu diesem Hinweis auf, mit ganzem Buchungstext, Mandat und Bestellung.",
           "<b>Dazu in anderen Integrationen (neu in 1.32):</b> Was deine anderen peBs-Integrationen zum Hinweis wissen (über die Zentrale im peBs Assistenten). Erledigt an einer Stelle heißt erledigt überall – mit „erledigt in … am …“; „offen“ in der Auswahl holt ihn zurück.",
@@ -5551,7 +5552,7 @@
         this._setze("fixvar", saeulen({
           breite: b("fixvar"), hoehe: 190, gestapelt: true, labels: monate.map((m) => monatK(m.monat)), tipLabel: (i) => monatL(monate[i].monat),
           gruppen: [
-            { name: "Fix (Verträge)", farbe: "#5e35b1", werte: monate.map((m) => m.fix) },
+            { name: "Fix (regelmäßig)", farbe: "#5e35b1", werte: monate.map((m) => m.fix) },
             { name: "Variabel", farbe: "#00acc1", werte: monate.map((m) => m.variabel) },
           ],
           blass: (i) => monate[i].laufend,
@@ -5707,7 +5708,7 @@
         ${this._hinweisDetailsHtml(h)}${this._hinweisBuchungenHtml(h)}
         ${PebsVerbund.html(this, { herkunft: DOMAIN, id: h.id, schluessel: h.schluessel, bezuege: h.bezuege })}
         ${this._hinweisWg(h, q)}
-        <div class="knoepfe">${!zu && h.vertrag && h.art === "vertrag_fraglich" ? `<button data-aktion="regelbuchung|${esc(h.vertrag)}" title="Kommt immer wieder, ist aber kein Vertrag: Erwartet wird der letzte Betrag, als Plus oder Minus">Regelmäßige Buchung</button><button data-aktion="keinvertrag|${esc(h.vertrag)}" title="Zählt dann nicht mehr bei Fixkosten, nächsten Zahlungen und Vorschau">Einzelfall</button>` : ""}${!zu && h.vertrag && BEENDEN_HINWEISE[h.art] ? `<button data-aktion="vertragbeendet|${esc(h.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">${h.regelbuchung ? "Kommt nicht mehr" : BEENDEN_HINWEISE[h.art]}</button>` : ""}</div></div>`;
+        <div class="knoepfe">${!zu && h.vertrag && h.art === "vertrag_fraglich" ? `<button data-aktion="regelbuchung|${esc(h.vertrag)}" title="Kommt immer wieder, ist aber kein Vertrag: Erwartet wird der letzte Betrag, als Plus oder Minus">Regelmäßig, kein Vertrag</button><button data-aktion="keinvertrag|${esc(h.vertrag)}" title="Zählt dann nicht mehr bei Fixkosten, nächsten Zahlungen und Vorschau">Einzelfall</button>` : ""}${!zu && h.vertrag && BEENDEN_HINWEISE[h.art] ? `<button data-aktion="vertragbeendet|${esc(h.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">${h.regelbuchung ? "Kommt nicht mehr" : BEENDEN_HINWEISE[h.art]}</button>` : ""}</div></div>`;
     }
 
     /* Details unter einem Hinweis (ab 1.32.0): eingeklappt mit einer Kurzzeile – beim Vertrag was der Buchungstext
@@ -5744,7 +5745,7 @@
     _hinweisBuchungenHtml(h) {
       const aktion = h.vertrag ? `filtervertrag|${h.vertrag}` : h.filter || h.buchungen?.length ? `hinweisbuchungen|${h.id}` : "";
       if (!aktion) return "";
-      return `<div class="h-details"><div class="h-dkopf" data-aktion="${esc(aktion)}"${PebsKlappen.kopf(false, true)}><ha-icon icon="mdi:format-list-bulleted"></ha-icon><span><b>Buchungen:</b> ${h.art === "vertrag_fraglich" || h.regelbuchung ? "alle bisherigen Zahlungen dazu" : h.vertrag ? "alle Zahlungen dieses Vertrags" : "genau die Buchungen zu diesem Hinweis"}</span></div></div>`;
+      return `<div class="h-details"><div class="h-dkopf" data-aktion="${esc(aktion)}"${PebsKlappen.kopf(false, true)}><ha-icon icon="mdi:format-list-bulleted"></ha-icon><span><b>Buchungen:</b> ${h.vertrag ? "alle bisherigen Zahlungen dazu" : "genau die Buchungen zu diesem Hinweis"}</span></div></div>`;
     }
 
     // Filter für den Dienst „buchungen“: genau die Buchungen eines Hinweises (wie „Buchungen“ darunter)
@@ -5785,9 +5786,9 @@
         this._kpi("mdi:cash-plus", "Einnahmen Vormonat", eur(w.einnahmen.summe, 0), `Ø ${eur(w.einnahmen.schnitt, 0)}${ohne("einnahmen")}`, "plus", ...k("einnahmen")),
         this._kpi("mdi:cash-minus", "Ausgaben Vormonat", eur(w.ausgaben.summe, 0), `Ø ${eur(w.ausgaben.schnitt, 0)}${ohne("ausgaben")}`, "minus", ...k("ausgaben")),
         this._kpi("mdi:piggy-bank-outline", "Sparquote 12 M", pct(kz.sparquote_12m), `Vormonat ${pct(kz.sparquote_vormonat)}`, vz(kz.sparquote_12m), ...k("sparquote")),
-        this._kpi("mdi:file-sign", "Fixkosten / Monat", eur(w.fixkosten.summe, 0), `${w.fixkosten.an.length} Verträge · ${eur(w.fixkosten.jahr, 0)}/Jahr${ohne("fixkosten")}`, "", ...k("fixkosten")),
+        this._kpi("mdi:file-sign", "Fixkosten / Monat", eur(w.fixkosten.summe, 0), `${w.fixkosten.an.length} Einträge · ${eur(w.fixkosten.jahr, 0)}/Jahr${ohne("fixkosten")}`, "", ...k("fixkosten")),
         this._kpi("mdi:wallet-outline", "Frei verfügbar", eur(w.frei, 0), "fixe Einnahmen − Fixkosten − Sparen", vz(w.frei), ...k("frei")),
-        this._kpi("mdi:calendar-arrow-right", "Nächste Abbuchung", nab ? eur(nab.betrag) : "–", nab ? `${datumK(nab.datum)} ${esc(nab.name)}` : "", terminFarbe(nab), nab ? `data-aktion="filtervertrag|${esc(nab.vertrag)}" title="Zahlungen dieses Vertrags zeigen"` : ""),
+        this._kpi("mdi:calendar-arrow-right", "Nächste Abbuchung", nab ? eur(nab.betrag) : "–", nab ? `${datumK(nab.datum)} ${esc(nab.name)}` : "", terminFarbe(nab), nab ? `data-aktion="filtervertrag|${esc(nab.vertrag)}" title="Alle Zahlungen dazu zeigen"` : ""),
         this._kpi("mdi:lifebuoy", "Rücklage reicht", ok(kz.liquiditaet_monate) ? `${zahlF(kz.liquiditaet_monate, 1)} Mon.` : "–", "bei Ø-Ausgaben", "", ...k("ruecklage")),
         this._kpi("mdi:cash-fast", `${la[0]} lfd. Monat`, w.laufend.anzeige === "differenz" ? eurVz(la[1], 0) : eur(la[1], 0), Object.entries(lauf).filter(([n]) => n !== w.laufend.anzeige && n !== "differenz").map(([, x]) => `${x[0]} ${eur(x[1], 0)}`).join(" · ") + ohne("laufend"), la[2], ...k("laufend")),
         this._kpi("mdi:alert-circle-outline", "Offene Hinweise", String(kz.hinweise_offen ?? 0), kz.hinweise_hoch ? `${kz.hinweise_hoch} wichtig` : "", kz.hinweise_hoch ? "minus" : "", ...k("hinweise")),
@@ -5808,7 +5809,7 @@
           <div><h3><ha-icon icon="mdi:chart-line"></ha-icon>Kontostände</h3><div class="chart" data-chart="saldo"></div></div>
           <div><h3><ha-icon icon="mdi:calendar-month-outline"></ha-icon>Ausgaben diesen Monat<span class="r">gegen Ø</span></h3><div class="chart" data-chart="verlauf"></div></div>
         </div>
-        ${p ? `<h3><ha-icon icon="mdi:crystal-ball"></ha-icon>Prognose Girokonto 90 Tage<span class="r">tiefster Stand ${eur(p.tiefpunkt.saldo, 0)} am ${datumK(p.tiefpunkt.datum)}</span></h3><div class="chart" data-chart="prognose"></div><div class="klein">Regelmäßige Buchungen der Verträge plus übliche sonstige Ausgaben (${eur(p.je_tag_sonstiges)} am Tag).</div>` : ""}
+        ${p ? `<h3><ha-icon icon="mdi:crystal-ball"></ha-icon>Prognose Girokonto 90 Tage<span class="r">tiefster Stand ${eur(p.tiefpunkt.saldo, 0)} am ${datumK(p.tiefpunkt.datum)}</span></h3><div class="chart" data-chart="prognose"></div><div class="klein">Regelmäßige Buchungen plus übliche sonstige Ausgaben (${eur(p.je_tag_sonstiges)} am Tag).</div>` : ""}
         <h3><ha-icon icon="mdi:calendar-clock"></ha-icon>Nächste Zahlungen</h3>
         ${termine.length ? termine.map((t) => this._terminZeile(t, true)).join("") : `<div class="leer">Keine Termine erkannt</div>`}
         ${this._ablageBox(true)}`;
@@ -5888,10 +5889,10 @@
       const summe = (l) => l.filter((v) => f.an.includes(v)).reduce((s, v) => s + v.monatsbetrag, 0);
       const gruppen = [...je].sort((a, b) => summe(b[1]) - summe(a[1])).map(([kat, l]) => `<h4><span>${esc(kat)}</span><span>${eur(summe(l), 2)}</span></h4>${l.slice().sort((a, b) => b.monatsbetrag - a.monatsbetrag).map((v) => this._kzZeile({
         an: f.an.includes(v), aktion: `kachelvertrag|${esc(v.id)}`, name: v.name, marke: v.status === "überfällig" ? `<span class="marke rot">ausgeblieben</span>` : "",
-        unter: `${v.variabel ? "ca. " : ""}${eur(v.betrag, 2)} ${esc(v.zyklus)} · zuletzt ${datum(v.letzte)} · ${esc(v.konto || "")}`, betrag: eur(v.monatsbetrag, 2), sprung: `filtervertrag|${esc(v.id)}`, titel: "Zahlungen dieses Vertrags",
+        unter: `${v.variabel ? "ca. " : ""}${eur(v.betrag, 2)} ${esc(v.zyklus)} · zuletzt ${datum(v.letzte)} · ${esc(v.konto || "")}`, betrag: eur(v.monatsbetrag, 2), sprung: `filtervertrag|${esc(v.id)}`, titel: "Alle Zahlungen dazu",
       })).join("")}`).join("");
-      return ["mdi:file-sign", "Fixkosten im Monat – so setzen sie sich zusammen", `<div class="klein">Alle laufenden Verträge mit Ausgaben, auf den Monat umgerechnet (jährlich ÷ 12, vierteljährlich ÷ 3). Sparraten und Umbuchungen zählen nicht. „Ausgeblieben“: Die letzte erwartete Zahlung fehlt, der Vertrag zählt aber noch mit – ist er zu Ende, tippe rechts auf das Listensymbol, dann auf den Vertrag und hake „beendet“ an.</div>
-        ${gruppen}<div class="summe"><span>${f.an.length} von ${f.alle.length} Verträgen</span><span>${eur(f.summe, 2)}</span></div>
+      return ["mdi:file-sign", "Fixkosten im Monat – so setzen sie sich zusammen", `<div class="klein">Alle laufenden regelmäßigen Buchungen mit Ausgaben, auf den Monat umgerechnet (jährlich ÷ 12, vierteljährlich ÷ 3). Sparraten und Umbuchungen zählen nicht. „Ausgeblieben“: Die letzte erwartete Zahlung fehlt, der Eintrag zählt aber noch mit – ist er zu Ende, tippe rechts auf das Listensymbol, dann auf den Eintrag und hake „beendet“ an.</div>
+        ${gruppen}<div class="summe"><span>${f.an.length} von ${f.alle.length} Einträgen</span><span>${eur(f.summe, 2)}</span></div>
 `];
     }
 
@@ -5988,7 +5989,7 @@
     }
 
     _kz_frei(w, kz) {
-      return ["mdi:wallet-outline", "Frei verfügbar im Monat", `<div class="rechnung">${eur(kz.fixe_einnahmen_monat, 2)} fixe Einnahmen − ${eur(w.fixkosten.summe, 2)} Fixkosten − ${eur(kz.sparraten_monat, 2)} Sparraten = <b class="${vz(w.frei)}">${eur(w.frei, 2)}</b></div><div class="klein">Nur regelmäßige Zahlungen (Verträge) – Einkäufe, Tanken usw. gehen davon noch ab. In „Fixkosten / Monat“ abgewählte Verträge zählen auch hier nicht.</div>`];
+      return ["mdi:wallet-outline", "Frei verfügbar im Monat", `<div class="rechnung">${eur(kz.fixe_einnahmen_monat, 2)} fixe Einnahmen − ${eur(w.fixkosten.summe, 2)} Fixkosten − ${eur(kz.sparraten_monat, 2)} Sparraten = <b class="${vz(w.frei)}">${eur(w.frei, 2)}</b></div><div class="klein">Nur regelmäßige Buchungen – Einkäufe, Tanken usw. gehen davon noch ab. In „Fixkosten / Monat“ abgewählte Einträge zählen auch hier nicht.</div>`];
     }
 
     _kz_ruecklage(_w, kz) {
@@ -6104,7 +6105,7 @@
       const offen = !fehlt && !!t.nicht_gebucht;
       const wann = fehlt ? `erwartet ${datum(t.datum)}${t.fehlend > 1 ? ` · ${t.fehlend} Zahlungen fehlen` : ""}` : offen ? `fällig ${datum(t.datum)}` : datum(t.datum);
       const dazu = `${uebersicht ? esc(t.zyklus) : `${esc(t.konto || "")}${t.ueber ? ` · bezahlt über ${esc(t.ueber)}` : ""}`}${t.regelbuchung ? " · wie zuletzt, kann Plus oder Minus werden" : ""}`; // ab 1.68.0
-      const marke = fehlt ? `<span class="marke rot">ausgeblieben</span>` : offen ? `<span class="marke orange" title="Der Tag ist vorbei, die Zahlung steht aber noch nicht im Export. Als ausgeblieben gilt sie erst, wenn sie deutlich überfällig ist (bei jährlichen Verträgen nach gut einem Monat).">noch nicht gebucht</span>` : "";
+      const marke = fehlt ? `<span class="marke rot">ausgeblieben</span>` : offen ? `<span class="marke orange" title="Der Tag ist vorbei, die Zahlung steht aber noch nicht im Export. Als ausgeblieben gilt sie erst, wenn sie deutlich überfällig ist (bei jährlichen nach gut einem Monat, bei schwankenden Terminen später).">noch nicht gebucht</span>` : "";
       return `<div class="zeile${uebersicht ? " klickbar" : ""}"${uebersicht ? ` data-aktion="filtervertrag|${esc(t.vertrag)}"` : ""}>
         <div><div class="n">${esc(t.name)}${marke}</div><div class="u">${wann}${dazu ? ` · ${dazu}` : ""}</div>
         ${fehlt ? (bh ? `<div class="knoepfe"><button data-aktion="berater|${esc(bh.id)}" title="Im Persönlichen Assistenten entscheiden – dort steht auch „Vertrag ist beendet“"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button></div>` : `<div class="knoepfe"><button data-aktion="vertragbeendet|${esc(t.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">Beendet</button></div>`) : ""}</div>
@@ -6123,7 +6124,7 @@
       const vertrag = f.vertrag && (d.vertraege || []).find((v) => v.id === f.vertrag);
       // aus „Buchungen“ unter einem Hinweis: woher die Auswahl kommt und was sie zusätzlich eingrenzt
       const ausHinweis = f.hinweis
-        ? `<button class="an" data-aktion="filterleeren" title="Filter zurücksetzen">${f.fluss ? "Kachel" : "Hinweis"}: ${esc(f.hinweis)}${f.ohne_konten ? ` · ohne ${f.ohne_konten.length === 1 ? "1 Konto" : `${f.ohne_konten.length} Konten`}` : ""}${Array.isArray(f.ids) ? ` · ${f.ids.length === 1 ? "diese Buchung" : `diese ${f.ids.length} Buchungen`}` : ""}${Array.isArray(f.vertraege) ? ` · ${f.vertraege.length === 1 ? "1 Vertrag" : `${f.vertraege.length} Verträge`}` : ""}${f.gebuehren ? " · nur Gebühren und Zinsen" : ""}${f.auswertung ? " · ohne Umbuchungen" : ""} ✕</button>`
+        ? `<button class="an" data-aktion="filterleeren" title="Filter zurücksetzen">${f.fluss ? "Kachel" : "Hinweis"}: ${esc(f.hinweis)}${f.ohne_konten ? ` · ohne ${f.ohne_konten.length === 1 ? "1 Konto" : `${f.ohne_konten.length} Konten`}` : ""}${Array.isArray(f.ids) ? ` · ${f.ids.length === 1 ? "diese Buchung" : `diese ${f.ids.length} Buchungen`}` : ""}${Array.isArray(f.vertraege) ? ` · ${f.vertraege.length === 1 ? "1 regelmäßige Buchung" : `${f.vertraege.length} regelmäßige Buchungen`}` : ""}${f.gebuehren ? " · nur Gebühren und Zinsen" : ""}${f.auswertung ? " · ohne Umbuchungen" : ""} ✕</button>`
         : "";
       return `
         ${this._neuAbschnitt()}
@@ -6140,7 +6141,7 @@
           <select data-filter="sortierung"><option value="datum_ab">Neueste zuerst</option><option value="datum_auf" ${f.sortierung === "datum_auf" ? "selected" : ""}>Älteste zuerst</option><option value="betrag_ab" ${f.sortierung === "betrag_ab" ? "selected" : ""}>Größte Beträge</option><option value="betrag_auf" ${f.sortierung === "betrag_auf" ? "selected" : ""}>Kleinste Beträge</option></select>
         </div>
         ${f.zeitraum === "eigen" ? this._eigenHtml() : ""}
-        ${vertrag || f.steuer || ausHinweis ? `<div class="chips">${ausHinweis}${vertrag ? `<button class="an" data-aktion="filterleeren">Vertrag: ${esc(vertrag.name)} ✕</button>` : ""}${f.steuer ? `<button class="an" data-aktion="filterleeren">${esc(STEUER_NAMEN[f.steuer] || f.steuer)} ✕</button>` : ""}</div>` : ""}
+        ${vertrag || f.steuer || ausHinweis ? `<div class="chips">${ausHinweis}${vertrag ? `<button class="an" data-aktion="filterleeren">Regelmäßig: ${esc(vertrag.name)} ✕</button>` : ""}${f.steuer ? `<button class="an" data-aktion="filterleeren">${esc(STEUER_NAMEN[f.steuer] || f.steuer)} ✕</button>` : ""}</div>` : ""}
         <div class="knoepfe"><button data-aktion="filterleeren">Filter zurücksetzen</button><button data-aktion="csv|buchungen">Als CSV herunterladen</button></div>
         <div class="ergebnis">${this._trefferHtml()}</div>`;
     }
@@ -6274,7 +6275,7 @@
       const neu = this._neu().ids.has(b.id);
       const marken = [
         mitKonto ? `<span class="marke konto" title="Konto">${esc(b.konto)}</span>` : "", // Auszug „Alle Konten“ (ab 1.37)
-        b.vertrag_name ? `<span class="marke">Vertrag</span>` : "",
+        b.vertrag_name ? `<span class="marke" title="Kommt regelmäßig: ${esc(b.vertrag_name)}">regelmäßig</span>` : "",
         neu ? `<button class="marke neu" data-aktion="neugesehen|buchung|${esc(b.id)}" title="Neu importiert – antippen heißt „gesehen“" aria-label="Neu – als gesehen markieren">neu<ha-icon icon="mdi:check"></ha-icon></button>` : "", // ab 1.67.0
         b.umbuchung ? `<span class="marke grau">Umbuchung</span>` : "",
         b.steuer ? `<span class="marke orange">Steuer</span>` : "",
@@ -6301,7 +6302,7 @@
         ${auf ? `<div class="det" data-aktion="nichts">
           ${b.name_eigen ? `<div class="klein">Im Export: ${esc(original)}${fuerAlle ? " · eigener Name gilt für alle Buchungen davon" : ""}</div>` : ""}
           ${this._sepaTeile(b).length ? `<div class="klein sepa">${this._sepaTeile(b).map(([n, w]) => `${n}: ${esc(w)}`).join(" · ")}</div>` : ""}
-          ${b.vertrag_name ? `<div class="klein">Vertrag: <a href="#" data-aktion="filtervertrag|${esc(b.vertrag)}">${esc(b.vertrag_name)}</a></div>` : ""}
+          ${b.vertrag_name ? `<div class="klein">Regelmäßige Buchung: <a href="#" data-aktion="filtervertrag|${esc(b.vertrag)}">${esc(b.vertrag_name)}</a></div>` : ""}
           ${this._belegeHtml(b)}
           ${this._einkaufHtml(b)}
           ${this._tankungHtml(b)}
@@ -6346,7 +6347,7 @@
         b.zweck || "",
         this._sepaTeile(b).map(([n, w]) => `${n}: ${w}`).join(" · "),
         b.name_eigen && b.name_eigen !== original ? `Im Export: ${original}` : "",
-        [b.konto, kat, b.vertrag_name ? `Vertrag: ${b.vertrag_name}` : ""].filter(Boolean).join(" · "),
+        [b.konto, kat, b.vertrag_name ? `Regelmäßige Buchung: ${b.vertrag_name}` : ""].filter(Boolean).join(" · "),
         b.notiz ? `Notiz: ${b.notiz}` : "",
         ...(b.belege || []).map((x) => `Zugeordnet: ${belegText(x)}`),
         b.einkauf ? `Kassenzettel ${b.einkauf.haendler || ""} vom ${datum(b.einkauf.datum)}: ${(b.einkauf.artikel || []).join("; ")}${b.einkauf.mehr ? ` (+${b.einkauf.mehr})` : ""}` : "",
@@ -6876,7 +6877,7 @@
         v.gekuendigt ? `<span class="marke grau">gekündigt zum ${datumK(v.gekuendigt)}</span>` : "",
         v.weiter_nach_kuendigung ? `<span class="marke rot">trotz Kündigung gebucht</span>` : "",
         v.beendet_aufgehoben ? `<span class="marke orange">wieder gebucht</span>` : "",
-        v.regelbuchung ? `<span class="marke grau" title="Kommt immer wieder, ist aber kein Vertrag. Erwartet wird der letzte Betrag, als Plus oder Minus.">regelmäßige Buchung</span>` : v.variabel ? `<span class="marke orange">variabel</span>` : "",
+        v.regelbuchung ? `<span class="marke grau" title="Kommt immer wieder, ist aber kein Vertrag. Erwartet wird der letzte Betrag, als Plus oder Minus.">kein Vertrag</span>` : v.variabel ? `<span class="marke orange">variabel</span>` : "",
         pa && pa.neu > pa.alt && v.status !== "beendet" ? `<span class="marke rot">+${zahlF(pa.prozent, 1)} % seit ${datumK(pa.datum)}</span>` : "",
         v.schlusszahlung?.prozent != null ? `<span class="marke grau" title="${esc(`Letzte Zahlung ${this._schlussText(v.schlusszahlung)}`)}">letzte Zahlung ${v.schlusszahlung.prozent > 0 ? "+" : ""}${zahlF(v.schlusszahlung.prozent, 1)} %</span>` : "",
         v.quelle === "finanzguru" ? `<span class="marke grau">Finanzguru</span>` : "",
@@ -6891,7 +6892,7 @@
           <table><tr><td>Seit</td><td class="z">${datum(v.erste)}</td><td>Zahlungen</td><td class="z">${v.anzahl} · ${this._vSumme(v)}</td></tr>
           <tr><td>Konto</td><td class="z">${esc(v.konto)}${v.abbuchung_konto ? `<div class="klein">bezahlt über ${esc(v.abbuchung_konto)}</div>` : ""}</td><td>Erkannt</td><td class="z">${esc(v.quelle)} · ${esc(v.sicherheit)}</td></tr>
           ${v.spanne ? `<tr><td>Spanne</td><td class="z">${eur(v.spanne[0])} – ${eur(v.spanne[1])}</td><td>Monatlich</td><td class="z">${eur(v.monatsbetrag)}</td></tr>` : ""}</table>
-          ${v.regelbuchung ? `<div class="klein" style="margin-top:6px"><b>Regelmäßige Buchung, kein Vertrag:</b> Der Betrag wechselt, und es kann ein Plus oder ein Minus sein.${v.naechste ? ` Erwartet um den ${datum(v.naechste)}: ${v.richtung === "einnahme" ? "+" : "−"}${eur(v.betrag)}, so viel wie am ${datum(v.letzte)}.` : ""} Kommt die nächste, gilt deren Betrag.</div>` : ""}
+          ${v.regelbuchung ? `<div class="klein" style="margin-top:6px"><b>Kein Vertrag:</b> Der Betrag wechselt, und es kann ein Plus oder ein Minus sein.${v.naechste ? ` Erwartet um den ${datum(v.naechste)}: ${v.richtung === "einnahme" ? "+" : "−"}${eur(v.betrag)}, so viel wie am ${datum(v.letzte)}.` : ""} Kommt die nächste, gilt deren Betrag.</div>` : ""}
           ${(v.preisaenderungen || []).length ? `<div class="klein" style="margin-top:6px">Preisänderungen: ${v.preisaenderungen.map((p) => `${datum(p.datum)}: ${eur(p.alt)} → ${eur(p.neu)} (${p.prozent > 0 ? "+" : ""}${zahlF(p.prozent, 1)} %)`).join(" · ")}</div>` : ""}
           ${v.schlusszahlung ? `<div class="klein" style="margin-top:6px">Letzte Zahlung zu anderem Preis: ${this._schlussText(v.schlusszahlung)} – danach kam keine mehr.</div>` : ""}
           ${(v.zusatz || []).length ? `<div class="klein" style="margin-top:6px;color:var(--warning-color,#ffa600)">Zusätzlich abgebucht (nicht im Zyklus): ${v.zusatz.map((z) => `${datum(z[0])} ${eur(z[1])}`).join(" · ")} – siehe Prüfungen.</div>` : ""}
@@ -6902,7 +6903,7 @@
             <div><label>Notiz</label><input name="notiz" value="${esc(v.notiz || "")}"></div>
           </div>
           <datalist id="katliste2">${(this._d.kategorien_namen || []).map((k) => `<option value="${esc(k)}">`).join("")}</datalist>
-          <div style="display:flex;flex-wrap:wrap;gap:2px 18px"><label class="klein"><input type="checkbox" name="regelbuchung" ${v.regelbuchung ? "checked" : ""}> regelmäßige Buchung, kein Vertrag – Betrag wie zuletzt, Plus oder Minus</label><label class="klein"><input type="checkbox" name="beendet" ${v.beendet_eigen ? "checked" : ""}> beendet – keine Zahlung mehr erwarten</label><label class="klein"><input type="checkbox" name="ignorieren" ${v.ignoriert ? "checked" : ""}> Einzelfall – nicht mehr erwarten (ignorieren)</label></div>
+          <div style="display:flex;flex-wrap:wrap;gap:2px 18px"><label class="klein"><input type="checkbox" name="regelbuchung" ${v.regelbuchung ? "checked" : ""}> kein Vertrag – Betrag wie zuletzt, Plus oder Minus</label><label class="klein"><input type="checkbox" name="beendet" ${v.beendet_eigen ? "checked" : ""}> beendet – keine Zahlung mehr erwarten</label><label class="klein"><input type="checkbox" name="ignorieren" ${v.ignoriert ? "checked" : ""}> Einzelfall – nicht mehr erwarten (ignorieren)</label></div>
           <div class="knoepfe"><button class="k haupt" data-aktion="vertragspeichern|${esc(v.id)}">Speichern</button><button data-aktion="filtervertrag|${esc(v.id)}">Alle Buchungen</button>${v.angepasst ? `<button data-aktion="vertragzurueck|${esc(v.id)}">Eigene Angaben löschen</button>` : ""}</div>
           ${this._vertragWg(v)}
           ${PebsKlappen.fuss(`data-aktion="umschalten|${esc(id)}"`)}
@@ -6929,7 +6930,7 @@
       const termine = this._terminListe(d.termine);
       return `
         <div class="kpis">
-          ${this._kpi("mdi:file-sign", "Fixkosten / Monat", eur(z.fixkosten_monat, 0), `${z.anzahl_fix || 0} Verträge`)}
+          ${this._kpi("mdi:file-sign", "Fixkosten / Monat", eur(z.fixkosten_monat, 0), `${z.anzahl_fix || 0} Einträge`)}
           ${this._kpi("mdi:calendar-range", "Fixkosten / Jahr", eur(z.fixkosten_jahr, 0), "")}
           ${this._kpi("mdi:cash-plus", "Feste Einnahmen", eur(z.fixe_einnahmen_monat, 0), `${z.anzahl_einnahmen || 0} je Monat`, "plus")}
           ${this._kpi("mdi:piggy-bank-outline", "Sparraten", eur(z.sparraten_monat, 0), "je Monat")}
@@ -6938,13 +6939,13 @@
         </div>
         <div class="grid2">
           <div><h3><ha-icon icon="mdi:chart-donut"></ha-icon>Fixkosten nach Kategorie</h3><div class="ringbox"><div class="chart" data-chart="vertragring" style="width:auto"></div><div class="liste">${hbalken(Object.entries(z.je_kategorie || {}).map(([k, v]) => ({ label: k, wert: v, farbe: farbeFuer(k), text: `${eur(v, 0)}/J` })))}</div></div></div>
-          <div><h3><ha-icon icon="mdi:sort-descending"></ha-icon>Teuerste Verträge im Jahr</h3>${hbalken(top)}</div>
+          <div><h3><ha-icon icon="mdi:sort-descending"></ha-icon>Die teuersten im Jahr</h3>${hbalken(top)}</div>
         </div>
         ${zyklen.length ? `<h3><ha-icon icon="mdi:sync"></ha-icon>Nach Zyklus (Jahressumme)</h3>${hbalken(zyklen)}` : ""}
-        <h3><ha-icon icon="mdi:format-list-bulleted"></ha-icon>Verträge und regelmäßige Buchungen${this._cz([...new Set(Object.values(gruppen).flat().map((v) => `vertrag:${v.id}`))])}</h3>
+        <h3><ha-icon icon="mdi:format-list-bulleted"></ha-icon>Alle regelmäßigen Buchungen${this._cz([...new Set(Object.values(gruppen).flat().map((v) => `vertrag:${v.id}`))])}</h3>
         <div class="chips">${Object.keys(gruppen).map((k) => `<button class="${g === k ? "an" : ""}" data-aktion="gruppe|${k}">${namen[k]} (${gruppen[k].length})${this._cz(gruppen[k].map((v) => `vertrag:${v.id}`))}</button>`).join("")}</div>
         ${gruppen[g].map((v) => this._vertragZeile(v)).join("") || `<div class="leer">Keine</div>`}
-        <div class="klein" style="margin-top:6px">Automatisch erkannt aus wiederkehrenden Buchungen (gleicher Empfänger bzw. SEPA-Mandat, regelmäßiger Abstand, ähnlicher Betrag) und aus den Verträgen, die Finanzguru kennt. Antippen zum Umbenennen, Einordnen, Ignorieren oder als beendet bzw. gekündigt Markieren.</div>
+        <div class="klein" style="margin-top:6px">Automatisch erkannt aus wiederkehrenden Buchungen (gleicher Empfänger bzw. SEPA-Mandat, regelmäßiger Abstand, ähnlicher Betrag) und aus dem, was Finanzguru als Vertrag führt. Antippen zum Umbenennen, Einordnen, Ignorieren oder als beendet bzw. gekündigt Markieren.</div>
         <h3><ha-icon icon="mdi:calendar-clock"></ha-icon>Zahlungen der nächsten Wochen</h3>
         ${termine.map((t) => this._terminZeile(t, false)).join("") || `<div class="leer">Keine</div>`}`;
     }
@@ -7043,7 +7044,7 @@
       const konten = (d.konten || []).map((k) => `<div class="zeile"><div><div class="n">${esc(k.name)} <span class="marke grau">${esc(k.typ)}</span>${this._neuKonto(k.name)}</div><div class="u">${zahlF(k.anzahl)} Buchungen · ${datum(k.von)} – ${datum(k.bis)}${k.negativ_tage ? ` · <span class="minus">${k.negativ_tage} Tage im Minus</span>` : ""}${k.luecken ? ` · ${k.luecken} Lücken` : ""}</div></div>
           <div><div class="b">${ok(k.kontostand) ? eur(k.kontostand) : "–"}</div><div class="bu">${ok(k.veraenderung_30) ? `30 T: ${eurVz(k.veraenderung_30, 0)}` : ok(k.kontostand) ? "" : "ohne Kontostand"}</div></div>${k.verlauf ? `<div style="grid-column:1/-1">${spark(k.verlauf.slice(-26), BLAU, 220, 30)}</div>` : ""}</div>`).join("");
       return `
-        <h3><ha-icon icon="mdi:calendar-blank-multiple"></ha-icon>Ausgaben je Tag (12 Monate, ohne Verträge)</h3>
+        <h3><ha-icon icon="mdi:calendar-blank-multiple"></ha-icon>Ausgaben je Tag (12 Monate, ohne regelmäßige Buchungen)</h3>
         <div class="chart" data-chart="kalender" style="overflow-x:auto"></div>
         <div class="grid2">
           <div><h3><ha-icon icon="mdi:calendar-week"></ha-icon>Wochentage (Ø je Woche)</h3><div class="chart" data-chart="wochentage"></div></div>
@@ -7051,7 +7052,7 @@
         </div>
         <h3><ha-icon icon="mdi:store-outline"></ha-icon>Wo das Geld hingeht (12 Monate)</h3>${hbalken(h)}
         <div class="grid2">
-          <div><h3><ha-icon icon="mdi:chart-bar-stacked"></ha-icon>Fix und variabel</h3><div class="leg"><span><i style="background:#5e35b1"></i>Fix (Verträge)</span><span><i style="background:#00acc1"></i>Variabel</span></div><div class="chart" data-chart="fixvar"></div></div>
+          <div><h3><ha-icon icon="mdi:chart-bar-stacked"></ha-icon>Fix und variabel</h3><div class="leg"><span><i style="background:#5e35b1"></i>Fix (regelmäßig)</span><span><i style="background:#00acc1"></i>Variabel</span></div><div class="chart" data-chart="fixvar"></div></div>
           <div><h3><ha-icon icon="mdi:piggy-bank-outline"></ha-icon>Sparquote je Monat</h3><div class="chart" data-chart="sparquote"></div></div>
         </div>
         <div class="grid2">
@@ -7184,7 +7185,7 @@
       await this._sp.speichern(knopf, async () => {
         try {
           await this._dienst("vertrag", { id: vid, regelbuchung: true });
-          this._meldung("Gilt jetzt als regelmäßige Buchung – ändern im Tab „Verträge“.");
+          this._meldung("Gilt jetzt als regelmäßig, aber kein Vertrag – ändern im Tab „Regelmäßige Buchungen“.");
           await this._laden();
         } catch (e) {
           this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
@@ -7446,7 +7447,7 @@
             ? `<div class="klein">Bei Zahlungen an Google steht im Kontoauszug kein Produkt. Die Belege kommen von <b>peBs Google Play</b>: Sie liest alle Mails von Google Play und die PayPal-Belege zu Zahlungen an Google aus deinem Postfach; hier werden sie den Buchungen zugeordnet. ${zahlF(g.belege || 0)} Belege (${zahlF(g.play || 0)} von Google Play, ${zahlF(g.paypal || 0)} nur von PayPal)${g.umbuchungen ? `; dazu tragen ${zahlF(g.umbuchungen)} Umbuchungen derselben Zahlungen (Bank, Karte) den Beleg` : ""}. Neue kommen, sobald peBs Google Play sie geholt hat${a.play_stand ? ` (dort zuletzt ${zeit(a.play_stand)})` : ""}${a.zeit ? `; hier übernommen ${zeit(a.zeit)}${a.neu_zuletzt ? ` (${zahlF(a.neu_zuletzt)} neu)` : ""}` : ""}. Alle Käufe und Abos mit Status, Probeabos und Kündigungen zeigt die Karte von peBs Google Play.</div>`
             : `<div class="klein">Bei Zahlungen an Google steht im Kontoauszug kein Produkt. Deshalb liest diese Integration über den peBs Assistenten die Belege von Google Play und die PayPal-Belege zu Zahlungen an Google aus deinem Postfach – nur lesend und nur diese Absender – und ordnet sie den Buchungen zu. ${zahlF(a.gelesen || 0)} Mails gelesen, daraus ${zahlF(g.belege || 0)} Belege (${zahlF(g.play || 0)} von Google Play, ${zahlF(g.paypal || 0)} nur von PayPal)${g.umbuchungen ? `; dazu tragen ${zahlF(g.umbuchungen)} Umbuchungen derselben Zahlungen (Bank, Karte) den Beleg` : ""}. Neue holt sie alle ${a.intervall_h || 3} Stunden${a.zeit ? `, zuletzt ${zeit(a.zeit)}${a.neu_zuletzt ? ` (${zahlF(a.neu_zuletzt)} neu)` : ""}` : ""}. Mit <b>peBs Google Play</b> kommen die Belege von dort – dazu alle Abos mit Status, Probeabos und Kündigungen.</div>`}
           ${a.zeit ? `<div class="klein">${pebsStand(a.zeit)}</div>` : ""}<div class="knoepfe"><button class="k haupt" data-aktion="googleholen" data-pebs-ak data-pebs-ak-text="Wird geholt …|Geholt|Nicht geholt" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Jetzt holen</button>${play ? "" : `<button data-aktion="googleholen|neu" data-pebs-ak data-pebs-ak-text="Wird gelesen …|Gelesen|Nicht gelesen" ${aus}><ha-icon icon="mdi:refresh"></ha-icon> Alle neu lesen</button>`}<button data-aktion="filterbestellung|google|alle">Zahlungen mit Beleg zeigen</button>${g.ohne ? `<button data-aktion="filterbestellung|google_ohne|alle">${zahlF(g.ohne)} ohne Beleg zeigen</button>` : ""}</div>
-          ${produkte ? `<h4>Wofür Google Geld bekam</h4><table class="googletab"><tr><th>Produkt</th><th class="z">Zahlungen</th><th class="z">Summe</th><th class="z">zuletzt</th></tr>${produkte}</table><div class="klein">Antippen zeigt die Buchungen dazu. Abos sind in den Verträgen je Produkt getrennt („… (Google Play)“ bzw. „… (Google)“).</div>` : ""}
+          ${produkte ? `<h4>Wofür Google Geld bekam</h4><table class="googletab"><tr><th>Produkt</th><th class="z">Zahlungen</th><th class="z">Summe</th><th class="z">zuletzt</th></tr>${produkte}</table><div class="klein">Antippen zeigt die Buchungen dazu. Abos sind unter „Regelmäßige Buchungen“ je Produkt getrennt („… (Google Play)“ bzw. „… (Google)“).</div>` : ""}
           ${frei ? `<h4>Belege ohne Buchung${g.ohne_buchung > 12 ? ` (die neuesten 12 von ${zahlF(g.ohne_buchung)})` : ""}</h4><div class="klein">Zahlungen, die in keinem Konto aus Finanzguru stehen – etwa mit einer Karte, deren Konto nicht in Finanzguru ist, oder ganz mit Play-Guthaben bezahlt.</div><table class="googletab">${frei}</table>` : ""}
           <h4>Selbst nachsehen</h4>
           <div class="klein googlelinks">${linkListe([...googleLinks(null, { konto: "PayPal" }), ["YouTube: Käufe und Mitgliedschaften", "https://www.youtube.com/paid_memberships"]])}</div>
@@ -7619,7 +7620,7 @@
   customElements.define(TAG, KontoauszuegeKarte);
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === TAG)) {
-    window.customCards.push({ type: TAG, name: "peBs Kontoauszüge", description: "Buchungen, Verträge, Kategorien, Prüfungen und Prognose aus Finanzguru-Exporten", preview: false, documentationURL: "https://github.com/bryce2071/peBs-ha-kontoauszuege" });
+    window.customCards.push({ type: TAG, name: "peBs Kontoauszüge", description: "Buchungen, regelmäßige Buchungen, Kategorien, Prüfungen und Prognose aus Finanzguru-Exporten", preview: false, documentationURL: "https://github.com/bryce2071/peBs-ha-kontoauszuege" });
   }
   console.info(`%c PEBS-KONTOAUSZUEGE %c ${VERSION} `, "background:#1565c0;color:#fff;font-weight:700", "background:#ddd;color:#000");
 })();

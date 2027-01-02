@@ -1115,17 +1115,17 @@ class Kontoauszuege:
                 return {"ok": False, "fehler": "Zu diesem Hinweis gehört keine regelmäßige Zahlung."}
             if aktion == "regelbuchung":
                 await self.async_vertrag(str(h["vertrag"]), {"regelbuchung": True})
-                return {"ok": True, "text": "Gilt jetzt als regelmäßige Buchung: Erwartet wird der letzte Betrag, als Plus oder "
-                                            "Minus. Ändern im Tab „Verträge“ am Eintrag."}
+                return {"ok": True, "text": "Gilt jetzt als regelmäßig, aber kein Vertrag: Erwartet wird der letzte Betrag, als Plus oder "
+                                            "Minus. Ändern im Tab „Regelmäßige Buchungen“ am Eintrag."}
             await self.async_vertrag(str(h["vertrag"]), {"ignorieren": True})
-            return {"ok": True, "text": "Wird nicht mehr erwartet – rückgängig im Tab „Verträge“ unter „Ignoriert“."}
+            return {"ok": True, "text": "Wird nicht mehr erwartet – rückgängig im Tab „Regelmäßige Buchungen“ unter „Ignoriert“."}
         if aktion == "beendet":
             if not h.get("vertrag") or h.get("art") not in assi.BEENDEN:
                 return {"ok": False, "fehler": "Zu diesem Hinweis gehört kein Vertrag, der beendet werden kann."}
             await self.async_vertrag(str(h["vertrag"]), {"beendet": True})
             if self._hinweis(eid) is not None:  # bleibt der Hinweis nach dem Rechnen stehen, ist er damit erledigt
                 await self.async_antwort(eid, "erledigt", None)
-            return {"ok": True, "text": "Als beendet markiert – rückgängig im Tab „Verträge“ unter „Beendet“."}
+            return {"ok": True, "text": "Als beendet markiert – rückgängig im Tab „Regelmäßige Buchungen“ unter „Beendet“."}
         try:
             a = assi.hinweis_antwort(aktion, werte)
         except ValueError as err:

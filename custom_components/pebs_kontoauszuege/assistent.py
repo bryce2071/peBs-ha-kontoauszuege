@@ -26,9 +26,9 @@ BEENDEN = {"ausgeblieben": "Vertrag ist beendet", "weg": "Vertrag ist beendet", 
 
 # „Regelmäßig oder Einzelfall?“ (ab 1.62.0, mit drei Antworten ab 1.68.0) statt „Erledigt“/„Nichts zu tun“
 FRAGLICH = "vertrag_fraglich"
-AKTION_VERTRAG_JA = {"key": "erledigt", "name": "Ja, ein Vertrag", "icon": "mdi:file-sign", "haupt": True}
-AKTION_REGEL = {"key": "regelbuchung", "name": "Ja, regelmäßige Buchung", "icon": "mdi:calendar-sync-outline", "haupt": True}
-AKTION_VERTRAG_NEIN = {"key": "kein_vertrag", "name": "Nein, Einzelfall", "icon": "mdi:file-document-remove-outline",
+AKTION_VERTRAG_JA = {"key": "erledigt", "name": "Regelmäßig: ein Vertrag", "icon": "mdi:file-sign", "haupt": True}
+AKTION_REGEL = {"key": "regelbuchung", "name": "Regelmäßig: kein Vertrag", "icon": "mdi:calendar-sync-outline", "haupt": True}
+AKTION_VERTRAG_NEIN = {"key": "kein_vertrag", "name": "Einzelfall", "icon": "mdi:file-document-remove-outline",
                        "haupt": True}
 
 AKTION_ERLEDIGT = {"key": "erledigt", "name": "Erledigt", "icon": "mdi:check", "haupt": True}
@@ -97,7 +97,7 @@ def belege(h: dict[str, Any], erg: dict[str, Any] | None) -> dict[str, Any]:
     if h.get("art") == "minus":
         titel += " – die größten in den 30 Tagen vor dem tiefsten Stand"
     elif h.get("vertrag"):
-        titel += ", neueste zuerst" if h.get("art") == FRAGLICH or h.get("regelbuchung") else " dieses Vertrags, neueste zuerst"
+        titel += ", neueste zuerst"
     return {"details": zeilen, "details_titel": titel, "bezuege": [f"buchung:{z['id']}" for z in zeilen]}
 
 
@@ -149,7 +149,7 @@ def hinweis_eintrag(h: dict[str, Any], heute: str) -> tuple[dict[str, Any], bool
             e["aktionen"].append({"key": "beendet", "icon": "mdi:file-document-remove-outline",
                                   "name": "Kommt nicht mehr" if h.get("regelbuchung") else BEENDEN[h["art"]],
                                   "frage": "Keine Zahlung mehr erwarten? Der Eintrag fällt aus „Nächste Zahlungen“, "
-                                           "Prognose und Fixkosten. Rückgängig im Tab „Verträge“ unter „Beendet“."})
+                                           "Prognose und Fixkosten. Rückgängig im Tab „Regelmäßige Buchungen“ unter „Beendet“."})
         e["aktionen"].append(dict(AKTION_ANDERS))
         e["felder"] = _felder(st, str(a.get("spaeter") or ""), str(a.get("notiz") or ""))
     else:
@@ -206,7 +206,7 @@ def gruppen(hinweise: list[dict[str, Any]] | None, heute: str, mit_verworfen: bo
                  "„Erledigt“ und „Nichts zu tun“ schließen ab; „Anders beantworten …“ bietet zu prüfen, zu klären, "
                  "wartet auf Antwort, später, nein – mache ich nicht und ignoriert, dazu eine Notiz.\n"
                  "Fehlt die Zahlung eines Vertrags, gibt es zusätzlich „Vertrag ist beendet“.\n"
-                 "„Regelmäßig oder Einzelfall?“ hat drei Antworten: ein Vertrag, eine regelmäßige Buchung ohne Vertrag (Betrag "
+                 "„Regelmäßig oder Einzelfall?“ hat drei Antworten: regelmäßig und ein Vertrag, regelmäßig ohne Vertrag (Betrag "
                  "wechselt, Plus oder Minus, z. B. vom Finanzamt) oder ein Einzelfall, der nicht mehr erwartet wird.\n"
                  "Abgeschlossenes verschwindet hier und in der Karte; „Wieder öffnen“ holt es zurück.\n"
                  "Unter jedem Hinweis stehen die Buchungen, auf denen er beruht – mit Buchungstext, Konto, Kategorie und "

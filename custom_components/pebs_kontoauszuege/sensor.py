@@ -157,7 +157,7 @@ class Sparquote(Basis):
 
 class Vertraege(Basis):
     def __init__(self, ka: Kontoauszuege) -> None:
-        super().__init__(ka, "vertraege", "Laufende Verträge", "mdi:file-document-multiple-outline")
+        super().__init__(ka, "vertraege", "Laufende regelmäßige Buchungen", "mdi:file-document-multiple-outline")
 
     @property
     def native_value(self) -> int | None:

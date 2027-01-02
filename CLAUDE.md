@@ -930,7 +930,13 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
   letzte Zahlung. „Vertrag“ sei als Wort dafür zweckentfremdet. Vorher gab es nur „Vertrag“ oder „Kein Vertrag“ (= ignorieren), und
   erwartet wurde der mittlere Wert der letzten drei Zahlungen.
 - Merksatz: Nicht alles, was wiederkommt, ist ein Vertrag. In neuen Texten für wiederkehrende Zahlungen nicht „Vertrag“ als
-  Oberbegriff nehmen, sondern „regelmäßige Buchung“ bzw. „Eintrag“. Der Tab heißt weiter „Verträge“ (Umbenennung ihm angeboten).
+  Oberbegriff nehmen, sondern „regelmäßige Buchung“ bzw. „Eintrag“. Der Tab heißt
+  seit 1.69.0 „Regelmäßige Buchungen“ (seine Wahl, 2.1.2027: „Also wenn, dann regelmäßige Buchungen“); Kennung `vertraege` (Reiter, Dienst,
+  Felder, Sensor) unverändert. Oberbegriff „regelmäßige Buchung“, darunter Verträge und Einträge mit der Marke „kein Vertrag“
+  (`regelbuchung`); Bereich der Hinweise = `pruefungen.BEREICH`. Ältere Abschnitte hier nennen den Tab noch „Verträge“.
+- Landeskassen zählen ab 1.69.0 nur mit Einkommensteuer im Verwendungszweck (`_LANDESKASSE`): In 1.68.0 galten auch Gebühren an die
+  Landesoberkasse als Steuerausgleich. Aufgefallen erst an den echten Daten – neue Muster für Gegenparteien immer nach dem Neustart
+  am Ergebnis prüfen (Anzahl und Saldo des Eintrags gegen die Buchungen).
 - `vertraege.steuerausgleich` (Gegenpartei Finanzamt, ohne Kfz-, Grund-, Umsatzsteuer, Vorauszahlungen, Säumniszuschläge) →
   `_steuerausgleich` in `erkennen` vor allen Gruppen: Plus und Minus in einer Reihe (sonst trennt `_gruppenschluessel` nach Richtung),
   Nachträge binnen `REGEL_ZUSATZ` Tagen sind `zusatz`. Die Kennung bleibt über gemeinsame Buchungen (`ids_vergeben`) dieselbe.
@@ -941,7 +947,7 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
   `verlauf_vz` und `spanne` mit Vorzeichen, `plus_minus`. Gewartet wird so lange, wie die Termine bisher schwankten (`_schwankung`);
   danach Hinweis `ausgeblieben` als „Noch nicht da: …“ (Stufe info, Antwort „Kommt nicht mehr“).
 - Für alle Einträge gilt seitdem: halbjährlich und jährlich ist auch bei „variabel“ die letzte Zahlung der erwartete Betrag.
-- Karte: Marke „regelmäßige Buchung“, `_vSumme` (Saldo mit Vorzeichen), Terminzeile und Kalender „wie zuletzt, kann Plus oder Minus
+- Karte: Marke „kein Vertrag“, `_vSumme` (Saldo mit Vorzeichen), Terminzeile und Kalender „wie zuletzt, kann Plus oder Minus
   werden“. „Kein Vertrag“ heißt jetzt „Einzelfall“ (weiter `ignorieren`).
 - Tests: `tests/test_regelbuchung.py`.
 

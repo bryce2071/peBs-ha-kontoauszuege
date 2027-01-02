@@ -90,6 +90,19 @@ def test_andere_steuern_und_vorauszahlungen_bleiben_wie_sie_sind():
     assert not je["vierteljährlich"].get("regelbuchung") and je["vierteljährlich"]["betrag"] == 200.0
 
 
+def test_andere_zahlungen_an_die_landeskasse_gehoeren_nicht_dazu():
+    """Gebühren an die Landeskasse sind kein Steuerausgleich (ab 1.69.0) – mit Einkommensteuer im Text schon."""
+    kasse = "Landesoberkasse Musterland"
+    gebuehr = [beispiel._b("2022-09-19", -130.0, kasse, "Kassenzeichen 0000000000001", umsatzart="Ueberweisung"),
+               beispiel._b("2022-09-19", -130.0, kasse, "Kassenzeichen 0000000000002", umsatzart="Ueberweisung"),
+               beispiel._b("2025-02-04", -10.0, kasse, "Kassenzeichen 0000000000003", umsatzart="Ueberweisung")]
+    v = _einer(_rechnen([*_steuer(ERSTATTUNGEN), *gebuehr], "2026-02-01"))
+    assert v["anzahl"] == 4 and v["saldo"] == 7300.0 and not v["plus_minus"] and "zusatz" not in v
+    steuer = beispiel._b("2027-01-10", -99.0, kasse, "Einkommensteuer 2025", umsatzart="Ueberweisung")
+    v = _einer(_rechnen([*_steuer(ERSTATTUNGEN), *gebuehr, steuer], "2027-02-01"))
+    assert v["anzahl"] == 5 and v["betrag"] == 99.0 and v["richtung"] == "ausgabe"
+
+
 def _verein(extra=()):
     return [beispiel._b(d, b, "Musterverein Abrechnung", "Jahresabrechnung", "Wohnen", "Nebenkosten", umsatzart="Gutschrift",
                         vertrag=True, turnus="jaehrlich", vid="fg-2")

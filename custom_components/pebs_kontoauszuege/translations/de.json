@@ -218,8 +218,8 @@
       }
     },
     "vertrag": {
-      "name": "Vertrag anpassen",
-      "description": "Erkannten Vertrag umbenennen, einordnen, ignorieren, als beendet oder als gekündigt markieren.",
+      "name": "Regelmäßige Buchung anpassen",
+      "description": "Erkannte regelmäßige Buchung (Vertrag, Abo, Beitrag …) umbenennen, einordnen, ignorieren, als beendet oder als gekündigt markieren.",
       "fields": {
         "id": {
           "name": "Vertrag",
