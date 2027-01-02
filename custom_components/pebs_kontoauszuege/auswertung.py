@@ -486,7 +486,8 @@ def kalender_termine(vertraege: list[dict[str, Any]], stand: str, heute: str, ta
             aus.append({"datum": d, "vertrag": v["id"], "name": v["name"], "richtung": v["richtung"],
                         "betrag": v["betrag"], "variabel": v["variabel"], "zyklus": v["zyklus"], "konto": v["konto"],
                         "ueber": v.get("abbuchung_konto"), "ausgeblieben": fehlt and d < ab,
-                        "nicht_gebucht": not fehlt and d < stand})
+                        "nicht_gebucht": not fehlt and d < stand,
+                        **({"regelbuchung": True} if v.get("regelbuchung") else {})})  # ab 1.68.0
     return sorted(aus, key=lambda e: (e["datum"], e["name"]))
 
 

@@ -792,7 +792,7 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   Fahrtenbuch offen ist (`tank_offen`) – dort Verworfenes (Shop, Waschanlage) ist ein gewöhnlicher Kassenzettel.
 - Tests: `tests/test_beleg_fehlt.py`; im Test-Browser (echtes Chrome, erfundene Daten) bedient und angesehen.
 
-## Lücken im Export, „Ist das ein Vertrag?“, „Für dich“ (ab 1.62.0)
+## Lücken im Export, „Regelmäßig oder Einzelfall?“, „Für dich“ (ab 1.62.0)
 
 - Anlass (Nutzer, 2.1.2027): „Lücken im Export“ und „Abgleich mit Finanzguru“ nannten nur Zahlen und Namen – er wusste nicht,
   woher sie kommen und was er tun soll. Beim Nachrechnen waren von 16 „Lücken“ 15 keine, und der Betrag der echten war falsch.
@@ -807,11 +807,11 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - `pruefungen.luecken_einordnen` → `lage`: „wartet“ (weniger als `LUECKE_WARTEN` Tage vor dem neuesten Export – Finanzguru liefert auch
   angekündigte Buchungen mit Datum in der Zukunft), „offen“ (nur dann ein Hinweis, `luecken`), „alt“ (> `LUECKE_ALT`). Neueste
   zuerst – vorher fielen echte Lücken hinter vielen falschen aus der Liste der Hinweise heraus.
-- `pruefungen.fraglich`/`vertrag_fraglich`: Hinweis „Ist das ein Vertrag?“ nur in zwei engen Fällen (siehe dort), Antwort im Berater
-  `kein_vertrag` (→ `async_vertrag(ignorieren)`) oder „Ja“ (= erledigt). `vertraege.erkennen` setzt dafür `mit_nummer`.
+- `pruefungen.fraglich`/`vertrag_fraglich`: Hinweis „Regelmäßig oder Einzelfall?“ (bis 1.67 „Ist das ein Vertrag?“) nur in zwei engen Fällen (siehe dort), Antwort im Berater
+  `erledigt` (ein Vertrag), `regelbuchung` (ab 1.68.0, siehe unten) oder `kein_vertrag` (Einzelfall → `async_vertrag(ignorieren)`). `vertraege.erkennen` setzt dafür `mit_nummer`.
   Nicht weiter fassen, ohne die Zahl der Fragen an echten Daten zu prüfen (bei ihm genau zwei).
 - `finanzguru_abgleich`: je Zeile `grund` und bei Zweifeln `frage` (Kennung des Hinweises). Karte: `_lueckenAbschnitt`,
-  `_abgleichAbschnitt` (zwei `<details class="ab-liste" data-hilfe>`; offen/zu merkt `_klappMerken`), „Kein Vertrag“ mit „Rückgängig“
+  `_abgleichAbschnitt` (zwei `<details class="ab-liste" data-hilfe>`; offen/zu merkt `_klappMerken`), „Einzelfall“ mit „Rückgängig“
   (`_a_keinvertrag`, `_a_dochvertrag`).
 - Tests: `tests/test_luecken.py`; im Test-Browser (echtes Chrome) bedient und angesehen.
 
@@ -922,3 +922,25 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
   CLAUDE.md); hier ist dafür kein Code nötig. Voraussetzung: Der Knopf trägt die Kennung in einem `data-`Merkmal, und dieselbe geht
   als `eintrag` an `oeffnen`. Neue Felder für Reiter oder Filter dort in `FELDER` aufnehmen oder in `pebsZustand()` nennen.
 - Erklärt hinter dem Fragezeichen („Sprung in den Berater – und genau dorthin zurück“); `werkzeuge/karten_pruefen.py` prüft das.
+
+## Regelmäßige Buchungen ohne Vertrag (ab 1.68.0)
+
+- Anlass (Nutzer, 2.1.2027, zur Frage „Ist das ein Vertrag?“ beim Finanzamt): „Nein, es ist eine regelmäßige Buchung“ – der
+  Steuerausgleich kommt jedes Jahr, mal als Gutschrift, mal als Abbuchung, immer mit anderem Betrag; als erwartete Buchung gilt die
+  letzte Zahlung. „Vertrag“ sei als Wort dafür zweckentfremdet. Vorher gab es nur „Vertrag“ oder „Kein Vertrag“ (= ignorieren), und
+  erwartet wurde der mittlere Wert der letzten drei Zahlungen.
+- Merksatz: Nicht alles, was wiederkommt, ist ein Vertrag. In neuen Texten für wiederkehrende Zahlungen nicht „Vertrag“ als
+  Oberbegriff nehmen, sondern „regelmäßige Buchung“ bzw. „Eintrag“. Der Tab heißt weiter „Verträge“ (Umbenennung ihm angeboten).
+- `vertraege.steuerausgleich` (Gegenpartei Finanzamt, ohne Kfz-, Grund-, Umsatzsteuer, Vorauszahlungen, Säumniszuschläge) →
+  `_steuerausgleich` in `erkennen` vor allen Gruppen: Plus und Minus in einer Reihe (sonst trennt `_gruppenschluessel` nach Richtung),
+  Nachträge binnen `REGEL_ZUSATZ` Tagen sind `zusatz`. Die Kennung bleibt über gemeinsame Buchungen (`ids_vergeben`) dieselbe.
+- Eigene Angabe `anpassungen.vertraege[id].regelbuchung` (Dienst `vertrag`, Berater-Aktion `regelbuchung`, Haken am Eintrag):
+  `regelbuchungen_anwenden` rechnet den Eintrag neu und nimmt über `_gegenrichtung` Zahlungen derselben Gegenpartei mit anderem
+  Vorzeichen dazu, wenn sie im Takt liegen. `False` = ausdrücklich abgewählt (auch beim Steuerausgleich).
+- `_vertrag(…, regel=True)`: `betrag`, `richtung`, `tag` von der letzten Zahlung, `variabel` True, keine Preisänderungen; `saldo`,
+  `verlauf_vz` und `spanne` mit Vorzeichen, `plus_minus`. Gewartet wird so lange, wie die Termine bisher schwankten (`_schwankung`);
+  danach Hinweis `ausgeblieben` als „Noch nicht da: …“ (Stufe info, Antwort „Kommt nicht mehr“).
+- Für alle Einträge gilt seitdem: halbjährlich und jährlich ist auch bei „variabel“ die letzte Zahlung der erwartete Betrag.
+- Karte: Marke „regelmäßige Buchung“, `_vSumme` (Saldo mit Vorzeichen), Terminzeile und Kalender „wie zuletzt, kann Plus oder Minus
+  werden“. „Kein Vertrag“ heißt jetzt „Einzelfall“ (weiter `ignorieren`).
+- Tests: `tests/test_regelbuchung.py`.

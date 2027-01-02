@@ -235,11 +235,15 @@
         },
         "ignorieren": {
           "name": "Ignore",
-          "description": "Not a contract – stop counting."
+          "description": "One-off or not a contract – no longer expected or counted."
         },
         "beendet": {
           "name": "Ended",
           "description": "On: expect no payment after the last one (drops out of upcoming payments, forecast and fixed costs). If another payment arrives, the contract continues. Off: remove the mark."
+        },
+        "regelbuchung": {
+          "name": "Recurring booking",
+          "description": "On: comes back regularly but is not a contract (e.g. yearly tax return). The last amount is expected, as credit or debit. Off: counts as a contract."
         },
         "gekuendigt": {
           "name": "Cancelled as of",

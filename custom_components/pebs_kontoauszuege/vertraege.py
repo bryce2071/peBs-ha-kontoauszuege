@@ -18,6 +18,8 @@ Ab 1.28.0: Das Mandat von PayPal (Sammelmandat für alle Einkäufe) trennt und b
 Parallele Reihen (zwei Abos beim selben Händler) bekommen jede Zahlung nach ihrem Takt. Halb- und ganzjährliche
 Verträge ohne Nummer laufen nach einem Preissprung über 12 % weiter, wenn die Gruppe sonst keine Zahlungen hat.
 Gegenbuchungen von PayPal-Zahlungen kommen gar nicht erst hierher (gesamt.berechnen, paare.spiegel).
+Ab 1.68.0: Nicht alles, was wiederkommt, ist ein Vertrag. „Regelmäßige Buchungen“ (``regelbuchung``, z. B. der
+jährliche Steuerausgleich) kommen mal als Gutschrift, mal als Abbuchung; erwartet wird immer der letzte Betrag.
 """
 
 from __future__ import annotations
@@ -54,6 +56,21 @@ SCHLUSS_FAKTOR = 2.0  # letzte Zahlung zu anderem Preis (ab 1.46.0): höchstens 
 # Unterkategorien, die nichts über die Art sagen – ab 1.32.0 auch die allgemeine Kategorie von Sammelhändlern
 # („Online & Handel“, bestellungen.UNBEKANNT): Finanzguru nennt denselben Mitgliedsbeitrag mal so, mal genauer
 _ALLGEMEIN = ("", "sonstiges", "sonstige", "none", text_norm(bestellungen.UNBEKANNT.partition("/")[2]))
+
+
+# Steuerausgleich (ab 1.68.0): Zahlungen von und an das Finanzamt, ohne feste Abgaben und Vorauszahlungen
+_FINANZAMT = re.compile(r"finanzamt|steuerverwaltung|landeshauptkasse|landesoberkasse")
+_ANDERE_STEUER = re.compile(r"vorausz|kfz|kraftfahrz|grundst|grunderw|umsatzst|ust-|gewerbe|erbschaft|schenkung|"
+                            r"saeumnis|verspaet|mahn|pfaend")
+STEUER_SCHLUESSEL = "r|steuerausgleich"
+REGEL_ZUSATZ = 60  # Tage: so kurz nach der vorigen ist es ein Nachtrag zum selben Bescheid, nicht der nächste Termin
+REGEL_SPIELRAUM = 120  # Tage: höchstens so weit dehnt ein schwankender Termin die Wartezeit
+
+
+def steuerausgleich(b: dict[str, Any]) -> bool:
+    """Erstattung oder Nachzahlung zur Einkommensteuer – kommt jedes Jahr, ist aber kein Vertrag."""
+    return bool(_FINANZAMT.search(text_norm(b.get("gegenpartei")))) and not _ANDERE_STEUER.search(
+        text_norm(b.get("zweck")))
 
 
 def _mandat(b: dict[str, Any]) -> bool:
@@ -459,10 +476,14 @@ def _beendet_nach(z: dict[str, Any]) -> float:
 
 
 def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: dict[str, Any],
-             variabel: bool, schluss: bool = False) -> dict[str, Any]:
+             variabel: bool, schluss: bool = False, regel: bool = False) -> dict[str, Any]:
     """Vertrag aus einer Reihe. ``schluss`` (ab 1.46.0): die letzte Zahlung ist eine Schlusszahlung zu anderem Preis
     (``_schluss_passt``) – sie zählt für letzte Zahlung, Anzahl, Summe und Verlauf, Betrag und Preisänderungen kommen
-    aus den Zahlungen davor; Angaben dazu in ``schlusszahlung``."""
+    aus den Zahlungen davor; Angaben dazu in ``schlusszahlung``.
+
+    ``regel`` (ab 1.68.0): regelmäßige Buchung, kein Vertrag – Plus und Minus in einer Reihe. Betrag, Richtung und Tag
+    der nächsten kommen von der letzten; schwankte der Termin bisher, wird entsprechend länger gewartet. ``saldo`` und
+    ``verlauf_vz`` tragen das Vorzeichen, ``spanne`` ebenso."""
     stand = kontext["stand"]
     liste = sorted(liste, key=lambda b: b["datum"])
     letzte = liste[-1]
@@ -470,16 +491,22 @@ def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: 
     schluss = schluss and len(liste) > 1 and not variabel
     regulaer = betraege[:-1] if schluss else betraege
     typisch = median(regulaer[-3:]) or regulaer[-1]
-    betrag = typisch if variabel else regulaer[-1]
+    # Halbjährlich und jährlich gilt auch bei schwankenden Beträgen die letzte Zahlung als Maß für die nächste (ab
+    # 1.68.0, Wunsch des Nutzers) – der mittlere Wert dreier Jahre war meist von vorgestern.
+    betrag = typisch if variabel and z["je_jahr"] > 2 and not regel else regulaer[-1]
     tage_im_monat = [tag(b["datum"]).day for b in liste[-4:]]
     tag_im_monat = int(round(median(tage_im_monat) or tag(letzte["datum"]).day)) if z["name"] not in (
         "wöchentlich", "14-täglich") else None
+    if regel and tag_im_monat:
+        tag_im_monat = tag(letzte["datum"]).day
     naechste = naechster_termin(letzte["datum"], z["name"], tag_im_monat)
     toleranz = z["toleranz"] + 4
+    if regel:
+        toleranz = max(toleranz, _schwankung(liste, z))
     verspaetung = tage(naechste, stand)
     if verspaetung <= toleranz:
         status = "aktiv"
-    elif verspaetung <= _beendet_nach(z):
+    elif verspaetung <= _beendet_nach(z) + (toleranz if regel else 0):
         status = "überfällig"
     else:
         status = "beendet"
@@ -540,7 +567,101 @@ def _vertrag(liste: list[dict[str, Any]], z: dict[str, Any], art: str, kontext: 
         aus["schlusszahlung"] = {"datum": letzte["datum"], "betrag": r2(betraege[-1]), "vorher": r2(regulaer[-1]),
                                  "prozent": round((betraege[-1] / regulaer[-1] - 1) * 100, 1) if regulaer[-1] else None,
                                  "vorige": liste[-2]["datum"]}
+    if regel:
+        werte = [b["betrag"] for b in liste]
+        aus.update({"regelbuchung": True, "variabel": True, "preisaenderungen": [], "saldo": r2(sum(werte)),
+                    "plus_minus": min(werte) < 0 < max(werte), "spanne": [r2(min(werte[-12:])), r2(max(werte[-12:]))],
+                    "verlauf_vz": [[b["datum"], r2(b["betrag"])] for b in liste[-36:]]})
     return aus
+
+
+def _schwankung(liste: list[dict[str, Any]], z: dict[str, Any]) -> int:
+    """Wie weit lagen die Termine bisher neben dem Takt (Steuerbescheide kommen mal im November, mal im Januar)?"""
+    abw = [abs(tage(a["datum"], b["datum"]) - z["tage"]) for a, b in zip(liste, liste[1:], strict=False)]
+    abw = [x for x in abw if x < z["tage"] * 0.5]  # ein ausgelassenes Jahr ist keine Schwankung
+    return min(REGEL_SPIELRAUM, int(max(abw, default=0)) + 14)
+
+
+def _steuerausgleich(buchungen: list[dict[str, Any]], kontext: dict[str, Any]) -> list[dict[str, Any]]:
+    """Ab 1.68.0: alle Zahlungen von und an das Finanzamt (``steuerausgleich``) als eine regelmäßige Buchung – egal, ob
+    Erstattung oder Nachzahlung. Leer, wenn es noch kein Jahrestakt ist; dann entscheidet die übliche Erkennung."""
+    kern: list[dict[str, Any]] = []
+    zusatz: list[dict[str, Any]] = []
+    for b in sorted(buchungen, key=lambda b: b["datum"]):
+        (zusatz if kern and tage(kern[-1]["datum"], b["datum"]) < REGEL_ZUSATZ else kern).append(b)
+    if len(kern) < 2:
+        return []
+    abstand = median([tage(a["datum"], b["datum"]) for a, b in zip(kern, kern[1:], strict=False)]) or 0
+    if not 200 <= abstand <= 550:
+        return []
+    name, t, tol, je, _mind, _monate = _ZYKLUS["jährlich"]
+    z = {"name": name, "tage": t, "toleranz": tol, "je_jahr": je, "anteil": 1.0}
+    v = _vertrag(kern, z, STEUER_SCHLUESSEL, kontext, variabel=True, regel=True)
+    _zusatz_anhaengen(v, zusatz)
+    v["_familie"], v["_signatur"], v["_bezeichnung"] = STEUER_SCHLUESSEL, frozenset(), ""
+    return [v]
+
+
+def regelbuchungen_anwenden(liste: list[dict[str, Any]], buchungen: list[dict[str, Any]],
+                            anpassungen: dict[str, dict[str, Any]], bekannt: dict[str, dict[str, Any]], stand: str
+                            ) -> None:
+    """Ab 1.68.0, nach ``ids_vergeben``: eigene Angabe „regelmäßige Buchung“ (``anpassungen[id].regelbuchung``). Ja:
+    neu rechnen mit dem letzten Betrag als Maß, dazu Zahlungen derselben Gegenpartei mit anderem Vorzeichen, die im Takt
+    liegen und zu keinem anderen Vertrag gehören. Nein (ausdrücklich abgewählt): zählt als Vertrag."""
+    je_uid = {b["uid"]: b for b in buchungen}
+    for i, v in enumerate(liste):
+        wahl = (anpassungen.get(v["id"]) or {}).get("regelbuchung")
+        if wahl is False:
+            v.pop("regelbuchung", None)
+        if not wahl or v.get("regelbuchung"):
+            continue
+        zusatz = {(d, x) for d, x in v.get("zusatz") or []}
+        alle = [je_uid[u] for u in v["uids"] if u in je_uid]
+        reihe = sorted((b for b in alle if (b["datum"], r2(abs(b["betrag"]))) not in zusatz), key=lambda b: b["datum"])
+        if not reihe:
+            continue
+        vergeben = {u for x in liste if x is not v and not (anpassungen.get(x["id"]) or {}).get("ignorieren")
+                    for u in x["uids"]}
+        reihe = _gegenrichtung(reihe, buchungen, vergeben, v)
+        z = {"name": v["zyklus"], "tage": v["zyklus_tage"], "toleranz": _ZYKLUS[v["zyklus"]][2],
+             "je_jahr": v["je_jahr"], "anteil": v["regelmaessig"]}
+        neu = _vertrag(reihe, z, v["schluessel"], {"stand": stand}, variabel=True, regel=True)
+        for feld in ("finanzguru", "quelle", "sicherheit", "name"):
+            neu[feld] = v[feld]
+        for feld, wert in v.items():  # Kennung, Konto der Abbuchung, Kontowechsel …
+            if feld not in ("zusatz", "schlusszahlung"):
+                neu.setdefault(feld, wert)
+        rest = [b for b in alle if all(b is not x for x in reihe)]
+        _zusatz_anhaengen(neu, rest)
+        for feld in [f for f in neu if f.startswith("_") and f != "_familie"]:
+            neu.pop(feld)
+        liste[i] = neu
+        if v["id"] in bekannt:
+            bekannt[v["id"]]["uids"] = neu["uids"][-6:]
+
+
+def _gegenrichtung(reihe: list[dict[str, Any]], buchungen: list[dict[str, Any]], vergeben: set[str],
+                   v: dict[str, Any]) -> list[dict[str, Any]]:
+    """Zahlungen derselben Gegenpartei mit anderem Vorzeichen, die einen Termin der Reihe füllen: etwa ein Vielfaches des
+    Zyklus nach der vorigen und nicht neben einer vorhandenen. Nicht bei Sammelhändlern und PayPal – dort ist eine
+    Gutschrift eine Rückzahlung."""
+    partei = reihe[-1].get("_haendler")
+    eigene = {b["uid"] for b in reihe}
+    plus = reihe[-1]["betrag"] > 0
+    t = v["zyklus_tage"]
+    spiel = max(_ZYKLUS[v["zyklus"]][2], t * 0.25)
+    for b in buchungen:
+        if (b["uid"] in eigene or b["uid"] in vergeben or not partei or b.get("_haendler") != partei
+                or (b["betrag"] > 0) == plus or abs(b["betrag"]) < KLEINSTBETRAG or b.get("_umbuchung")
+                or b.get("_sammelmandat") or bestellungen.haendler_buchung(b)):
+            continue
+        davor = [x for x in reihe if x["datum"] <= b["datum"]]
+        if not davor or any(abs(tage(x["datum"], b["datum"])) < t * 0.6 for x in reihe):
+            continue
+        abstand = tage(davor[-1]["datum"], b["datum"])
+        if abs(abstand - max(1, round(abstand / t)) * t) <= spiel:
+            reihe = sorted([*reihe, b], key=lambda x: x["datum"])
+    return reihe
 
 
 def _schluss_passt(letzte: dict[str, Any], b: dict[str, Any], z: dict[str, Any], tag_im_monat: int | None,
@@ -937,8 +1058,12 @@ def erkennen(buchungen: list[dict[str, Any]], kontext: dict[str, Any]) -> list[d
         gruppen.setdefault(s[0], []).append(b)
         familien.setdefault(s[0], Counter())[s[1]] += 1
 
+    # ab 1.68.0: Steuerausgleich vorweg, Plus und Minus zusammen
+    regel = _steuerausgleich([b for b in buchungen if abs(b["betrag"]) >= KLEINSTBETRAG and not b.get("_bargeld")
+                              and steuerausgleich(b)], kontext)
+    vorweg = {u for v in regel for u in v["uids"]}
     for b in buchungen:
-        if abs(b["betrag"]) < KLEINSTBETRAG or b.get("_bargeld"):
+        if abs(b["betrag"]) < KLEINSTBETRAG or b.get("_bargeld") or b["uid"] in vorweg:
             continue
         n = je_uid.get(b["uid"])
         basis = _gruppenschluessel(b, None)
@@ -964,7 +1089,7 @@ def erkennen(buchungen: list[dict[str, Any]], kontext: dict[str, Any]) -> list[d
     for schluessel, liste in gruppen.items():
         kandidaten += _gruppe_auswerten(schluessel, liste, familien[schluessel].most_common(1)[0][0], nummern,
                                         kontext)
-    vertraege = _nachfolger_zusammen(kandidaten)
+    vertraege = _nachfolger_zusammen(kandidaten) + regel
     vertraege += _finanzguru_ergaenzen(buchungen, vertraege, kontext)
     _namen_unterscheiden(vertraege)
     for v in vertraege:

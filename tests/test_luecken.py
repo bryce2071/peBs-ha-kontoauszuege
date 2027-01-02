@@ -1,4 +1,4 @@
-"""Lücken im Export und „Ist das ein Vertrag?“ (ab 1.62.0) – erfundene Daten."""
+"""Lücken im Export und „Regelmäßig oder Einzelfall?“ (ab 1.62.0) – erfundene Daten."""
 
 import beispiel
 
@@ -71,25 +71,27 @@ def _v(**x):
             "mit_nummer": False, "variabel": False, "verlauf": [["2025-10-02", 101.0], ["2026-09-04", 111.0]], **x}
 
 
-def test_ist_das_ein_vertrag():
+def test_regelmaessig_oder_einzelfall():
     h = pruefungen.vertrag_fraglich([_v()])[0]
-    assert h["vertrag"] == "v1" and h["titel"].startswith("Ist das ein Vertrag? Musterkauf")
+    assert h["vertrag"] == "v1" and h["titel"].startswith("Regelmäßig oder Einzelfall? Musterkauf")
     # nichts zu fragen: gleicher Betrag, Nummer im Verwendungszweck, sicher erkannt, selbst bearbeitet, beendet
     gleich = [["2025-09-04", 111.0], ["2026-09-04", 111.0]]
     for x in ({"verlauf": gleich}, {"mit_nummer": True}, {"sicherheit": "mittel"}, {"angepasst": True},
               {"status": "beendet"}, {"ignoriert": True}, {"umbuchung": True}):
         assert pruefungen.vertrag_fraglich([_v(**x)]) == []
-    # nur Finanzguru: erst bei stark schwankenden Beträgen (z. B. Steuererstattung)
+    # nur Finanzguru: erst bei stark schwankenden Beträgen
     steuer = {"quelle": "finanzguru", "sicherheit": "hoch", "richtung": "einnahme"}
     assert pruefungen.vertrag_fraglich([_v(**steuer)]) == []
     h = pruefungen.vertrag_fraglich([_v(**steuer, verlauf=[["2025-10-02", 500.0], ["2026-09-04", 1500.0]])])[0]
     assert "festen Einnahmen" in h["text"]
+    # regelmäßige Buchung (ab 1.68.0): schwankt von Natur aus, keine Frage
+    assert pruefungen.vertrag_fraglich([_v(regelbuchung=True)]) == []
 
 
-def test_frage_im_berater_mit_ja_und_kein_vertrag():
+def test_frage_im_berater_mit_drei_antworten():
     h = {**pruefungen.vertrag_fraglich([_v()])[0], "offen": True}
     e = assi.gruppen([h], "2026-12-07")[0]["eintraege"][0]
-    assert [a["key"] for a in e["aktionen"]] == ["kein_vertrag", "erledigt", "anders"]
+    assert [a["key"] for a in e["aktionen"]] == ["erledigt", "regelbuchung", "kein_vertrag", "anders"]
     assert assi.abfrage(h) == {"vertrag": "v1"}  # die Zahlungen stehen in der Frage
 
 

@@ -100,7 +100,9 @@ def luecken(liste: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return aus[:12]
 
 
-# ---------------------------------------------------------------- Ist das ein Vertrag? (ab 1.62.0)
+# ---------------------------------------------------------------- Regelmäßig oder Einzelfall? (ab 1.62.0)
+# Bis 1.67 hieß die Frage „Ist das ein Vertrag?“. Der Nutzer (2.1.2027, Anlass: Steuerausgleich): „Nein, es ist eine
+# regelmäßige Buchung“ – es gab dafür nur „Vertrag“ oder „kein Vertrag“, und letzteres hätte sie aus der Vorschau geworfen.
 
 def fraglich(v: dict[str, Any]) -> str | None:
     """Warum ein erkannter Vertrag vermutlich keiner ist – None, wenn nichts dagegen spricht oder der Nutzer ihn schon
@@ -108,9 +110,11 @@ def fraglich(v: dict[str, Any]) -> str | None:
 
     - nur zwei Zahlungen mit verschiedenen Beträgen und ohne Vertrags- oder Kundennummer (z. B. zwei Einkäufe über
       denselben Zahlungsdienst, zufällig ein Jahr auseinander),
-    - nur Finanzguru nennt es einen Vertrag, und die größte Zahlung ist mindestens doppelt so hoch wie die kleinste
-      (z. B. Steuererstattungen)."""
-    if v.get("status") == "beendet" or v.get("ignoriert") or v.get("umbuchung") or v.get("angepasst"):
+    - nur Finanzguru nennt es einen Vertrag, und die größte Zahlung ist mindestens doppelt so hoch wie die kleinste.
+
+    Regelmäßige Buchungen (``regelbuchung``, z. B. Steuerausgleich) schwanken von Natur aus – da gibt es nichts zu fragen."""
+    if v.get("status") == "beendet" or v.get("ignoriert") or v.get("umbuchung") or v.get("angepasst") \
+            or v.get("regelbuchung"):
         return None
     betraege = [abs(x[1]) for x in v.get("verlauf") or []]
     if len(betraege) < 2 or min(betraege) <= 0:
@@ -134,10 +138,13 @@ def vertrag_fraglich(vertraege: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         ein = v["richtung"] == "einnahme"
         aus.append(_h("vertrag_fraglich", v["id"], "info", "Verträge",
-                      f"Ist das ein Vertrag? {v['name']} ({eur(v['betrag'])} {v['zyklus']})",
+                      f"Regelmäßig oder Einzelfall? {v['name']} ({eur(v['betrag'])} {v['zyklus']})",
                       f"{grund} Zurzeit zählt es mit {eur(v['jahresbetrag'])} im Jahr zu deinen festen "
-                      f"{'Einnahmen' if ein else 'Ausgaben'} und steht in der Vorschau der nächsten Zahlungen. „Kein "
-                      "Vertrag“ nimmt es dort heraus; die Buchungen selbst bleiben.",
+                      f"{'Einnahmen' if ein else 'Ausgaben'} und steht in der Vorschau der nächsten Zahlungen.\n"
+                      "„Ja, ein Vertrag“: bleibt so, mit Hinweis bei Preiserhöhungen.\n"
+                      "„Ja, regelmäßige Buchung“: kommt immer wieder, ist aber kein Vertrag. Erwartet wird jedes Mal der "
+                      "letzte Betrag, und es darf ein Plus oder ein Minus sein.\n"
+                      "„Nein, Einzelfall“: zählt dort nicht mehr mit; die Buchungen selbst bleiben.",
                       datum=v["letzte"], betrag=v["betrag"], vertrag=v["id"]))
     return aus
 
@@ -265,6 +272,14 @@ def vertragshinweise(vertraege: list[dict[str, Any]], stand: str) -> list[dict[s
             wichtig = (einnahme and v["betrag"] >= 100 and v["sicherheit"] == "hoch") or versicherung
             schwere = "hoch" if wichtig else "mittel" if v["betrag"] >= 20 else "info"
             erwartet = v.get("naechste")
+            if v.get("regelbuchung"):  # ab 1.68.0: Termin und Betrag schwanken – erinnern, nicht warnen
+                aus.append(_h("ausgeblieben", (v["id"], v["letzte"]), "info", "Verträge", f"Noch nicht da: {v['name']}",
+                              f"{v['name']} kommt regelmäßig ({v['zyklus']}), zuletzt am {d(v['letzte'])} mit "
+                              f"{'+' if einnahme else '−'}{eur(v['betrag'])}. Die nächste Buchung war um den {d(erwartet)} "
+                              "erwartet, als Plus oder Minus. Steht sie noch aus, kannst du den Hinweis auf „später“ stellen; "
+                              "kommt keine mehr, „Kommt nicht mehr“ antippen.",
+                              datum=erwartet, betrag=v["betrag"], vertrag=v["id"], regelbuchung=True))
+                continue
             if einnahme:
                 text = (f"{v['name']} kam zuletzt am {d(v['letzte'])} ({eur(v['betrag'])}, {v['zyklus']}). Die nächste "
                         f"Gutschrift war um den {d(erwartet)} erwartet und fehlt im Export.")
@@ -518,6 +533,8 @@ def export_alt(stand: str | None, heute: str, ablage: str) -> list[dict[str, Any
 def _abgleich_grund(v: dict[str, Any]) -> str:
     """Kurz und ohne Fachwörter: Warum hat nur einer der beiden diesen Vertrag? (ab 1.62.0)"""
     n = v.get("anzahl") or 0
+    if v.get("regelbuchung"):
+        return f"regelmäßige Buchung mit wechselndem Betrag, {n} Zahlungen"
     if v["quelle"] == "finanzguru":
         if n == 1:
             return "bisher erst eine Zahlung – einen Takt kann ich daraus nicht ablesen, Finanzguru kennt den Anbieter"
@@ -533,7 +550,7 @@ def _abgleich_grund(v: dict[str, Any]) -> str:
 
 def finanzguru_abgleich(vertraege: list[dict[str, Any]]) -> dict[str, Any]:
     """Wer erkennt welchen laufenden Vertrag? Nur zur Information – Fragen dazu stellt ``vertrag_fraglich``. ``frage`` =
-    zu diesem Vertrag gibt es den Hinweis „Ist das ein Vertrag?“."""
+    zu diesem Eintrag gibt es den Hinweis „Regelmäßig oder Einzelfall?“."""
     laufend = [v for v in vertraege if v["status"] != "beendet" and not v.get("ignoriert")]
 
     def zeilen(quelle: str) -> list[dict[str, Any]]:

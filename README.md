@@ -68,7 +68,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Fixkosten und frei verfügbares Geld, Kategorien mit Verlauf und Vergleich zum Schnitt, Händler, Wochentage,
   Ausgaben je Tag, Betragsstufen, Bargeld und Gebühren, Monatsauszüge mit laufendem Kontostand, Prognose des
   Girokontos für 90 Tage.
-- **Gegenprüfungen und Vorschläge:** Lücken im Export (Kontostand passt nicht; mit Rechnung, ab 1.62 erst als Frage, wenn auch der nächste Export sie nicht schließt), „Ist das ein Vertrag?“ bei zweifelhaften Verträgen (ab 1.62), doppelte Abbuchungen (Monatsabschläge mit gleicher Kundennummer zählen nicht dazu),
+- **Gegenprüfungen und Vorschläge:** Lücken im Export (Kontostand passt nicht; mit Rechnung, ab 1.62 erst als Frage, wenn auch der nächste Export sie nicht schließt), „Regelmäßig oder Einzelfall?“ bei zweifelhaften Einträgen (ab 1.62, seit 1.68 mit der dritten Antwort „regelmäßige Buchung“ für alles, was wiederkommt, aber kein Vertrag ist, z. B. der Steuerausgleich: erwartet wird der letzte Betrag, als Plus oder Minus), doppelte Abbuchungen (Monatsabschläge mit gleicher Kundennummer zählen nicht dazu),
   Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue Abos, doppelte Verträge gleicher
   Art, kleine Abos, Bankgebühren und Dispo, knapper Kontostand, Notgroschen, Ausreißer und große Ausgaben,
   Erstattungen mit dem passenden Kauf, Abgleich mit den Verträgen von Finanzguru. **„Buchungen“ unter einem

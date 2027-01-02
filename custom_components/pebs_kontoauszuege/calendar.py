@@ -52,6 +52,8 @@ class Zahlungen(CalendarEntity):
         return CalendarEvent(start=tag, end=tag + dt.timedelta(days=1),
                              summary=f"{vorzeichen}{ca}{eur(t['betrag'])} {t['name']}",
                              description=f"{t['zyklus']} · Konto {t.get('konto') or '–'}"
+                                         + (" · erwartet wie zuletzt, kann Plus oder Minus werden"
+                                            if t.get("regelbuchung") else "")
                                          + (" · ausgeblieben" if t.get("ausgeblieben") else ""),
                              uid=f"{t['vertrag']}:{t['datum']}")
 

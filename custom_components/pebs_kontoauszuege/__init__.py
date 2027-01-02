@@ -110,6 +110,7 @@ SCHEMA_AUSZUG = vol.Schema({vol.Optional("konto", default=""): cv.string, vol.Re
 SCHEMA_VERTRAG = vol.Schema({
     vol.Required("id"): cv.string, vol.Optional("name"): _TEXT, vol.Optional("kategorie"): _TEXT,
     vol.Optional("ignorieren"): vol.Any(None, cv.boolean), vol.Optional("beendet"): vol.Any(None, cv.boolean),
+    vol.Optional("regelbuchung"): vol.Any(None, cv.boolean),  # ab 1.68.0
     vol.Optional("gekuendigt"): _TEXT,
     vol.Optional("kuendigungsfrist"): _TEXT, vol.Optional("laufzeit_bis"): _TEXT, vol.Optional("notiz"): _TEXT,
     vol.Optional("zuruecksetzen", default=False): cv.boolean,

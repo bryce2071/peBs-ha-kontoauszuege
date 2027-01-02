@@ -344,6 +344,7 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
     liste = vertraege.erkennen(bank, k)
     abbuchungskonten(liste, bank)
     bekannt = vertraege.ids_vergeben(liste, kontext.get("bekannte_vertraege") or {}, stand)
+    vertraege.regelbuchungen_anwenden(liste, bank, anpassungen.get("vertraege") or {}, bekannt, stand)  # ab 1.68.0
     vertraege.anpassen(liste, anpassungen.get("vertraege") or {}, stand)
     nach_uid: dict[str, dict[str, Any]] = {}
     for v in liste:

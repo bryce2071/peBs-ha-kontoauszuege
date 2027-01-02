@@ -197,6 +197,9 @@ vertrag:
     beendet:
       selector:
         boolean:
+    regelbuchung:
+      selector:
+        boolean:
     gekuendigt:
       selector:
         date:

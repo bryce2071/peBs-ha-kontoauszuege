@@ -235,11 +235,15 @@
         },
         "ignorieren": {
           "name": "Ignorieren",
-          "description": "Kein Vertrag – nicht mehr zählen."
+          "description": "Kein Vertrag oder Einzelfall – nicht mehr erwarten und nicht mehr zählen."
         },
         "beendet": {
           "name": "Beendet",
           "description": "Ein: ab der letzten Zahlung keine mehr erwarten (fällt aus nächsten Zahlungen, Prognose und Fixkosten). Kommt danach doch wieder eine, läuft der Vertrag weiter. Aus: Markierung entfernen."
+        },
+        "regelbuchung": {
+          "name": "Regelmäßige Buchung",
+          "description": "Ein: kommt immer wieder, ist aber kein Vertrag (z. B. Steuerausgleich). Erwartet wird der letzte Betrag, als Gutschrift oder Abbuchung. Aus: zählt als Vertrag."
         },
         "gekuendigt": {
           "name": "Gekündigt zum",
