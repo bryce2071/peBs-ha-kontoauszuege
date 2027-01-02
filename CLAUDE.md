@@ -750,3 +750,8 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   `koordinator._buchungen_zu` (`buchungen.suchen`) → `details` mit bis 12 Buchungen (`buchung_zeile`; zugeordnete Rechnung
   als `dokument`). „Zweck unklar“: je Buchung ein Textfeld, Aktion `zweck` speichert sie als Notiz.
   Neue Hinweise in `pruefungen.py` brauchen `filter`, `vertrag` oder `buchungen`. Test: `test_belege_in_der_frage`.
+
+### „Was bedeutet deine Antwort …?“ zeigt die Hinweise dazu (ab 1.60.1)
+
+- `lernen.py` (gleich in allen Integrationen damit): Die Frage bringt unter `details` die Hinweise mit, bei denen so geantwortet
+  wurde – Titel, Tag, Text, Notiz (Regel vom 2.1.2027: Jede Frage bringt alles zum Beantworten mit).
