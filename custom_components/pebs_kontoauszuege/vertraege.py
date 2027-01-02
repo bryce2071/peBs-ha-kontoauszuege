@@ -968,6 +968,7 @@ def erkennen(buchungen: list[dict[str, Any]], kontext: dict[str, Any]) -> list[d
     vertraege += _finanzguru_ergaenzen(buchungen, vertraege, kontext)
     _namen_unterscheiden(vertraege)
     for v in vertraege:
+        v["mit_nummer"] = bool(v.get("_bezeichnung"))  # ab 1.62.0: Vertrags-/Kundennummer im Verwendungszweck
         for feld in ("_reihe", "_z", "_zusatz", "_signatur", "_bezeichnung"):
             v.pop(feld, None)
     return vertraege

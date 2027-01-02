@@ -785,3 +785,26 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   `quelle: "paperless"` und der Paperless-Kennung an der Buchung. „Tankbeleg“ heißt es nur, solange die Zahlung im
   Fahrtenbuch offen ist (`tank_offen`) – dort Verworfenes (Shop, Waschanlage) ist ein gewöhnlicher Kassenzettel.
 - Tests: `tests/test_beleg_fehlt.py`; im Test-Browser (echtes Chrome, erfundene Daten) bedient und angesehen.
+
+## Lücken im Export, „Ist das ein Vertrag?“, „Für dich“ (ab 1.62.0)
+
+- Anlass (Nutzer, 2.1.2027): „Lücken im Export“ und „Abgleich mit Finanzguru“ nannten nur Zahlen und Namen – er wusste nicht,
+  woher sie kommen und was er tun soll. Beim Nachrechnen waren von 16 „Lücken“ 15 keine, und der Betrag der echten war falsch.
+- Regel für jeden Abschnitt, der nicht selbst eine Frage ist: erst ein Satz, was geprüft wird, dann `_fuerDich(art, text)`
+  (nichts = grün, kann = blau/freiwillig, frage = orange mit Sprung in den Berater). Keine Liste ohne diese Angabe. Unter den
+  Hinweisen trennt `.nur-info` den Teil „nur zur Information“ ab.
+- `buchungen.salden`: Die Buchungen eines Tages stehen in beliebiger Reihenfolge im Export. `_tagesende` sucht den Endstand, von
+  dem aus die Summe des Tages aufgeht; bei mehreren entscheidet der Anschluss an den nächsten Tag. Vorher galt am ersten Tag der
+  erste Treffer und nach einer Lücke die zuletzt gelesene Zeile → erfundene Lücken, falscher Betrag und falscher
+  Kontostand (Kachel „Kontostand“). Je Lücke `differenz`, `vorher`, `weiter`. Krypto-Konten (`konto_typ` „Krypto“) haben nie
+  Lücken (`ungeprueft`).
+- `pruefungen.luecken_einordnen` → `lage`: „wartet“ (weniger als `LUECKE_WARTEN` Tage vor dem neuesten Export – Finanzguru liefert auch
+  angekündigte Buchungen mit Datum in der Zukunft), „offen“ (nur dann ein Hinweis, `luecken`), „alt“ (> `LUECKE_ALT`). Neueste
+  zuerst – vorher fielen echte Lücken hinter vielen falschen aus der Liste der Hinweise heraus.
+- `pruefungen.fraglich`/`vertrag_fraglich`: Hinweis „Ist das ein Vertrag?“ nur in zwei engen Fällen (siehe dort), Antwort im Berater
+  `kein_vertrag` (→ `async_vertrag(ignorieren)`) oder „Ja“ (= erledigt). `vertraege.erkennen` setzt dafür `mit_nummer`.
+  Nicht weiter fassen, ohne die Zahl der Fragen an echten Daten zu prüfen (bei ihm genau zwei).
+- `finanzguru_abgleich`: je Zeile `grund` und bei Zweifeln `frage` (Kennung des Hinweises). Karte: `_lueckenAbschnitt`,
+  `_abgleichAbschnitt` (zwei `<details class="ab-liste" data-hilfe>`; offen/zu merkt `_klappMerken`), „Kein Vertrag“ mit „Rückgängig“
+  (`_a_keinvertrag`, `_a_dochvertrag`).
+- Tests: `tests/test_luecken.py`; im Test-Browser (echtes Chrome) bedient und angesehen.

@@ -54,21 +54,85 @@ def _vertraege_jahr(liste: list[dict[str, Any]], stand: str) -> dict[str, Any]:
     return {"vertraege": [v["id"] for v in liste], "von": plus_tage(stand, -365), "bis": stand}
 
 
-def luecken(salden: dict[str, dict[str, Any]], stand: str) -> list[dict[str, Any]]:
+LUECKE_WARTEN = 10  # so viele Tage vor dem Export kann die Bank noch nachbuchen – bis dahin keine Frage
+LUECKE_ALT = 730  # ältere Lücken ändern an den heutigen Zahlen nichts mehr
+
+
+def luecken_einordnen(salden: dict[str, dict[str, Any]], stand: str, export: str) -> list[dict[str, Any]]:
+    """Alle Lücken, neueste zuerst, mit ``lage`` (ab 1.62.0): „wartet“ = gerade erst entstanden, der nächste Export kann
+    sie von selbst schließen; „offen“ = bleibt, dazu gibt es einen Hinweis; „alt“ = älter als zwei Jahre. ``export`` =
+    Datum des neuesten Exports."""
     aus = []
-    for konto, s in salden.items():
+    for s in salden.values():
         for lu in s.get("luecken") or []:
-            if tage(lu["bis"], stand) > 730:
-                continue
-            aus.append(_h("luecke", (konto, lu["bis"]), "mittel", "Prüfung",
-                          f"Lücke im Export: {konto}",
-                          f"Zwischen {d(lu['nach'])} und {d(lu['bis'])} passt der Kontostand nicht zu den Buchungen – "
-                          f"es fehlen Buchungen über {eur(lu['differenz'])}. Finanzguru hat das Konto in dieser Zeit "
-                          "vermutlich nicht vollständig abgerufen; die Auswertung ist dort unvollständig.",
-                          datum=lu["bis"], betrag=lu["differenz"], konto=konto,
-                          # die vorhandenen Buchungen des Kontos rund um die Lücke (letzter passender Tag bis Lücke)
-                          filter={"konto": konto, "von": lu["nach"], "bis": lu["bis"]}))
-    return aus[-12:]
+            lage = ("wartet" if tage(lu["bis"], export) < LUECKE_WARTEN else
+                    "alt" if tage(lu["bis"], stand) > LUECKE_ALT else "offen")
+            aus.append({**lu, "lage": lage, "hinweis": f"luecke:{kurz_id((lu['konto'], lu['bis']), laenge=8)}"})
+    return sorted(aus, key=lambda lu: (lu["bis"], lu["konto"]), reverse=True)
+
+
+def luecken(liste: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Hinweise zu den Lücken, die auch nach einem späteren Export bleiben (``luecken_einordnen``)."""
+    aus = []
+    for lu in liste:
+        if lu["lage"] != "offen":
+            continue
+        konto, betrag = lu["konto"], abs(lu["differenz"])
+        ab = lu["differenz"] < 0
+        aus.append(_h("luecke", (konto, lu["bis"]), "mittel", "Prüfung",
+                      f"Fehlt eine Buchung? {konto}: {eur(betrag)} {'Abbuchung' if ab else 'Gutschrift'}",
+                      f"Am {d(lu['nach'])} standen {eur(lu['vorher'])} auf dem Konto. Die nächste Buchung am "
+                      f"{d(lu['bis'])} geht aber von {eur(lu['weiter'])} aus. Dazwischen {'gingen' if ab else 'kamen'} also "
+                      f"{eur(betrag)} {'ab' if ab else 'dazu'}, zu denen im Finanzguru-Export keine Buchung steht. Auf dem "
+                      f"Konto selbst fehlt nichts – nur hier fehlen {eur(betrag)} bei den "
+                      f"{'Ausgaben' if ab else 'Einnahmen'}. Was du tun kannst: in der Banking-App in diesen Tagen "
+                      f"nach {eur(betrag)} sehen. Kennst du die Buchung oder ist sie dir egal, „Erledigt“ antippen.",
+                      datum=lu["bis"], betrag=lu["differenz"], konto=konto,
+                      # die vorhandenen Buchungen des Kontos rund um die Lücke (letzter passender Tag bis Lücke)
+                      filter={"konto": konto, "von": lu["nach"], "bis": lu["bis"]}))
+    return aus[:12]
+
+
+# ---------------------------------------------------------------- Ist das ein Vertrag? (ab 1.62.0)
+
+def fraglich(v: dict[str, Any]) -> str | None:
+    """Warum ein erkannter Vertrag vermutlich keiner ist – None, wenn nichts dagegen spricht oder der Nutzer ihn schon
+    selbst bearbeitet hat. Zwei Fälle, bewusst eng:
+
+    - nur zwei Zahlungen mit verschiedenen Beträgen und ohne Vertrags- oder Kundennummer (z. B. zwei Einkäufe über
+      denselben Zahlungsdienst, zufällig ein Jahr auseinander),
+    - nur Finanzguru nennt es einen Vertrag, und die größte Zahlung ist mindestens doppelt so hoch wie die kleinste
+      (z. B. Steuererstattungen)."""
+    if v.get("status") == "beendet" or v.get("ignoriert") or v.get("umbuchung") or v.get("angepasst"):
+        return None
+    betraege = [abs(x[1]) for x in v.get("verlauf") or []]
+    if len(betraege) < 2 or min(betraege) <= 0:
+        return None
+    if v.get("quelle") == "peBs" and v.get("sicherheit") == "niedrig" and not v.get("mit_nummer") \
+            and max(betraege) - min(betraege) >= 0.01:
+        return (f"Es gibt erst {v['anzahl']} Zahlungen, und sie sind verschieden hoch ({eur(betraege[0])} am "
+                f"{d(v['verlauf'][0][0])}, {eur(betraege[-1])} am {d(v['verlauf'][-1][0])}). Das können auch einzelne "
+                "Einkäufe sein, die zufällig so weit auseinanderliegen.")
+    if v.get("quelle") == "finanzguru" and max(betraege) >= 2 * min(betraege):
+        return (f"Nur Finanzguru führt das als Vertrag, und die Beträge schwanken stark: von {eur(min(betraege))} bis "
+                f"{eur(max(betraege))} bei {v['anzahl']} Zahlungen.")
+    return None
+
+
+def vertrag_fraglich(vertraege: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    aus = []
+    for v in vertraege:
+        grund = fraglich(v)
+        if not grund:
+            continue
+        ein = v["richtung"] == "einnahme"
+        aus.append(_h("vertrag_fraglich", v["id"], "info", "Verträge",
+                      f"Ist das ein Vertrag? {v['name']} ({eur(v['betrag'])} {v['zyklus']})",
+                      f"{grund} Zurzeit zählt es mit {eur(v['jahresbetrag'])} im Jahr zu deinen festen "
+                      f"{'Einnahmen' if ein else 'Ausgaben'} und steht in der Vorschau der nächsten Zahlungen. „Kein "
+                      "Vertrag“ nimmt es dort heraus; die Buchungen selbst bleiben.",
+                      datum=v["letzte"], betrag=v["betrag"], vertrag=v["id"]))
+    return aus
 
 
 # Rechnungs- bzw. Belegnummer: nur, wenn sie auch so heißt („Rechnung 4711012“, „RG-Nr. 2026-1188“, „Invoice 55012“).
@@ -444,15 +508,35 @@ def export_alt(stand: str | None, heute: str, ablage: str) -> list[dict[str, Any
                datum=stand)]
 
 
+def _abgleich_grund(v: dict[str, Any]) -> str:
+    """Kurz und ohne Fachwörter: Warum hat nur einer der beiden diesen Vertrag? (ab 1.62.0)"""
+    n = v.get("anzahl") or 0
+    if v["quelle"] == "finanzguru":
+        if n == 1:
+            return "bisher erst eine Zahlung – einen Takt kann ich daraus nicht ablesen, Finanzguru kennt den Anbieter"
+        if v.get("variabel"):
+            return f"{n} Zahlungen mit sehr verschiedenen Beträgen"
+        return f"{n} Zahlungen, aber nicht regelmäßig genug für meine Erkennung"
+    if v.get("umbuchung"):
+        return "Umbuchung zwischen eigenen Konten, kein Vertrag"
+    if "gebuehr" in text_norm(v.get("unterkategorie")):
+        return "regelmäßige Bankgebühr"
+    return f"{n} Zahlungen in festem Takt"
+
+
 def finanzguru_abgleich(vertraege: list[dict[str, Any]]) -> dict[str, Any]:
-    nur_pebs = [v for v in vertraege if v["quelle"] == "peBs" and v["status"] != "beendet" and not v.get("ignoriert")]
-    nur_fg = [v for v in vertraege if v["quelle"] == "finanzguru" and v["status"] != "beendet"]
-    beide = [v for v in vertraege if v["quelle"] == "beide" and v["status"] != "beendet"]
-    return {"nur_pebs": [{"id": v["id"], "name": v["name"], "betrag": v["betrag"], "zyklus": v["zyklus"]}
-                         for v in nur_pebs[:40]],
-            "nur_finanzguru": [{"id": v["id"], "name": v["name"], "betrag": v["betrag"], "zyklus": v["zyklus"]}
-                               for v in nur_fg[:40]],
-            "beide": len(beide)}
+    """Wer erkennt welchen laufenden Vertrag? Nur zur Information – Fragen dazu stellt ``vertrag_fraglich``. ``frage`` =
+    zu diesem Vertrag gibt es den Hinweis „Ist das ein Vertrag?“."""
+    laufend = [v for v in vertraege if v["status"] != "beendet" and not v.get("ignoriert")]
+
+    def zeilen(quelle: str) -> list[dict[str, Any]]:
+        return [{"id": v["id"], "name": v["name"], "betrag": v["betrag"], "zyklus": v["zyklus"],
+                 "richtung": v["richtung"], "grund": _abgleich_grund(v),
+                 **({"frage": f"vertrag_fraglich:{kurz_id(v['id'], laenge=8)}"} if fraglich(v) else {})}
+                for v in sorted((v for v in laufend if v["quelle"] == quelle), key=lambda v: text_norm(v["name"]))[:60]]
+
+    return {"nur_pebs": zeilen("peBs"), "nur_finanzguru": zeilen("finanzguru"),
+            "beide": sum(1 for v in laufend if v["quelle"] == "beide")}
 
 
 def antworten_anwenden(hinweise: list[dict[str, Any]], antworten: dict[str, dict[str, Any]], heute: str) -> None:

@@ -374,11 +374,14 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
 
     # Prüfungen und Hinweise
     puffer = float(kontext.get("puffer") or 0)
+    # ab 1.62.0: gerade erst entstandene Lücken warten auf den nächsten Export, statt zu fragen
+    luecken = pruefungen.luecken_einordnen(s, stand, str(kontext.get("stand") or heute)[:10])
     hinweise = (pruefungen.export_alt(kontext.get("stand"), heute, kontext.get("ablage") or "")
                 + pruefungen.ruecklastschriften(buchungen, stand)
                 + pruefungen.vertragshinweise(liste, stand)
                 + pruefungen.doppelte(buchungen, stand)
-                + pruefungen.luecken(s, stand)
+                + pruefungen.luecken(luecken)
+                + pruefungen.vertrag_fraglich(liste)
                 + pruefungen.konto_hinweise(konten, monate, puffer, stand, prog)
                 + pruefungen.gebuehren(buchungen, stand)
                 + pruefungen.ausreisser(kat, buchungen, stand)
@@ -458,7 +461,8 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
         "kalender": kalender,
         "hinweise": hinweise,
         "pruefungen": {
-            "luecken": [lu for x in s.values() for lu in x.get("luecken") or []][-30:],
+            "luecken": luecken[:30],
+            "luecken_ungeprueft": sorted(k for k, x in s.items() if x.get("ungeprueft")),
             "abgleich": pruefungen.finanzguru_abgleich(liste),
             "entfernt": sum(1 for b in bestand.values() if b.get("entfernt")),
             "ohne_kontostand": [k["name"] for k in konten if k.get("kontostand") is None],

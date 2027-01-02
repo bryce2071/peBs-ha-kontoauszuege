@@ -11,6 +11,7 @@ from typing import Any
 from .finanzguru import ohne_iban
 from . import einkaeufe, tanken, zweck
 from .hilfen import kurz_id, monat, monate_zwischen, r2, text_norm
+from .kategorien import konto_typ
 from .verbund import deutung
 
 # Felder, die eine Buchung im Speicher hat (alles andere aus dem Export wird nicht gespeichert)
@@ -128,10 +129,43 @@ def kette(tag_buchungen: list[dict[str, Any]], start: float | None) -> list[dict
     return aus
 
 
+def _davor(b: dict[str, Any]) -> float:
+    """Kontostand unmittelbar vor einer Buchung."""
+    return round(b["kontostand"] - b["betrag"], 2)
+
+
+def _gleich(a: float, b: float) -> bool:
+    return abs(a - b) < 0.005
+
+
+def _tagesende(gruppe: list[dict[str, Any]], danach: list[dict[str, Any]], erwartet: float | None) -> float:
+    """Endstand eines Tages, wenn er sich nicht aus dem Vortag ergibt (erster Tag oder Lücke davor).
+
+    Der Export nennt die Buchungen eines Tages in beliebiger Reihenfolge. Hängen sie lückenlos aneinander, gibt es einen
+    Anfangsstand, von dem aus die Summe des Tages aufgeht. Bleiben mehrere Möglichkeiten (z. B. +3 € und −3 € am selben
+    Tag), entscheidet der nächste Tag: seine Buchungen müssen an den Endstand anschließen. Bis 1.61 galt der erste
+    Treffer – das ergab falsche Beträge, erfundene Lücken und einen falschen Kontostand."""
+    summe = round(sum(b["betrag"] for b in gruppe), 2)
+    staende = [b["kontostand"] for b in gruppe]
+    moeglich = [k for k in dict.fromkeys(staende) if any(_gleich(k - summe, _davor(x)) for x in gruppe)]
+    if not moeglich:  # auch innerhalb des Tages fehlt etwas: Enden der Teilstücke
+        anfaenge = [_davor(x) for x in gruppe]
+        moeglich = [k for k in dict.fromkeys(staende) if not any(_gleich(k, v) for v in anfaenge)] or staende[-1:]
+    passend = [k for k in moeglich if any(_gleich(k, _davor(x)) for x in danach)]
+    if passend:
+        moeglich = passend
+    if erwartet is None:
+        return moeglich[0]
+    return min(moeglich, key=lambda k: abs(k - erwartet))
+
+
 def salden(buchungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Je Konto: Tagesendstände {Tag: Stand} aus der Spalte „Kontostand“, dazu Lücken in der Kette.
 
-    Eine Lücke heißt: Der Stand vor einer Buchung passt zu keinem Stand danach – im Export fehlen Buchungen.
+    Eine Lücke heißt: Der Stand vor einer Buchung passt zu keinem Stand danach – im Export fehlen Buchungen. Je Lücke
+    ``differenz`` (was fehlt: minus = Abbuchung), ``vorher`` (letzter Stand, der noch passt) und ``weiter`` (Stand, von
+    dem die nächste Buchung ausgeht). Krypto-Konten haben nie Lücken (ab 1.62.0): Betrag und Stand sind dort aus Krypto
+    in Euro umgerechnet und weichen immer um Cent ab; sie tragen ``ungeprueft``.
     """
     je: dict[str, list[dict[str, Any]]] = {}
     for b in buchungen:
@@ -139,6 +173,7 @@ def salden(buchungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
             je.setdefault(b["konto"], []).append(b)
     aus: dict[str, dict[str, Any]] = {}
     for konto, liste in je.items():
+        krypto = konto_typ(str(konto)) == "Krypto"
         liste.sort(key=lambda b: b["datum"])
         tage: dict[str, float] = {}
         luecken: list[dict[str, Any]] = []
@@ -146,27 +181,25 @@ def salden(buchungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         for b in liste:
             nach_tag.setdefault(b["datum"], []).append(b)
         stand: float | None = None
-        for t in sorted(nach_tag):
+        folge = sorted(nach_tag)
+        for i, t in enumerate(folge):
             gruppe = nach_tag[t]
-            summe = round(sum(b["betrag"] for b in gruppe), 2)
+            danach = nach_tag[folge[i + 1]] if i + 1 < len(folge) else []
             if stand is None:
-                # erster Tag: Ende = der Stand, von dem aus die Summe des Tages aufgeht
-                kandidaten = [b["kontostand"] for b in gruppe]
-                ende = next((k for k in kandidaten if any(abs(k - summe - (x["kontostand"] - x["betrag"])) < 0.005
-                                                          for x in gruppe)), kandidaten[-1])
+                ende = _tagesende(gruppe, danach, None)
             else:
-                erwartet = round(stand + summe, 2)
-                ende = next((b["kontostand"] for b in gruppe if abs(b["kontostand"] - erwartet) < 0.005), None)
+                erwartet = round(stand + sum(b["betrag"] for b in gruppe), 2)
+                ende = next((b["kontostand"] for b in gruppe if _gleich(b["kontostand"], erwartet)), None)
                 if ende is None:
-                    geordnet = kette(gruppe, stand)
-                    ende = geordnet[-1]["kontostand"]
+                    ende = _tagesende(gruppe, danach, erwartet)
                     differenz = round(ende - erwartet, 2)
-                    if abs(differenz) >= 0.01:
-                        luecken.append({"konto": konto, "nach": max(tage) if tage else t, "bis": t,
-                                        "differenz": differenz})
+                    if abs(differenz) >= 0.01 and not krypto:
+                        luecken.append({"konto": konto, "nach": folge[i - 1], "bis": t, "differenz": differenz,
+                                        "vorher": stand, "weiter": round(stand + differenz, 2)})
             tage[t] = round(ende, 2)
             stand = tage[t]
-        aus[konto] = {"tage": tage, "luecken": luecken, "letzter": (max(tage), tage[max(tage)]) if tage else None}
+        aus[konto] = {"tage": tage, "luecken": luecken, "letzter": (max(tage), tage[max(tage)]) if tage else None,
+                      **({"ungeprueft": True} if krypto else {})}
     return aus
 
 

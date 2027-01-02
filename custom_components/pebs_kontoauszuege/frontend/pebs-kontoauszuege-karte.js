@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.61.1";
+  const VERSION = "1.62.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -621,6 +621,13 @@
     .beleg ha-icon { --mdc-icon-size:18px; color:${GRUEN}; flex:none; margin-top:1px; }
     .beleg a { color:var(--primary-color); } .beleg .klein { margin-top:2px; }
     button.link { background:none; border:none; padding:0; font:inherit; color:var(--primary-color); cursor:pointer; text-decoration:underline; }
+    .fuer-dich { display:flex; gap:7px; align-items:flex-start; margin-top:8px; padding:6px 9px; border-radius:8px; color:var(--primary-text-color); background:rgba(67,160,71,.12); }
+    .fuer-dich > ha-icon { --mdc-icon-size:17px; flex:none; color:${GRUEN}; } .fuer-dich > div { min-width:0; }
+    .fuer-dich.kann { background:rgba(30,136,229,.12); } .fuer-dich.kann > ha-icon { color:${BLAU}; }
+    .fuer-dich.frage { background:rgba(251,140,0,.15); } .fuer-dich.frage > ha-icon { color:#fb8c00; }
+    .nur-info { display:flex; gap:9px; align-items:flex-start; margin:22px 0 4px; padding-top:14px; border-top:2px solid var(--divider-color); } .nur-info > ha-icon { --mdc-icon-size:22px; flex:none; color:var(--secondary-text-color); }
+    .pr-karte { background:var(--secondary-background-color, rgba(127,127,127,.06)); border-radius:12px; padding:10px 12px; margin:8px 0; } .pr-karte .n { font-weight:600; white-space:normal; } .pr-karte .u { white-space:normal; margin-top:4px; font-size:.85rem; line-height:1.4; } .pr-karte .fuer-dich { font-size:.78rem; }
+    .ab-liste { margin:8px 0; } .ab-liste > summary { font-weight:600; } .ab-liste > .klein { margin:6px 2px; } .ab-liste .u { white-space:normal; } .ab-knoepfe { grid-column:1/-1; margin-top:2px; }
     .hinweis { border-left:4px solid ${BLAU}; padding:8px 10px; margin:8px 0; border-radius:8px; background:var(--secondary-background-color, rgba(127,127,127,.06)); }
     .hinweis.hoch { border-color:${ROT}; } .hinweis.mittel { border-color:#fb8c00; } .hinweis.zu { opacity:.55; }
     .g-zahl { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0; flex: none; background: var(--accent-color, #ff9800); color: var(--text-accent-color, #fff); }
@@ -4931,8 +4938,8 @@
 
     // ------------------------------------------------------------------ Erklärungen
 
-    /* Zugeklappte Erklärung; ob offen oder zu, bleibt beim Neuzeichnen erhalten. Leere Punkte (false, "") fallen weg. */
-    _hilfe(key, titel, punkte, nachsatz = "") {
+    // Offen/zu aller <details data-hilfe="…"> über das Neuzeichnen hinweg (ab 1.62.0 auch ohne offene Erklärungen)
+    _klappMerken() {
       if (!this._hilfeOffen) {
         this._hilfeOffen = new Set();
         const wurzel = this.shadowRoot || this;
@@ -4946,6 +4953,12 @@
           if (el?.dataset?.hilfe) { if (el.open) this._hilfeOffen.add(el.dataset.hilfe); else this._hilfeOffen.delete(el.dataset.hilfe); }
         }, true);
       }
+      return this._hilfeOffen;
+    }
+
+    /* Zugeklappte Erklärung; ob offen oder zu, bleibt beim Neuzeichnen erhalten. Leere Punkte (false, "") fallen weg. */
+    _hilfe(key, titel, punkte, nachsatz = "") {
+      this._klappMerken();
       return `<details class="pebs-hilfe" data-hilfe="${key}"${this._hilfeOffen.has(key) ? " open" : ""}><summary><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${titel}</span><ha-icon class="pebs-hilfe-pfeil" icon="mdi:chevron-down"></ha-icon></summary><div class="pebs-hilfe-text"><ul>${punkte.filter(Boolean).map((p) => `<li>${p}</li>`).join("")}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ""}</div></details>`;
     }
 
@@ -5092,6 +5105,10 @@
           "<b>Entscheiden im Persönlichen Assistenten (neu in 1.55):</b> Hinweise beantwortest du nicht mehr hier, sondern im peBs Assistenten unter „Zu tun“ › „Zu entscheiden“ („Kontoauszüge: Hinweise“). Hier – auf der Übersicht unter „Wichtig“ und im Tab „Prüfungen“ – steht je Hinweis nur noch eine Zeile mit <b>Im Berater entscheiden</b>; der Tipp springt direkt zu genau diesem Eintrag. Dort stehen der ganze Text und die Antworten: Erledigt, Nichts zu tun, Anders beantworten … (zu prüfen, zu klären, wartet auf Antwort, später, nein – mache ich nicht, ignoriert, mit Notiz). Fehlt die Zahlung eines Vertrags, gibt es dort zusätzlich <b>Vertrag ist beendet</b> – deshalb führt auch der Knopf an einer ausgebliebenen Zahlung unter „Nächste Zahlungen“ zu diesem Eintrag; das Thema steht im Berater nur einmal. Was du dort abhakst, verschwindet auch hier; „Zurück zu den Kontoauszügen“ führt wieder hierher. <b>Hier bleiben:</b> Details und Buchungen zu einem Hinweis zum Nachsehen, „Doch als Umbuchung“/„Doch mitzählen“ an der Buchung und alles an den Verträgen selbst (das sind Korrekturen, keine Fragen). Ohne den Assistenten (oder mit einer Fassung vor 1.114) bleibt alles wie bisher in dieser Karte.",
           "<b>Bereiche und Zahlen (neu in 1.44):</b> Die offenen Hinweise stehen in farbigen Bereichen – rot „Wichtig“, orange „Prüfen“, blau „Hinweise“ –, jeder mit seiner Anzahl in Orange. Zusammen ergeben sie die Zahl am Reiter „Prüfungen“, am Tab „Kontoauszüge“ und ihren Anteil links bei „Finanzen“. Oben steht die Aufteilung, antippen springt zum Bereich.",
           "Unter jedem Hinweis (auch auf der Übersicht): <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b> – mit Text, Quelle und deiner Antwort; als Aufgabe mit Titel = Hinweis und Tag #Finanzen. Danach steht dort „Als Aufgabe angelegt: …“ mit Link – auf jedem Gerät (die Aufgabe merkt sich in peBs Familienaufgaben ab 1.13.0, aus welchem Eintrag sie kommt; erledigt mit „erledigt“ dahinter, gelöscht ohne Hinweis; vorher angelegte nur auf dem Gerät, mit dem sie angelegt wurden).",
+          "<b>„Für dich“ (neu in 1.62):</b> Unter den Hinweisen beginnt der Teil „nur zur Information“. An jedem Abschnitt steht in einem farbigen Kasten, ob du etwas tun musst: grün = nichts zu tun, blau = freiwillig, orange = eine Frage wartet.",
+          "<b>Lücken im Export (neu erklärt in 1.62):</b> Zu jeder Buchung steht im Finanzguru-Export der Kontostand danach. Stand vorher plus Buchung muss den neuen Stand ergeben; geht das nicht auf, fehlt dazwischen eine Buchung. Gezeigt wird die Rechnung mit beiden Kontoständen.<ul><li>Lücken der letzten Tage warten auf den nächsten Export, oft liefert die Bank die Buchung noch nach.</li><li>Bleibt eine, kommt die Frage „Fehlt eine Buchung?“ in den Berater, mit den Buchungen dieser Tage.</li><li>Über 2 Jahre alte werden nur noch gezeigt.</li><li>Krypto-Konten (Wallet) werden nicht geprüft, weil dort alles in Euro umgerechnet ist.</li></ul>Bis 1.61 standen hier auch Lücken, die keine waren, und der Betrag konnte falsch sein; dadurch war manchmal auch der Kontostand des letzten Tages falsch.",
+          "<b>Abgleich mit Finanzguru (neu erklärt in 1.62):</b> Finanzguru und diese Integration suchen getrennt nach regelmäßigen Zahlungen. Findet nur einer der beiden etwas, ist das kein Fehler; der Grund steht an jeder Zeile. <b>Kein Vertrag</b> nimmt einen Eintrag aus Fixkosten, nächsten Zahlungen und Vorschau (rückgängig direkt danach oder im Tab „Verträge“ unter „Ignoriert“).",
+          "<b>„Ist das ein Vertrag?“ (neu in 1.62):</b> Diese Frage kommt nur, wenn wirklich Zweifel bestehen: erst zwei Zahlungen mit verschiedenen Beträgen ohne Vertragsnummer, oder nur Finanzguru nennt es Vertrag und die Beträge schwanken um mehr als das Doppelte (z. B. Steuererstattungen). Die Zahlungen stehen in der Frage; deine Antwort gilt dauerhaft.",
           "Hinweise und Vorschläge: Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen, Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue oder kleine Abos, doppelte Verträge, Gebühren und Dispo, knapper Kontostand, große Ausgaben.",
           "<b>Details (neu in 1.32):</b> Unter jedem Hinweis mit Vertrag oder Buchungen steht zugeklappt „Details: …“ mit den wichtigsten Angaben schon in der Zeile; aufgeklappt alles zum Vertrag und jede Buchung mit ganzem Buchungstext, Mandat und Bestellung.",
           "<b>Dazu in anderen Integrationen (neu in 1.32):</b> Was deine anderen peBs-Integrationen zum Hinweis wissen (über die Zentrale im peBs Assistenten). Erledigt an einer Stelle heißt erledigt überall – mit „erledigt in … am …“; „offen“ in der Auswahl holt ihn zurück.",
@@ -5104,7 +5121,7 @@
           "<b>Anderes PayPal-Konto (neu in 1.38):</b> Unter „PayPal: Zahlung und Abbuchung“ steht jedes weitere PayPal-Konto, das von deinen Bankkonten abbucht – mit Anzahl, Summe, Zeitraum und häufigsten Händlern. Trag dort einen Namen ein (z. B. den deines Partners), dann steht er an allen Buchungen; leer speichern entfernt ihn. Hat jemand Mandate bei zwei Bankkonten, stehen sie einzeln da und können gleich heißen.",
           "<b>Krypto: Kauf und Gutschrift im Wallet (neu in 1.48):</b> Wie viele Gutschriften im Wallet zu einem Kauf bei der Börse gehören und deshalb als Umbuchung zählen (nicht als Einnahme, kein Vertrag), welche keinen Kauf haben (zählen als Einnahme, z. B. Prämien) und welche Käufe seit der ersten Buchung im Wallet keine Gutschrift haben – je mit „Diese zeigen“.",
           "<b>PayPal: Abbuchungen ohne Zahlung im PayPal-Konto (neu in 1.29):</b> Darunter steht, wie viele Abbuchungen von PayPal jetzt als Ausgabe zählen, weil im PayPal-Konto nur die automatische Aufladung steht, und wie viele Umbuchung bleiben (PayPal selbst bzw. ohne Händler, oder mit passender Zahlung im PayPal-Konto) – je mit Summe und „Diese zeigen“.",
-          "Dazu der Abgleich mit den Verträgen von Finanzguru, Erstattungen mit dem passenden Kauf und woher die Kategorien kommen (Finanzguru, Bestellliste, Stichwörter, eigene, Regeln) – samt deinen eigenen Regeln und Namen (zum Löschen).",
+          "Dazu Erstattungen mit dem passenden Kauf und woher die Kategorien kommen (Finanzguru, Bestellliste, Stichwörter, eigene, Regeln) – samt deinen eigenen Regeln und Namen (zum Löschen).",
         ],
         steuer: [
           CLAUDE_HILFE,
@@ -5359,7 +5376,7 @@
         ${this._hinweisDetailsHtml(h)}
         ${PebsVerbund.html(this, { herkunft: DOMAIN, id: h.id, schluessel: h.schluessel, bezuege: h.bezuege })}
         ${this._hinweisWg(h, q)}
-        <div class="knoepfe">${!zu && h.vertrag && BEENDEN_HINWEISE[h.art] ? `<button data-aktion="vertragbeendet|${esc(h.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">${BEENDEN_HINWEISE[h.art]}</button>` : ""}${h.vertrag ? `<button data-aktion="filtervertrag|${esc(h.vertrag)}">Buchungen</button>` : h.filter || h.buchungen?.length ? `<button data-aktion="hinweisbuchungen|${esc(h.id)}">Buchungen</button>` : ""}</div></div>`;
+        <div class="knoepfe">${!zu && h.vertrag && h.art === "vertrag_fraglich" ? `<button data-aktion="keinvertrag|${esc(h.vertrag)}" title="Zählt dann nicht mehr bei Fixkosten, nächsten Zahlungen und Vorschau">Kein Vertrag</button>` : ""}${!zu && h.vertrag && BEENDEN_HINWEISE[h.art] ? `<button data-aktion="vertragbeendet|${esc(h.vertrag)}" title="Keine Zahlung mehr erwarten – fällt aus „Nächste Zahlungen“, Prognose und Fixkosten">${BEENDEN_HINWEISE[h.art]}</button>` : ""}${h.vertrag ? `<button data-aktion="filtervertrag|${esc(h.vertrag)}">Buchungen</button>` : h.filter || h.buchungen?.length ? `<button data-aktion="hinweisbuchungen|${esc(h.id)}">Buchungen</button>` : ""}</div></div>`;
     }
 
     /* Details unter einem Hinweis (ab 1.32.0): eingeklappt mit einer Kurzzeile – beim Vertrag was der Buchungstext
@@ -6737,22 +6754,108 @@
         ${stufen.map((s) => `<section class="g-bereich" style="--f:${s.farbe}" data-gruppe="${s.key}"><h3><ha-icon icon="${s.icon}"></ha-icon>${s.name}<span class="g-zahl" title="${s.liste.length} offen">${s.liste.length}</span>${this._cz(s.liste.map((h) => `hinweis:${h.id}`))}</h3>${s.liste.map((h) => this._hinweisHtml(h)).join("")}</section>`).join("") || `<h3><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Hinweise und Vorschläge</h3><div class="leer">Alles in Ordnung 👍</div>`}
         ${this._hBereichHtml("spaeter", "Zurückgestellt", spaeter, "mdi:alarm-snooze")}
         ${this._hBereichHtml("erledigt", "Erledigt", zu, "mdi:check-all")}
-        <h3><ha-icon icon="mdi:link-variant"></ha-icon>Lücken im Export</h3>
-        ${(p.luecken || []).length ? `<table><tr><th>Konto</th><th>Zwischen</th><th class="z">fehlt</th></tr>${p.luecken.map((l) => `<tr><td>${esc(l.konto)}</td><td>${datum(l.nach)} – ${datum(l.bis)}</td><td class="z">${eurVz(l.differenz)}</td></tr>`).join("")}</table>` : `<div class="leer">Die Kontostände passen lückenlos zu den Buchungen.</div>`}
-        ${(p.ohne_kontostand || []).length ? `<div class="klein">Ohne Kontostand im Export (nicht prüfbar): ${p.ohne_kontostand.map(esc).join(", ")}</div>` : ""}
-        <h3><ha-icon icon="mdi:compare-horizontal"></ha-icon>Abgleich mit Finanzguru</h3>
-        <div class="box klein">${ab.beide || 0} Verträge erkennen beide. ${(ab.nur_pebs || []).length} nur peBs, ${(ab.nur_finanzguru || []).length} nur Finanzguru.</div>
-        ${(ab.nur_pebs || []).length ? `<div class="klein"><b>Nur von peBs erkannt:</b> ${ab.nur_pebs.map((v) => `${esc(v.name)} (${eur(v.betrag)} ${esc(v.zyklus)})`).join(", ")}</div>` : ""}
-        ${(ab.nur_finanzguru || []).length ? `<div class="klein"><b>Nur Finanzguru:</b> ${ab.nur_finanzguru.map((v) => `${esc(v.name)} (${eur(v.betrag)} ${esc(v.zyklus)})`).join(", ")}</div>` : ""}
+        <div class="nur-info"><ha-icon icon="mdi:information-outline"></ha-icon><div><b>Ab hier: nur zur Information</b><div class="klein">Was die Integration im Hintergrund geprüft hat. Alles, was eine Antwort von dir braucht, steht oben${this._imBerater() ? " und im Berater" : ""}. Bei jedem Abschnitt steht „Für dich“ – ob und was du dort tun kannst.</div></div></div>
+        ${this._lueckenAbschnitt(p, hinweise)}
+        ${this._abgleichAbschnitt(ab, hinweise)}
         ${this._zweckAbschnitt(p.zweck)}
         ${this._paypalPaare(p.paypal_paare)}
         ${this._kryptoAbschnitt(p.krypto)}
-        <h3><ha-icon icon="mdi:cash-refund"></ha-icon>Erstattungen und Gutschriften (12 Monate)</h3>${erst || `<div class="leer">Keine</div>`}
+        <h3><ha-icon icon="mdi:cash-refund"></ha-icon>Erstattungen und Gutschriften (12 Monate)</h3>
+        ${erst ? `<div class="box klein">Geld, das zurückkam, und der Kauf, zu dem es gehört. „Ohne passenden Kauf“ heißt nur: Es gibt keine Abbuchung in gleicher Höhe – bei Krankenkasse, Versicherung oder Bonus ist das normal.${this._fuerDich("nichts", "Nichts zu tun.")}</div>${erst}` : `<div class="leer">Keine</div>`}
         <h3><ha-icon icon="mdi:tag-multiple-outline"></ha-icon>Kategorien</h3>
         <div class="klein">Herkunft der Kategorien: ${quellen || "–"}${p.entfernt ? ` · ${p.entfernt} Buchungen von Finanzguru ersetzt` : ""}</div>
         ${regeln ? `<div style="margin-top:6px"><b class="klein">Eigene Regeln</b>${regeln}</div>` : `<div class="klein">Eigene Regeln entstehen beim Ändern einer Kategorie in der Buchungsliste („als Regel“).</div>`}
         <h3><ha-icon icon="mdi:rename-box"></ha-icon>Eigene Namen<span class="r">${(d.anpassungen?.namen || []).length || ""}</span></h3>
         ${namen || `<div class="klein">Namen für alle Buchungen einer Gegenpartei entstehen in der Buchungsliste: Buchung antippen, „Name (Überschrift)“ ändern und „Name für alle Buchungen von …“ anhaken. Namen einzelner Buchungen stehen nur dort.</div>`}`;
+    }
+
+    // ab 1.62.0: an jedem Abschnitt von „Prüfungen“ steht, ob der Nutzer dort etwas tun muss („was soll ich tun?“).
+    // art: „nichts“ (grün), „kann“ (freiwillig, blau), „frage“ (orange, etwas zu beantworten)
+    _fuerDich(art, text) {
+      const icon = { nichts: "mdi:check-circle-outline", kann: "mdi:pencil-outline", frage: "mdi:help-circle-outline" }[art];
+      return `<div class="fuer-dich ${art}"><ha-icon icon="${icon}"></ha-icon><div><b>Für dich:</b> ${text}</div></div>`;
+    }
+
+    /* Lücken im Export (ab 1.62.0 mit Rechnung und „Für dich“): pruefungen.luecken_einordnen – lage „wartet“ (der nächste
+       Export kann sie schließen), „offen“ (dazu gibt es einen Hinweis im Berater) oder „alt“ (über zwei Jahre). */
+    _lueckenAbschnitt(p, hinweise) {
+      const liste = p.luecken || [];
+      const zeilen = liste.map((l, i) => {
+        const ab = l.differenz < 0;
+        const betrag = eur(Math.abs(l.differenz), 2);
+        const h = hinweise.find((x) => x.id === l.hinweis);
+        const offen = h?.offen;
+        const marke = l.lage === "wartet" ? `<span class="marke grau">wartet auf den nächsten Export</span>` : l.lage === "alt" ? `<span class="marke grau">über 2 Jahre alt</span>` : offen ? `<span class="marke orange">Frage offen</span>` : h ? `<span class="marke gruen">beantwortet</span>` : "";
+        const rechnung = ok(l.vorher) && ok(l.weiter)
+          ? `Am ${datum(l.nach)} standen <b>${eur(l.vorher, 2)}</b> auf dem Konto. Die nächste Buchung am ${datum(l.bis)} geht aber von <b>${eur(l.weiter, 2)}</b> aus. Dazwischen ${ab ? "gingen" : "kamen"} also <b>${betrag}</b> ${ab ? "ab" : "dazu"}, und dazu steht im Export keine Buchung.`
+          : `Zwischen ${datum(l.nach)} und ${datum(l.bis)} passt der Kontostand nicht zu den Buchungen.`;
+        const tun = l.lage === "wartet"
+          ? this._fuerDich("nichts", "Nichts zu tun. Die Buchungen sind ganz neu oder erst angekündigt, oft liefert die Bank die fehlende noch nach. Mit dem nächsten Export wird neu gerechnet; bleibt die Lücke, kommt eine Frage in den Berater.")
+          : l.lage === "alt" ? this._fuerDich("nichts", "Nichts zu tun. An den heutigen Zahlen ändert das nichts mehr.")
+            : offen ? this._fuerDich("frage", `In der Banking-App in diesen Tagen nach ${betrag} sehen und die Frage ${this._imBerater() ? "im Berater" : "oben"} beantworten.`)
+              : this._fuerDich("nichts", "Nichts zu tun, das hast du schon beantwortet.");
+        return `<div class="pr-karte"><div class="n">${esc(l.konto)}: ${ab ? "Abbuchung" : "Gutschrift"} über ${betrag} fehlt${marke}</div>
+          <div class="u">${rechnung}</div>${tun}
+          <div class="knoepfe">${offen && this._imBerater() ? `<button class="haupt" data-aktion="berater|${esc(h.id)}"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button>` : ""}<button data-aktion="lueckenbuchungen|${i}">Buchungen dieser Tage</button></div></div>`;
+      }).join("");
+      const krypto = (p.luecken_ungeprueft || []).map(esc).join(", ");
+      const leer = (p.ohne_kontostand || []).map(esc).join(", ");
+      const ohne = [krypto ? `${krypto} (Krypto – in Euro umgerechnet, da bleiben immer ein paar Cent Unterschied)` : "", leer ? `${leer} (kein Kontostand im Export)` : ""].filter(Boolean);
+      return `<h3><ha-icon icon="mdi:link-variant"></ha-icon>Lücken im Export<span class="r">${liste.length ? (liste.length === 1 ? "eine Stelle" : `${zahlF(liste.length)} Stellen`) : "keine"}</span></h3>
+        <div class="box klein"><b>Was wird hier geprüft?</b> Ob im Finanzguru-Export Buchungen fehlen. Zu jeder Buchung steht dort auch der Kontostand danach. Stand vorher plus Buchung muss den neuen Stand ergeben – geht das nicht auf, fehlt dazwischen etwas. Dein Geld ist davon nicht betroffen, nur die Auswertung hier.${liste.length ? "" : this._fuerDich("nichts", "Nichts zu tun. Alle Kontostände passen zu den Buchungen.")}</div>
+        ${zeilen}${ohne.length ? `<div class="klein">Nicht geprüft: ${ohne.join(", ")}.</div>` : ""}`;
+    }
+
+    _a_lueckenbuchungen(i) {
+      const l = (this._d?.pruefungen?.luecken || [])[Number(i)];
+      if (l) this._zuBuchungen({ konto: l.konto, von: l.nach, bis: l.bis, zeitraum: "eigen", hinweis: `Lücke: ${l.konto}` });
+    }
+
+    /* Abgleich mit Finanzguru (ab 1.62.0 verständlich): zwei Listen zum Aufklappen, je Zeile der Grund. Zu entscheiden gibt es
+       nur etwas bei „Ist das ein Vertrag?“ (pruefungen.vertrag_fraglich) – das steht oben bei den Hinweisen bzw. im Berater. */
+    _abgleichAbschnitt(ab, hinweise) {
+      const auf = this._klappMerken();
+      const pebs = ab.nur_pebs || [];
+      const fg = ab.nur_finanzguru || [];
+      const fragen = [...pebs, ...fg].map((v) => hinweise.find((h) => h.id === v.frage && h.offen)).filter(Boolean);
+      const liste = (key, titel, text, eintraege) => (eintraege.length ? `<details class="ab-liste" data-hilfe="ab:${key}"${auf.has(`ab:${key}`) ? " open" : ""}><summary><span>${titel} <span class="g-zahl grau">${eintraege.length}</span></span></summary>
+        <div class="klein">${text}</div>${eintraege.map((v) => `<div class="zeile"><div><div class="n">${esc(v.name)}${fragen.some((h) => h.id === v.frage) ? `<span class="marke orange">Frage offen</span>` : ""}</div><div class="u">${esc(v.grund || "")}</div></div><div><div class="b ${v.richtung === "einnahme" ? "plus" : ""}">${eur(v.betrag, 2)}</div><div class="bu">${esc(v.zyklus)}</div></div>
+          <div class="knoepfe ab-knoepfe"><button data-aktion="filtervertrag|${esc(v.id)}">Buchungen</button><button data-aktion="keinvertrag|${esc(v.id)}" title="Zählt dann nicht mehr bei Fixkosten, nächsten Zahlungen und Vorschau">Kein Vertrag</button></div></div>`).join("")}</details>` : "");
+      const fragenHtml = fragen.length
+        ? this._fuerDich("frage", `${fragen.length === 1 ? "Eine Frage. Das hier ist vermutlich gar kein Vertrag:" : `${fragen.length} Fragen. Das hier sind vermutlich gar keine Verträge:`}<div class="knoepfe">${fragen.map((h) => `<button class="haupt" data-aktion="${this._imBerater() ? `berater|${esc(h.id)}` : `zuhinweis|${esc(h.id)}`}">${esc(h.titel.replace(/^Ist das ein Vertrag\? /, ""))}</button>`).join("")}</div>`)
+        : this._fuerDich("nichts", "Nichts zu tun. Fällt dir in einer der Listen etwas auf, das kein Vertrag ist, tippe dort auf „Kein Vertrag“.");
+      return `<h3><ha-icon icon="mdi:compare-horizontal"></ha-icon>Abgleich mit Finanzguru</h3>
+        <div class="box klein"><b>Was wird hier verglichen?</b> Finanzguru und diese Integration suchen unabhängig voneinander nach Zahlungen, die regelmäßig wiederkommen (Verträge, Abos, Beiträge). <b>${zahlF(ab.beide || 0)}</b> haben beide gefunden, <b>${pebs.length + fg.length}</b> nur einer von beiden. Das ist kein Fehler: Es fehlt kein Geld, und es wurde nichts falsch abgebucht.${fragenHtml}</div>
+        ${liste("pebs", "Nur hier gefunden", "Diese Zahlungen kommen regelmäßig, Finanzguru führt sie aber nicht als Vertrag.", pebs)}
+        ${liste("fg", "Nur von Finanzguru gefunden", "Finanzguru führt diese Zahlungen als Vertrag, die eigene Erkennung hat keinen sicheren Takt gefunden.", fg)}`;
+    }
+
+    _a_zuhinweis(hid) {
+      PebsPosition.zeigen(this.shadowRoot.querySelector(`[data-hinweis="${CSS.escape(hid)}"]`));
+    }
+
+    async _a_keinvertrag(vid, _x, knopf) {
+      const v = (this._d?.vertraege || []).find((x) => x.id === vid);
+      await this._sp.speichern(knopf, async () => {
+        try {
+          await this._dienst("vertrag", { id: vid, ignorieren: true });
+          this._meldung(`${v ? `„${v.name}“` : "Der Eintrag"} zählt nicht mehr als Vertrag.`, { aktion: `dochvertrag|${vid}`, text: "Rückgängig" });
+          await this._laden();
+        } catch (e) {
+          this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
+          throw e;
+        }
+      }, { laeuft: "Wird gespeichert …", ok: "✓ Kein Vertrag" });
+    }
+
+    async _a_dochvertrag(vid) {
+      try {
+        await this._dienst("vertrag", { id: vid, ignorieren: false });
+        this._meldung("Zählt wieder als Vertrag.");
+        await this._laden();
+      } catch (e) {
+        this._meldung(`Fehlgeschlagen: ${e.message || e}`);
+      }
     }
 
     // Tab „Prüfungen“ (ab 1.43): Haben alle Buchungen einen wirklichen Zweck? Die unklaren je Empfänger (zweck.uebersicht)
@@ -6763,7 +6866,7 @@
       const auf = this._offen.has("pr:zweck");
       const zeilen = (x.gruppen || []).map((g, i) => `<div class="zeile klickbar" data-aktion="zweckzeigen|${i}"><div><div class="n">${esc(g.name)}</div><div class="u">${g.anzahl === 1 ? `eine Buchung am ${datum(g.von)}` : `${zahlF(g.anzahl)} Buchungen · ${datum(g.von)} – ${datum(g.bis)}`}</div></div><div class="b">${eur(g.summe, 2)}</div></div>`).join("");
       return `<h3><ha-icon icon="mdi:help-circle-outline"></ha-icon>Wofür waren die Buchungen?<span class="r">${zahlF(x.unklar)} unklar</span></h3>
-        <div class="box klein">Von ${zahlF(x.gesamt)} Buchungen steht bei ${zahlF(klar)} der Zweck da (Bank, Beleg, Vertrag, Name oder deine Notiz). Bei ${zahlF(a.kategorie || 0)} nennt die Bank nur den Laden – dort steht die Kategorie, z. B. „Lebensmittel“.${a.umbuchung ? ` ${zahlF(a.umbuchung)} sind Umbuchungen.` : ""} <b>${zahlF(x.unklar)} bleiben unklar</b>, ${zahlF(x.unklar_12m)} davon seit ${datum(x.ab_12m)}. Weißt du es, trag es bei der Buchung unter „Notiz“ ein.
+        <div class="box klein">Von ${zahlF(x.gesamt)} Buchungen steht bei ${zahlF(klar)} der Zweck da (Bank, Beleg, Vertrag, Name oder deine Notiz). Bei ${zahlF(a.kategorie || 0)} nennt die Bank nur den Laden – dort steht die Kategorie, z. B. „Lebensmittel“.${a.umbuchung ? ` ${zahlF(a.umbuchung)} sind Umbuchungen.` : ""} <b>${zahlF(x.unklar)} bleiben unklar</b>, ${zahlF(x.unklar_12m)} davon seit ${datum(x.ab_12m)}. ${x.unklar ? this._fuerDich("kann", "Freiwillig. Weißt du bei einer, wofür sie war, trag es bei der Buchung unter „Notiz“ ein. Zu den neuesten fragt dich der Hinweis „Zweck unklar“ von selbst.") : this._fuerDich("nichts", "Nichts zu tun.")}
           <div class="knoepfe"><button data-aktion="zweckzeigen|12m">Unklare der letzten 12 Monate</button><button data-aktion="zweckzeigen|alle">Alle unklaren</button>${zeilen ? `<button data-aktion="umschalten|pr:zweck">${auf ? "Empfänger zuklappen" : "Nach Empfänger"}</button>` : ""}</div></div>
         ${auf ? `${zeilen}${x.gruppen_mehr ? `<div class="klein">… und ${zahlF(x.gruppen_mehr)} weitere Empfänger</div>` : ""}` : ""}`;
     }
@@ -6834,7 +6937,7 @@
         ? `<br>${x.kaeufe_ohne_anzahl === 1 ? "Ein Kauf" : `${zahlF(x.kaeufe_ohne_anzahl)} Käufe`} seit ${datum(x.erste)} ${x.kaeufe_ohne_anzahl === 1 ? "hat" : "haben"} keine Gutschrift im Wallet – vielleicht ein anderes Wallet, das nicht in Finanzguru steht. <a href="#" data-aktion="kryptozeigen|kaeufe">Diese zeigen</a>`
         : "";
       return `<h3><ha-icon icon="mdi:bitcoin"></ha-icon>Krypto: Kauf und Gutschrift im Wallet</h3>
-        <div class="box klein">${zahlF(x.verbunden || 0)} Gutschriften in ${konten} gehören zu einem Kauf bei der Börse (zusammen ${eur(x.summe || 0, 2)}). Sie sind nur dessen Gegenbuchung und zählen als Umbuchung – nicht als Einnahme und nicht als eigener Vertrag; gezählt wird der Kauf (Sparen).${x.verbunden ? ` <a href="#" data-aktion="kryptozeigen|verbunden">Diese zeigen</a>` : ""}${ohne}${kaeufe}</div>`;
+        <div class="box klein">${zahlF(x.verbunden || 0)} Gutschriften in ${konten} gehören zu einem Kauf bei der Börse (zusammen ${eur(x.summe || 0, 2)}). Sie sind nur dessen Gegenbuchung und zählen als Umbuchung – nicht als Einnahme und nicht als eigener Vertrag; gezählt wird der Kauf (Sparen).${x.verbunden ? ` <a href="#" data-aktion="kryptozeigen|verbunden">Diese zeigen</a>` : ""}${ohne}${kaeufe}${this._fuerDich("nichts", "Nichts zu tun. So zählt jeder Kauf nur einmal.")}</div>`;
     }
 
     _a_kryptozeigen(art) {
@@ -6857,7 +6960,7 @@
         ? `<br><br>${x.ausgabe ? `${eine ? "Eine Abbuchung führt" : `${zahlF(x.ausgabe)} Abbuchungen führt`} Finanzguru als Umbuchung, im PayPal-Konto fehlt aber die Zahlung an den Händler (dort steht nur die automatische Aufladung). ${eine ? "Sie zählt" : "Sie zählen"} deshalb als Ausgabe (${eine ? "" : "zusammen "}${eur(x.summe_ausgabe, 2)}). <a href="#" data-aktion="paypalzeigen|ausgabe">${eine ? "Zeigen" : "Diese zeigen"}</a>` : ""}${x.ausgabe && x.bleibt ? "<br>" : ""}${x.bleibt ? `${x.bleibt === 1 ? "Eine Abbuchung" : `${zahlF(x.bleibt)} Abbuchungen`} ohne Zahlung an einen Händler ${x.bleibt === 1 ? "bleibt" : "bleiben"} Umbuchung (${x.bleibt === 1 ? "" : "zusammen "}${eur(x.summe_bleibt, 2)}${gruende ? `: ${gruende}` : ""}). <a href="#" data-aktion="paypalzeigen|bleibt">${x.bleibt === 1 ? "Zeigen" : "Diese zeigen"}</a>` : ""}`
         : "";
       return `<h3><ha-icon icon="mdi:swap-horizontal"></ha-icon>PayPal: Zahlung und Abbuchung</h3>
-        <div class="box klein">${zahlF(x.finanzguru || 0)} Abbuchungen bei Karte oder Bank gehören zu einer Zahlung im PayPal-Konto und sind schon von Finanzguru als Umbuchung markiert. ${erkannt}${x.eigen ? `<br>${zahlF(x.eigen)} hast du selbst eingeordnet.` : ""}${ohne}</div>${this._paypalFremd(x.fremd || [])}`;
+        <div class="box klein">${zahlF(x.finanzguru || 0)} Abbuchungen bei Karte oder Bank gehören zu einer Zahlung im PayPal-Konto und sind schon von Finanzguru als Umbuchung markiert. ${erkannt}${x.eigen ? `<br>${zahlF(x.eigen)} hast du selbst eingeordnet.` : ""}${ohne}${this._fuerDich("nichts", "Nichts zu tun. Damit nichts doppelt zählt, ist schon alles eingeordnet.")}</div>${this._paypalFremd(x.fremd || [])}`;
     }
 
     // ab 1.38: andere PayPal-Konten, die von den eigenen Bankkonten abbuchen – je Mandat mit Namen (Dienst paypal_konto)
@@ -6865,7 +6968,7 @@
       if (!liste.length) return "";
       const zeilen = liste.map((f, i) => `<div class="zeile wgzeile"><div><div class="n">${esc(f.name || "Anderes PayPal-Konto")}</div><div class="u">${f.anzahl === 1 ? "eine Abbuchung" : `${zahlF(f.anzahl)} Abbuchungen`} bei ${esc(f.konto)} · ${eur(f.summe, 2)} · ${datum(f.von)} – ${datum(f.bis)}</div>${(f.haendler || []).length ? `<div class="u">z. B. ${esc(f.haendler.join(", "))}</div>` : ""}${f.umbuchung ? `<div class="u">${zahlF(f.umbuchung)} davon hast du als Umbuchung festgelegt, sie zählen nicht als Ausgabe: ${eur(f.summe_umbuchung, 2)}</div>` : ""}<div class="u">Mandat ${esc(f.mandat)} · <a href="#" data-aktion="fremdzeigen|${i}">Diese zeigen</a></div></div>
           <div class="wgfeld"><input name="ppname" maxlength="40" value="${esc(f.name || "")}" placeholder="Name, z. B. des Partners" aria-label="Name des PayPal-Kontos"><button class="k" data-aktion="fremdname|${i}">Speichern</button></div></div>`).join("");
-      return `<div class="box"><div class="klein"><b>Andere PayPal-Konten</b> – sie buchen auch von deinen Bankkonten ab, sind aber nicht das PayPal-Konto aus deinem Export (erkannt am SEPA-Mandat). Finanzguru schreibt sie trotzdem deinem zu.</div>${zeilen}</div>`;
+      return `<div class="box"><div class="klein"><b>Andere PayPal-Konten</b> – sie buchen auch von deinen Bankkonten ab, sind aber nicht das PayPal-Konto aus deinem Export (erkannt am SEPA-Mandat). Finanzguru schreibt sie trotzdem deinem zu.${liste.some((f) => !f.name) ? this._fuerDich("kann", "Freiwillig. Trag ein, wem das Konto gehört – der Name steht dann an jeder dieser Abbuchungen.") : this._fuerDich("nichts", "Nichts zu tun, alle Konten haben einen Namen.")}</div>${zeilen}</div>`;
     }
 
     _a_fremdzeigen(i) {

@@ -1020,6 +1020,11 @@ class Kontoauszuege:
                 self.daten["anpassungen"]["buchungen"].setdefault(uid, {})["notiz"] = neu[uid]
             await self.async_buchung(letzte, {"notiz": neu[letzte]})
             return {"ok": True, "text": f"{len(neu)} {'Zweck' if len(neu) == 1 else 'Zwecke'} eingetragen."}
+        if aktion == "kein_vertrag":  # ab 1.62.0: „Ist das ein Vertrag?“ – der Hinweis fällt damit von selbst weg
+            if not h.get("vertrag") or h.get("art") != assi.FRAGLICH:
+                return {"ok": False, "fehler": "Zu diesem Hinweis gehört kein Vertrag."}
+            await self.async_vertrag(str(h["vertrag"]), {"ignorieren": True})
+            return {"ok": True, "text": "Zählt nicht mehr als Vertrag – rückgängig im Tab „Verträge“ unter „Ignoriert“."}
         if aktion == "beendet":
             if not h.get("vertrag") or h.get("art") not in assi.BEENDEN:
                 return {"ok": False, "fehler": "Zu diesem Hinweis gehört kein Vertrag, der beendet werden kann."}

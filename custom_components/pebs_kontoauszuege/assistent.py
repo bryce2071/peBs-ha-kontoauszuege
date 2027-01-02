@@ -23,6 +23,12 @@ SCHWERE_NAME = {"hoch": "Wichtig", "mittel": "Prüfen"}
 # Hinweisarten, bei denen „Vertrag ist beendet“ die Antwort sein kann (wie BEENDEN_HINWEISE in der Karte)
 BEENDEN = {"ausgeblieben": "Vertrag ist beendet", "weg": "Vertrag ist beendet", "wieder_gebucht": "Trotzdem beendet"}
 
+# „Ist das ein Vertrag?“ (ab 1.62.0): Ja bzw. Nein statt „Erledigt“/„Nichts zu tun“
+FRAGLICH = "vertrag_fraglich"
+AKTION_VERTRAG_JA = {"key": "erledigt", "name": "Ja, ist ein Vertrag", "icon": "mdi:check", "haupt": True}
+AKTION_VERTRAG_NEIN = {"key": "kein_vertrag", "name": "Kein Vertrag", "icon": "mdi:file-document-remove-outline",
+                       "haupt": True}
+
 AKTION_ERLEDIGT = {"key": "erledigt", "name": "Erledigt", "icon": "mdi:check", "haupt": True}
 AKTION_NICHTS = {"key": "hat_sich_erledigt", "name": "Nichts zu tun", "icon": "mdi:check-circle-outline"}
 AKTION_ANDERS = {"key": "anders", "name": "Anders beantworten …", "icon": "mdi:dots-horizontal", "formular": True}
@@ -135,7 +141,8 @@ def hinweis_eintrag(h: dict[str, Any], heute: str) -> tuple[dict[str, Any], bool
     if isinstance(h.get("betrag"), (int, float)) and h["betrag"]:
         e["betrag"] = h["betrag"]
     if offen:
-        e["aktionen"] = [dict(AKTION_ERLEDIGT), dict(AKTION_NICHTS)]
+        e["aktionen"] = ([dict(AKTION_VERTRAG_NEIN), dict(AKTION_VERTRAG_JA)] if h.get("art") == FRAGLICH and h.get("vertrag")
+                         else [dict(AKTION_ERLEDIGT), dict(AKTION_NICHTS)])
         if h.get("vertrag") and h.get("art") in BEENDEN:
             e["aktionen"].append({"key": "beendet", "name": BEENDEN[h["art"]], "icon": "mdi:file-document-remove-outline",
                                   "frage": "Keine Zahlung mehr erwarten? Der Vertrag fällt aus „Nächste Zahlungen“, "
@@ -196,6 +203,7 @@ def gruppen(hinweise: list[dict[str, Any]] | None, heute: str, mit_verworfen: bo
                  "„Erledigt“ und „Nichts zu tun“ schließen ab; „Anders beantworten …“ bietet zu prüfen, zu klären, "
                  "wartet auf Antwort, später, nein – mache ich nicht und ignoriert, dazu eine Notiz.\n"
                  "Fehlt die Zahlung eines Vertrags, gibt es zusätzlich „Vertrag ist beendet“.\n"
+                 "„Ist das ein Vertrag?“ beantwortest du mit „Kein Vertrag“ oder „Ja, ist ein Vertrag“.\n"
                  "Abgeschlossenes verschwindet hier und in der Karte; „Wieder öffnen“ holt es zurück.\n"
                  "Unter jedem Hinweis stehen die Buchungen, auf denen er beruht – mit Buchungstext, Konto, Kategorie und "
                  "der Rechnung, wenn eine zugeordnet ist. Bei „Zweck unklar“ trägst du den Zweck gleich hier ein.",
