@@ -740,3 +740,13 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Karte: `wissenHtml` (blauer Kasten `.pebs-wissen`, Feld `wissen.satz`). Erklärt unter „Wichtig zu wissen“ („Lernt aus deinen
   Antworten“) samt Aufbewahrung. Neue Integrationen mit Hinweisen: `lernen.py` ebenso einbauen.
 - Test: `tests/test_lernen.py`.
+
+## Jede Frage bringt ihre Belege mit (ab 1.60.0)
+
+- Regel des Nutzers vom 2.1.2027 für alle peBs-Integrationen: Was er entscheiden soll, muss er dort ansehen können, wo er
+  entscheidet – Dokumente, Buchungen, Messwerte, Quellen. Kein „ansehen in der Karte“, kein bloßer Dateiname; und erst
+  selbst nachsehen, dann fragen. Neue Fragen ohne Belege nicht ausliefern (Prüfung: `pebs_assistent.fragen_pruefen`).
+- `assistent.gruppen(…, suchen)`: `abfrage(h)` (der `filter` des Hinweises, sonst Vertrag bzw. `buchungen`) →
+  `koordinator._buchungen_zu` (`buchungen.suchen`) → `details` mit bis 12 Buchungen (`buchung_zeile`; zugeordnete Rechnung
+  als `dokument`). „Zweck unklar“: je Buchung ein Textfeld, Aktion `zweck` speichert sie als Notiz.
+  Neue Hinweise in `pruefungen.py` brauchen `filter`, `vertrag` oder `buchungen`. Test: `test_belege_in_der_frage`.

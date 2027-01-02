@@ -942,7 +942,11 @@ class Kontoauszuege:
         """Die Hinweise als Gruppe für „Zu entscheiden“ im peBs Assistenten."""
         liste = (self.ergebnis or {}).get("hinweise") or []
         return {"ok": True, "name": NAME,
-                "gruppen": self.lernen.gruppen(assi.gruppen(liste, self._heute(), mit_verworfen), liste)}
+                "gruppen": self.lernen.gruppen(assi.gruppen(liste, self._heute(), mit_verworfen, self._buchungen_zu), liste)}
+
+    def _buchungen_zu(self, f: dict[str, Any]) -> dict[str, Any]:
+        """Buchungen zu einem Hinweis (ab 1.60.0) – dieselbe Suche wie in der Karte."""
+        return bu.suchen(list(self.vorbereitet or []), f)
 
     async def async_assistent_entscheiden(self, gruppe: str, eid: str, aktion: str,
                                           werte: dict[str, Any] | None) -> dict[str, Any]:
@@ -954,6 +958,17 @@ class Kontoauszuege:
         h = self._hinweis(eid)
         if h is None:
             return {"ok": False, "fehler": "Diesen Hinweis gibt es nicht mehr."}
+        if aktion == "zweck":  # ab 1.60.0: „Zweck unklar“ – Notizen aus dem Formular
+            neu = {k.split(":", 1)[1]: str(v or "").strip()[:300] for k, v in (werte or {}).items()
+                   if str(k).startswith("zweck:") and str(v or "").strip()}
+            neu = {uid: t for uid, t in neu.items() if uid in self.daten["buchungen"]}
+            if not neu:
+                return {"ok": False, "fehler": "Bitte bei mindestens einer Buchung den Zweck eintragen."}
+            *rest, letzte = neu
+            for uid in rest:  # gerechnet wird nur einmal, mit der letzten
+                self.daten["anpassungen"]["buchungen"].setdefault(uid, {})["notiz"] = neu[uid]
+            await self.async_buchung(letzte, {"notiz": neu[letzte]})
+            return {"ok": True, "text": f"{len(neu)} {'Zweck' if len(neu) == 1 else 'Zwecke'} eingetragen."}
         if aktion == "beendet":
             if not h.get("vertrag") or h.get("art") not in assi.BEENDEN:
                 return {"ok": False, "fehler": "Zu diesem Hinweis gehört kein Vertrag, der beendet werden kann."}

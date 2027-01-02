@@ -42,3 +42,25 @@ def test_antworten():
         assi.hinweis_antwort("anders", {})
     with pytest.raises(ValueError):
         assi.hinweis_antwort("beendet", None)
+
+
+def test_belege_in_der_frage():
+    """Ab 1.60.0: die Buchungen stehen in der Frage; der Zweck wird gleich dort eingetragen."""
+    buchung = {"id": "fg:1", "datum": "2026-12-28", "betrag": -12.0, "gegenpartei": "PayPal", "zweck": "Text", "konto": "Giro",
+               "belege": [{"quelle": "pebs_assistent", "id": "d123"}]}
+    gefragt = []
+
+    def suchen(f):
+        gefragt.append(f)
+        return {"anzahl": 30, "buchungen": [buchung]}
+
+    hs = [{"id": "doppelt:1", "art": "doppelt", "titel": "Doppelt?", "text": "", "filter": {"ids": ["fg:1"]}},
+          {"id": "ausgeblieben:1", "art": "ausgeblieben", "titel": "weg", "text": "", "vertrag": "v1"},
+          {"id": "zweck_unklar:1", "art": "zweck_unklar", "titel": "Zweck?", "text": "", "filter": {"ids": ["fg:1"]}},
+          {"id": "export_alt:1", "art": "export_alt", "titel": "alt", "text": ""}]
+    je = {e["id"]: e for e in assi.gruppen(hs, "2027-01-01", False, suchen)[0]["eintraege"]}
+    z = je["doppelt:1"]["details"][0]
+    assert z["dokument"] == "d123" and z["betrag"] == -12.0 and z["text"] == "Text"
+    assert gefragt[1]["vertrag"] == "v1" and "1 von 30" in je["ausgeblieben:1"]["details_titel"]
+    assert je["zweck_unklar:1"]["felder"][0]["key"] == "zweck:fg:1" and je["zweck_unklar:1"]["aktionen"][0]["key"] == "zweck"
+    assert "details" not in je["export_alt:1"]
