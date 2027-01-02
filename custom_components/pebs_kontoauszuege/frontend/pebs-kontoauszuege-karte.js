@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.65.0";
+  const VERSION = "1.66.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -1715,7 +1715,7 @@
       wurzel.addEventListener("click", (e) => this.klick(e));
       wurzel.addEventListener("click", (e) => this.fussKlick(e), true);
       wurzel.addEventListener("keydown", (e) => {
-        if ((e.key !== "Enter" && e.key !== " ") || !e.target?.classList?.contains("pebs-klapp-fuss")) return;
+        if (e.defaultPrevented || (e.key !== "Enter" && e.key !== " ") || !e.target?.classList?.contains("pebs-klapp-fuss")) return;
         e.preventDefault();
         e.target.click();
       });
@@ -1826,6 +1826,8 @@
           border: 0; vertical-align: -3px; background: currentColor; -webkit-mask: ${runter} center / 16px 16px no-repeat;
           mask: ${runter} center / 16px 16px no-repeat; }
         [data-pebs-auf="auf"]::after { -webkit-mask-image: ${hoch}; mask-image: ${hoch}; }
+        :is(.kpi, .kachel)[data-pebs-auf] { position: relative; }
+        :is(.kpi, .kachel)[data-pebs-auf]::after { position: absolute; top: 7px; right: 8px; margin: 0; background: #8a8a8a; }
         .pebs-klapp-fuss { display: block; box-sizing: border-box; width: 100%; margin: 8px 0 2px; padding: 8px 34px 8px 10px;
           min-height: 36px; line-height: 20px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; text-align: left;
           color: var(--secondary-text-color, #727272); cursor: pointer; user-select: none; -webkit-user-select: none;
@@ -5292,6 +5294,8 @@
         "Die Buchungen bleiben nur in Home Assistant. IBANs werden nicht übernommen – nur eine Prüfsumme, um Konten wiederzuerkennen. Gelesen wird nur, Zugangsdaten speichert die Integration nicht.",
         "Keine Steuer-, Rechts- oder Finanzberatung: Die Erkennung arbeitet mit Mustern und kann sich irren – maßgeblich sind Belege und Bescheide.",
         "<b>Speichern:</b> Der gedrückte Knopf blinkt „Wird gespeichert …“ und zeigt danach „✓ Gespeichert“ – klappt es nicht, steht dort rot „✗ Nicht gespeichert“ mit dem Grund darunter.",
+        "<b>Groß ansehen und drucken (neu in 1.66):</b> „Kassenzettel ansehen“ an einer Buchung zeigt den Beleg gleich hier groß, statt in den peBs Assistenten zu springen – ebenso Tankbelege und Belege aus Paperless. Dort gibt es Plus und Minus, zwei Finger zum Zoomen und „Drucken“: Das schickt es direkt an den Drucker zu Hause (Schwarzweiß voreingestellt; Farbe, Seiten und Exemplare wählst du vorher), gespeichert wird nichts. Das Kreuz oder die Zurück-Taste schließt die Ansicht, du bist wieder an derselben Stelle. „Im Assistenten“ springt zum Eintrag im peBs Assistenten (ab 1.127).",
+        "<b>Volle Breite:</b> Die Karte nutzt immer die ganze Breite des Fensters – am Handy, am Tablet und am Rechner.",
         "<b>Markieren und kopieren:</b> Texte und Zahlen lange antippen (Handy, Tablet) oder mit der Maus ziehen bzw. doppelt klicken – dann wie gewohnt kopieren. Solange etwas markiert ist, aktualisiert sich die Karte nicht, damit die Markierung bleibt; danach holt sie es nach. In Diagrammen zeigt ein Tipp auf einen Balken, Punkt oder ein Stück die Werte in einem Zettel: Er bleibt stehen, bis du daneben tippst, lässt sich markieren und hat „Kopieren“ für alles.",
         "<b>Auswahl als helles Feld mit Liste (neu in 1.57):</b> Die Warengruppe bei „Warengruppe → Kategorie“ ist jetzt wie der Zustand ein helles Feld mit dem jetzigen Wert und einem Pfeil – wie „Gerätekategorie“ in der Geräteverwaltung. Antippen klappt direkt darunter die Liste auf, der jetzige Wert ist blau hinterlegt; bei langen Listen grenzt oben ein Suchfeld ein (die Tastatur geht erst auf, wenn du hineintippst). Eine Zeile antippen übernimmt den Wert, noch einmal aufs Feld tippen klappt ohne Änderung zu.",
         "<b>Auswahllisten von A bis Z (neu in 1.53):</b> Auswahllisten mit Namen – zum Beispiel Personen, Kategorien, Konten oder Gruppen – sind alphabetisch sortiert, ebenso die Vorschläge, die beim Tippen in einem Feld erscheinen. Umlaute stehen bei ihrem Grundbuchstaben (Ä bei A), Groß- und Kleinschreibung spielt keine Rolle. Einträge wie „alle“, „automatisch“ oder „bitte wählen“ bleiben oben, ein Eintrag zum Neuanlegen bleibt unten. Listen mit eigener Reihenfolge – Zeiträume, Jahre, Sortierung, Zustand, Einheiten – bleiben, wie sie sind.",
@@ -6725,10 +6729,13 @@
     }
 
     async _a_bondok(dok) {
-      const geoeffnet = await window.pebsAssistent?.oeffnen?.(this._hass, {
+      // ab 1.66.0: gleich hier groß (zoomen, drucken) statt Sprung; „Im Assistenten“ in der Ansicht springt dorthin
+      const sprung = {
         ansicht: "dokument", dokument: dok, titel: "Kassenzettel", zurueck: location.pathname + location.search,
         zurueckText: "Zurück zu den Kontoauszügen", herkunft: "Kontoauszüge",
-      });
+      };
+      if (await window.pebsAssistent?.ansehen?.(this._hass, { dokument: dok, titel: "Kassenzettel", sprung })) return;
+      const geoeffnet = await window.pebsAssistent?.oeffnen?.(this._hass, sprung);
       if (!geoeffnet) this._meldung("Der peBs Assistent ist nicht erreichbar.");
     }
 

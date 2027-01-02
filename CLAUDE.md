@@ -1,5 +1,10 @@
 # Hinweise für Claude
 
+**Erster Schritt bei jeder Änderung** (Regel des Nutzers vom 2.1.2027): die Prüfliste durchgehen – `docs/pruefliste.md` im Repo
+peBs-ha-assistent. Sind alle festen Regeln in dieser Karte enthalten und richtig umgesetzt, und stimmen die Hilfetexte hinter dem
+Fragezeichen noch? Was fehlt oder falsch ist, gleich mit ändern und ihm danach sagen. Schnellprüfung (zeigt nur Abweichungen):
+`python werkzeuge/karten_pruefen.py <Repo-Ordner>` im Repo peBs-ha-assistent.
+
 ## Versionsnummern und Releases
 
 - Umbenannt am 28.12.2026: Das Repo hieß bis dahin `peBs-kontoauszuege`. GitHub leitet alte Adressen weiter; der Marketplace
@@ -880,3 +885,16 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Strom & Wasser und Versicherungen haben noch die ältere `finanzguru.py`, die solche Zeilen still überspringt – beim nächsten Release
   dort mitziehen; gefragt wird nur hier.
 - Tests: `tests/test_importe.py`.
+
+## Volle Breite
+
+Regel des Nutzers (30.12.2026) für alle peBs-Karten: Die Karte nutzt immer die ganze Breite, passend zum Gerät. Keine feste
+Höchstbreite (`max-width` in Pixeln) und kein `margin: 0 auto` am äußeren Rahmen (`:host`, `ha-card`, äußerster Behälter); begrenzt
+werden dürfen nur Teile im Inneren. Steht eine Karte allein auf einer Ansicht, gehört sie in eine Ansicht vom Typ `panel`.
+In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
+
+## „Kassenzettel ansehen“ an Ort und Stelle (ab 1.66.0)
+
+- `_a_bondok` zeigt den Kassenzettel in der gemeinsamen Ansicht des Assistenten (`ansehen` mit `dokument`), statt dorthin zu springen;
+  Feld `sprung` → Knopf „Im Assistenten“ in der Ansicht (ab Assistent 1.127.0). Der Titel einer zugeordneten Rechnung bleibt der
+  Sprung in den Assistenten (Rechnung ↔ Buchung in beide Richtungen).
