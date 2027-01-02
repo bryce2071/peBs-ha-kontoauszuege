@@ -857,7 +857,7 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Dienst `import_gesehen` (importe, probleme, rueckgaengig; ohne Angabe alles); Teile `importe`, `dateien`, `import_probleme` von
   `daten` sind live. Sensor `neue_buchungen` (Attribut `probleme`) – daraus liest peBs Menü-Zahlen (ab 2.20.0) je einen Unterpunkt an
   den Reitern „Buchungen“ und „Import“, die Bereiche der Karte tragen dafür `data-anker="zg:importneu"`/`"zg:importprobleme"`.
-- Karte: `_importNeu` (oben, nur wenn etwas offen ist), `_dateiZeile`, `_problemHtml`, `_neuZahl` (grün = neu, bewusst nicht orange:
+- Karte: `_importProbleme` (oben, nur bei Problemen; der Abschnitt „Neu importiert“ entfiel mit 1.67.2), `_dateiZeile`, `_problemHtml`, `_neuZahl` (grün = neu, bewusst nicht orange:
   Orange zählt im Menü mit), Aktion `importbuchungen` klappt die neuen Buchungen an Ort und Stelle auf. „Letzter Import“ war nach
   jedem Neustart „–“ (stand nur im Arbeitsspeicher), kommt jetzt aus dem Verlauf.
 - Tests: `tests/test_importe.py` (auch der Ablauf im Koordinator); im Test-Browser mit erfundenen Daten bedient und angesehen.
@@ -902,13 +902,15 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
 
 - Wunsch des Nutzers (2.1.2027): Die neue Buchung selbst ist markiert, gibt das an ihr Konto weiter und dieses an den Reiter, „sodass das
   einfach nach oben mitgezählt wird“. Kette: Marke „neu“ an der Buchung → Konto in „Neu dazugekommen“ (oben im Tab „Buchungen“) →
-  Reiter „Buchungen“ → Tab „Kontoauszüge“ → „Finanzen“ links. Jede Stufe ist die Summe darunter; gezählt wird nur auf diesem einen Weg
-  (im Tab „Import“ deshalb grün statt orange, dort zählen nur noch die Probleme).
+  Reiter „Buchungen“ → Tab „Kontoauszüge“ → „Finanzen“ links. Jede Stufe ist die Summe darunter; gezählt wird nur auf diesem einen Weg.
+  Im Tab „Import“ zählen nur die Probleme. Ab 1.67.2 stehen neue Buchungen dort auch nicht mehr oben (Nutzer, 2.1.2027: „da der Import
+  ja fertig ist, müsste er auch nicht mehr angezeigt werden“) – nicht wieder einbauen; die grünen Zahlen in „Status“, „Dateien“ und
+  „Importe“ bleiben zum Nachkontrollieren.
 - `importe.neue(daten)` → Teil `neu` von `daten`: [{konto, ids, summe}], live, A bis Z. Einzeln gesehen: `gesehen_uids` am Import; mit der
-  letzten bekommt der Import `gesehen`. Dienst `import_gesehen` Feld `buchungen`, Antwort `buchungen` für „Rückgängig“. Je Import `offen`.
+  letzten bekommt der Import `gesehen`. Dienst `import_gesehen` Feld `buchungen`, Antwort `buchungen` für „Rückgängig“.
 - Karte: `_neu()` (Menge der Kennungen, daraus entsteht die Marke beim Zeichnen – kein Feld an der Buchung), `_neuAbschnitt`
   (`.neu-ort`: Buchungen klappen auch im Tab „Buchungen“ dort auf statt die Liste zu filtern), `_a_neukonto`, `_a_neugesehen`,
-  `_gesehenSetzen` (gemeinsam mit dem Tab „Import“), `_neuKonto(name)` („3 neu“ an Kontonamen in Auszug, Kachel, Analysen).
+  `_gesehenSetzen` (auch für Probleme im Tab „Import“), `_neuKonto(name)` („3 neu“ an Kontonamen in Auszug, Kachel, Analysen).
 - Tests: `tests/test_importe.py`.
 
 ## Rückweg aus dem peBs Assistenten (Erklärung ab 1.67.1)

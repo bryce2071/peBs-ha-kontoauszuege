@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.67.1";
+  const VERSION = "1.67.2";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -5227,7 +5227,7 @@
       // ab 1.50.0: Fragen an Claude am Reiter, an dem gefragt wurde (ältere ohne Reiter bei der Übersicht)
       const cz = PebsWeitergeben.claudeJeReiter(this, HERKUNFT, TABS.map((t) => t[0]), "uebersicht");
       // ab 1.67.0: neue Buchungen zählen bei „Buchungen“ (Buchung → Konto → Reiter), bei „Import“ nur noch die Probleme
-      const zahlen = { pruefungen: offen, buchungen: this._neu().anzahl, import: this._importOffen().probleme.length };
+      const zahlen = { pruefungen: offen, buchungen: this._neu().anzahl, import: (this._d.import_probleme || []).length };
       const tabs = TABS.map(([id, name, icon]) => `<button data-tab="${id}" class="${this._tab === id ? "an" : ""}"><ha-icon icon="${icon}"></ha-icon>${name}${zahlen[id] ? ` <span class="zahl">${zahlF(zahlen[id])}</span>` : ""}${PebsWeitergeben.claudeZahl(this, cz[id])}</button>`).join("");
       let inhalt = "";
       try {
@@ -5430,7 +5430,7 @@
           "<b>Bereiche und Zahlen (neu in 1.44):</b> Die offenen Hinweise stehen in farbigen Bereichen – rot „Wichtig“, orange „Prüfen“, blau „Hinweise“ –, jeder mit seiner Anzahl in Orange. Zusammen ergeben sie die Zahl am Reiter „Prüfungen“, am Tab „Kontoauszüge“ und ihren Anteil links bei „Finanzen“. Oben steht die Aufteilung, antippen springt zum Bereich.",
           "Unter jedem Hinweis (auch auf der Übersicht): <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b> – mit Text, Quelle und deiner Antwort; als Aufgabe mit Titel = Hinweis und Tag #Finanzen. Danach steht dort „Als Aufgabe angelegt: …“ mit Link – auf jedem Gerät (die Aufgabe merkt sich in peBs Familienaufgaben ab 1.13.0, aus welchem Eintrag sie kommt; erledigt mit „erledigt“ dahinter, gelöscht ohne Hinweis; vorher angelegte nur auf dem Gerät, mit dem sie angelegt wurden).",
           "<b>„Für dich“ (neu in 1.62):</b> Unter den Hinweisen beginnt der Teil „nur zur Information“. An jedem Abschnitt steht in einem farbigen Kasten, ob du etwas tun musst: grün = nichts zu tun, blau = freiwillig, orange = eine Frage wartet.",
-          "<b>Lücken im Export (neu erklärt in 1.62):</b> Zu jeder Buchung steht im Finanzguru-Export der Kontostand danach. Stand vorher plus Buchung muss den neuen Stand ergeben; geht das nicht auf, fehlt dazwischen eine Buchung. Gezeigt wird die Rechnung mit beiden Kontoständen.<ul><li>Lücken der letzten Tage warten auf den nächsten Export, oft liefert die Bank die Buchung noch nach.</li><li>Bleibt eine, kommt die Frage „Fehlt eine Buchung?“ in den Berater, mit den Buchungen dieser Tage.</li><li>Über 2 Jahre alte werden nur noch gezeigt.</li><li>Krypto-Konten (Wallet) werden nicht geprüft, weil dort alles in Euro umgerechnet ist.</li></ul>Bis 1.61 standen hier auch Lücken, die keine waren, und der Betrag konnte falsch sein; dadurch war manchmal auch der Kontostand des letzten Tages falsch.",
+          "<b>Lücken im Export (neu erklärt in 1.62):</b> Zu jeder Buchung steht im Finanzguru-Export der Kontostand danach. Stand vorher plus Buchung muss den neuen Stand ergeben; geht das nicht auf, fehlt dazwischen eine Buchung. Gezeigt wird die Rechnung mit beiden Kontoständen.<ul><li>Lücken der letzten Tage warten auf den nächsten Export, oft liefert die Bank die Buchung noch nach.</li><li>Bleibt eine, kommt die Frage „Fehlt eine Buchung?“ in den Berater, mit den Buchungen dieser Tage.</li><li>Suchen lohnt sich nur in der App der Bank, bei genau diesem Konto: In Finanzguru fehlt die Buchung ja, und derselbe Betrag auf einem anderen Konto gehört zu einer anderen.</li><li>Über 2 Jahre alte werden nur noch gezeigt.</li><li>Krypto-Konten (Wallet) werden nicht geprüft, weil dort alles in Euro umgerechnet ist.</li></ul>Bis 1.61 standen hier auch Lücken, die keine waren, und der Betrag konnte falsch sein; dadurch war manchmal auch der Kontostand des letzten Tages falsch.",
           "<b>Abgleich mit Finanzguru (neu erklärt in 1.62):</b> Finanzguru und diese Integration suchen getrennt nach regelmäßigen Zahlungen. Findet nur einer der beiden etwas, ist das kein Fehler; der Grund steht an jeder Zeile. <b>Kein Vertrag</b> nimmt einen Eintrag aus Fixkosten, nächsten Zahlungen und Vorschau (rückgängig direkt danach oder im Tab „Verträge“ unter „Ignoriert“).",
           "<b>„Ist das ein Vertrag?“ (neu in 1.62):</b> Diese Frage kommt nur, wenn wirklich Zweifel bestehen: erst zwei Zahlungen mit verschiedenen Beträgen ohne Vertragsnummer, oder nur Finanzguru nennt es Vertrag und die Beträge schwanken um mehr als das Doppelte (z. B. Steuererstattungen). Die Zahlungen stehen in der Frage; deine Antwort gilt dauerhaft.",
           "Hinweise und Vorschläge: Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen, Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue oder kleine Abos, doppelte Verträge, Gebühren und Dispo, knapper Kontostand, große Ausgaben.",
@@ -5458,7 +5458,7 @@
           this._d?.ablage?.eingang && `<b>Über den Eingang:</b> Was du in „${esc(this._d.ablage.eingang.text.split(" › ").pop())}“ legst, sieht sich peBs Assistent an. Einen Finanzguru-Export (Name „…-Export-Alle_Buchungen.xlsx“ oder eine Excel-Datei mit dessen Spalten) erkennt er nach etwa ${this._d.ablage.eingang.ruhe_min || 5} Minuten, verschiebt ihn in den Finanzguru-Ordner und lässt ihn hier sofort einlesen – ohne Paperless und ohne Claude. Am Dokument im Assistenten steht danach, wie viele Buchungen neu waren.`,
           this._d?.ablage?.eingang && `Der <b>Finanzguru-Ordner</b> bleibt die Ablage aller Exporte, weil „Alle Exporte neu einlesen“ sie braucht. Hineinlegen kannst du dort weiterhin – dann prüft diese Integration selbst, alle ${this._d.ablage.intervall || 30} Minuten oder sofort mit „Jetzt prüfen“.`,
           "<b>Finanzguru-Ordner aus peBs Ordnerstruktur (neu in 1.13):</b> Ist nichts eingetragen, fragt diese Integration peBs Ordnerstruktur nach dem Ordner für Konten (gemeinsame Bereiche zuerst) – in einem Bereich, der dort noch keine Struktur hat (etwa ein gemeinsamer Ordner vor dem Aufräumen), nach dem vorhandenen Ordner, der zu Konten bzw. Finanzen passt. Liegt dort ein Unterordner mit „finanzguru“ im Namen oder schon ein Export, wird er die Ablage – so findet sie den Ordner auch, nachdem peBs Ordnerstruktur ihn beim Aufräumen verschoben hat. Sonst bleibt es beim bisher gefundenen Ordner; gibt es noch keinen, wird der Konten-Ordner aus peBs Ordnerstruktur die Ablage. Ein eingetragener Ordner geht immer vor.",
-          "<b>Neue Buchungen nachkontrollieren (neu in 1.64):</b> Nach jedem Import steht hier oben „Neu importiert“ mit der grünen Zahl der Buchungen, die wirklich neu dazukamen. „Buchungen ansehen“ klappt sie direkt darunter auf, <b>Gesehen</b> gilt für den ganzen Import (mit „Rückgängig“). Seit 1.67 zählen sie orange am Reiter „Buchungen“, hier zählen nur noch Zeilen mit Problem. Später findest du sie weiter unten über die grüne Zahl bei der Datei oder unter „Importe“. Gemerkt werden die letzten 60 Importe.",
+          "<b>Neue Buchungen nachkontrollieren (neu in 1.67.2):</b> Ist ein Import fertig, stehen seine neuen Buchungen nur noch im Tab „Buchungen“ ganz oben, mit der orangen Zahl und „Gesehen“. Hier oben erscheint nur etwas, wenn es beim Import ein Problem gab, und nur dann bekommt der Reiter „Import“ eine Zahl. Zum Nachsehen bleibt weiter unten die grüne Zahl bei „Letzter Import“, bei jeder Datei und unter „Importe“: Antippen klappt die Buchungen auf, die damals neu waren. Gemerkt werden die letzten 60 Importe.",
           "<b>Dateien im Ordner (neu in 1.64):</b> Je Datei steht, wie viele Buchungen durch sie <b>neu</b> dazukamen (grün), wie viele insgesamt darin stehen (grau) und ob alles lesbar war. Jeder Export enthält alle Buchungen von Anfang an – deshalb sind von über 10.000 meist nur wenige neu. „geändert“ unter „Importe“ zählt Buchungen, die schon da waren und bei denen Finanzguru nur eine Angabe angepasst hat; darunter steht, welche.",
           "<b>Zeilen mit Problem (neu in 1.64):</b> Lässt sich eine Zeile nicht lesen, steht sie unter „Probleme beim Import“ und bei ihrer Datei: mit der Zeilennummer wie in Excel, dem Grund und der ganzen Datenzeile (IBANs verdeckt). Ist nur der Kontostand oder der Kontoname nicht lesbar, kommt die Buchung trotzdem herein, hier genügt „Gesehen“. Steht dieselbe Zeile im nächsten Export wieder, zählt sie nicht noch einmal. Ist eine ganze Datei nicht lesbar, steht sie ebenfalls dort. Dateien, die vor 1.64 eingelesen wurden, sieht die Integration einmal im Hintergrund nach. Je Datei bleiben die ersten 50 solcher Zeilen gespeichert, nur in Home Assistant.",
           "<b>Keine Zeile geht still verloren (neu in 1.65):</b> Ist Buchungstag oder Betrag nicht lesbar, wird daraus keine Buchung – und die Zeile bleibt als Frage im Berater stehen, bis du sie beantwortest (wegklicken geht nicht). Dort steht die ganze Zeile, und was lesbar war, ist im Formular schon eingetragen. Passt genau eine Lücke im Kontostand dazu, schlägt die Integration auch den Betrag vor. „Als Buchung übernehmen …“ legt die Buchung an (Marke „von dir ergänzt“), „Ist keine Buchung“ lässt die Zeile weg; beides lässt sich dort mit „Wieder öffnen“ zurücknehmen. Ist dieselbe Zeile im nächsten Export lesbar, gilt der Export, doppelt zählt nichts. Ob wirklich nichts fehlt, zeigt „Lücken im Export“ im Tab „Prüfungen“: Dort wird jeder Kontostand mit den Buchungen nachgerechnet.",
@@ -7110,10 +7110,10 @@
           ? `Am ${datum(l.nach)} standen <b>${eur(l.vorher, 2)}</b> auf dem Konto. Die nächste Buchung am ${datum(l.bis)} geht aber von <b>${eur(l.weiter, 2)}</b> aus. Dazwischen ${ab ? "gingen" : "kamen"} also <b>${betrag}</b> ${ab ? "ab" : "dazu"}, und dazu steht im Export keine Buchung.`
           : `Zwischen ${datum(l.nach)} und ${datum(l.bis)} passt der Kontostand nicht zu den Buchungen.`;
         const tun = l.lage === "wartet"
-          ? this._fuerDich("nichts", "Nichts zu tun. Die Buchungen sind ganz neu oder erst angekündigt, oft liefert die Bank die fehlende noch nach. Mit dem nächsten Export wird neu gerechnet; bleibt die Lücke, kommt eine Frage in den Berater.")
+          ? this._fuerDich("nichts", "Nichts zu tun. Die Buchungen sind ganz neu oder erst angekündigt, oft liefert die Bank die fehlende noch nach. Mit dem nächsten Export wird neu gerechnet; bleibt die Lücke, kommt eine Frage in den Berater. In Finanzguru zu suchen bringt nichts, dort fehlt sie ja – zu sehen ist sie nur in der App der Bank, bei diesem Konto. Derselbe Betrag auf einem anderen Konto ist eine andere Buchung.")
           : l.lage === "alt" ? this._fuerDich("nichts", "Nichts zu tun. An den heutigen Zahlen ändert das nichts mehr.")
             : l.lage === "zeile" ? this._fuerDich("frage", `Die Buchung steht im Export, aber in einer Zeile, die ich nicht ganz lesen kann. Ergänze sie ${this._imBerater() ? "im Berater" : "im Tab „Import“"}, dann geht der Kontostand wieder auf.`)
-            : offen ? this._fuerDich("frage", `In der Banking-App in diesen Tagen nach ${betrag} sehen und die Frage ${this._imBerater() ? "im Berater" : "oben"} beantworten.`)
+            : offen ? this._fuerDich("frage", `In der App der Bank (nicht in Finanzguru, dort fehlt sie ja) bei diesem Konto in diesen Tagen nach ${betrag} sehen und die Frage ${this._imBerater() ? "im Berater" : "oben"} beantworten.`)
               : this._fuerDich("nichts", "Nichts zu tun, das hast du schon beantwortet.");
         return `<div class="pr-karte"><div class="n">${esc(l.konto)}: ${ab ? "Abbuchung" : "Gutschrift"} über ${betrag} fehlt${marke}</div>
           <div class="u">${rechnung}</div>${tun}
@@ -7430,13 +7430,6 @@
         </div></div></div>`;
     }
 
-    /* Ab 1.64.0: neue Buchungen und Zeilen mit Problem nachkontrollieren (importe.py), bis sie als gesehen markiert sind. Ab
-       1.67.0 zählen die neuen am Reiter „Buchungen“ (_neuAbschnitt), hier stehen sie nur grün. Die Anker „zg:…“ braucht peBs
-       Menü-Zahlen. */
-    _importOffen() {
-      return { neu: (this._d?.importe || []).filter((i) => i.offen), probleme: this._d?.import_probleme || [] };
-    }
-
     /* Neue Buchungen (ab 1.67.0, Wunsch vom 2.1.2027): Jede trägt die Marke „neu“, zählt an ihrem Konto, das Konto am Reiter
        „Buchungen“ und der am Tab und im Menü (peBs Menü-Zahlen) – bis „Gesehen“. Daten: Teil „neu“ (importe.neue). */
     _neu() {
@@ -7480,19 +7473,13 @@
       return (i.uids || []).length ? `<button class="neu-zahl" data-aktion="importbuchungen|${esc(i.id)}|${ort}" aria-label="${zahlF(i.neu)} neue Buchungen ansehen">+${zahlF(i.neu)}</button>` : `<span class="neu-zahl">+${zahlF(i.neu)}</span>`;
     }
 
-    _importNeu() {
-      const { neu, probleme } = this._importOffen();
-      const anzahl = neu.reduce((n, i) => n + i.offen, 0);
-      const wort = (n) => (n === 1 ? "1 neue Buchung" : `${zahlF(n)} neue Buchungen`);
-      return `${neu.length ? `<section class="g-bereich" style="--f:${GRUEN}"><h3><ha-icon icon="mdi:playlist-plus"></ha-icon>Neu importiert<span class="neu-zahl">+${zahlF(anzahl)}</span></h3>
-          <div class="klein">Diese Buchungen zählen orange am Reiter „Buchungen“ und stehen dort oben nach Konto.</div>
-          ${neu.map((i) => `<div class="imp-karte"><div><b>${wort(i.uids.length)}</b>${i.offen < i.uids.length ? ` <span class="klein">· davon ${zahlF(i.offen)} noch nicht angesehen</span>` : ""}</div>
-            <div class="klein">aus ${esc(i.datei)} · eingelesen ${zeit(i.zeit)} · ${inDatei(i)}${ok(i.probleme) ? (i.probleme ? ` · <span class="minus">${i.probleme === 1 ? "1 Zeile" : `${zahlF(i.probleme)} Zeilen`} mit Problem</span>` : ` · <span class="plus">✓ ohne Probleme</span>`) : ""}</div>
-            <div class="knoepfe"><button class="haupt" data-aktion="importbuchungen|${esc(i.id)}|neu"><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${i.uids.length === 1 ? "Buchung" : "Buchungen"} ansehen</button><button data-aktion="importgesehen|${esc(i.id)}"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div></div>`).join("")}
-          ${neu.length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}
-        ${probleme.length ? `<section class="g-bereich" style="--f:${ROT}" data-anker="zg:importprobleme"><h3><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Probleme beim Import<span class="g-zahl">${zahlF(probleme.length)}</span>${this._cz(probleme.map((p) => `import:${p.kennung}`))}</h3>
-          ${probleme.map((p) => `<div class="imp-karte">${this._problemHtml(p)}${!p.zeile || p.uebernommen ? `<div class="knoepfe"><button data-aktion="importgesehen|${esc(p.kennung)}|problem"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div>` : this._imBerater() ? `<div class="knoepfe"><button class="haupt" data-aktion="berater|${esc(p.kennung)}|import_zeilen"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button></div>` : ""}${this._problemWg(p)}</div>`).join("")}
-          ${probleme.filter((p) => p.zeile && p.uebernommen).length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle|problem"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}`;
+    /* Ab 1.64.0: Zeilen mit Problem, bis sie gesehen bzw. beantwortet sind (importe.py). Ab 1.67.2 steht oben nur noch das –
+       neue Buchungen gibt es allein unter „Buchungen“ (_neuAbschnitt). Die Anker „zg:…“ braucht peBs Menü-Zahlen. */
+    _importProbleme() {
+      const probleme = this._d?.import_probleme || [];
+      return `${probleme.length ? `<section class="g-bereich" style="--f:${ROT}" data-anker="zg:importprobleme"><h3><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Probleme beim Import<span class="g-zahl">${zahlF(probleme.length)}</span>${this._cz(probleme.map((p) => `import:${p.kennung}`))}</h3>
+          ${probleme.map((p) => `<div class="imp-karte">${this._problemHtml(p)}${!p.zeile || p.uebernommen ? `<div class="knoepfe"><button data-aktion="importgesehen|${esc(p.kennung)}"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div>` : this._imBerater() ? `<div class="knoepfe"><button class="haupt" data-aktion="berater|${esc(p.kennung)}|import_zeilen"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button></div>` : ""}${this._problemWg(p)}</div>`).join("")}
+          ${probleme.filter((p) => p.zeile && p.uebernommen).length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}`;
     }
 
     // Eine Zeile der Datei, die nicht (ganz) lesbar war: Nummer wie in Excel, Grund, Folge und die Datenzeile selbst
@@ -7529,16 +7516,13 @@
       if (i) this._zuBuchungen({ ids: i.uids, zeitraum: "alle", hinweis: `Neu aus ${i.datei}` });
     }
 
-    async _a_importgesehen(id, art, knopf) {
-      const { neu, probleme } = this._importOffen();
-      const ids = id !== "alle" ? [id] : art === "problem" ? probleme.map((p) => p.kennung) : neu.map((i) => i.id);
-      await this._gesehenSetzen(art === "problem" ? { importe: [], probleme: ids } : { importe: ids, probleme: [] }, knopf,
-        art === "problem" ? "Als gesehen markiert. Die Zeilen stehen weiter unter „Dateien im Ordner“." : "Als gesehen markiert. Die Buchungen stehen weiter unter „Importe“.",
-        (e) => e.aktion?.startsWith("importbuchungen|") && e.aktion.endsWith("|neu"));
+    async _a_importgesehen(id, _, knopf) {
+      const ids = id === "alle" ? (this._d?.import_probleme || []).filter((p) => p.zeile && p.uebernommen).map((p) => p.kennung) : [id];
+      await this._gesehenSetzen({ importe: [], probleme: ids }, knopf, "Als gesehen markiert. Die Zeilen stehen weiter unter „Dateien im Ordner“.");
     }
 
     // Dienst import_gesehen mit „Rückgängig“; zu(e) = diese aufgeklappten Bereiche gehen mit weg
-    async _gesehenSetzen(daten, knopf, text, zu) {
+    async _gesehenSetzen(daten, knopf, text, zu = () => false) {
       await this._sp.speichern(knopf, async () => {
         try {
           const r = await this._dienst("import_gesehen", daten);
@@ -7574,7 +7558,7 @@
       const dateien = d.dateien || [];
       const letzter = importe[0];
       return `
-        ${this._importNeu()}
+        ${this._importProbleme()}
         ${this._ablageBox()}
         <div class="box">
           <b>So kommt ein neuer Export hinein</b>

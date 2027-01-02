@@ -90,8 +90,10 @@ def luecken(liste: list[dict[str, Any]]) -> list[dict[str, Any]]:
                       f"{d(lu['bis'])} geht aber von {eur(lu['weiter'])} aus. Dazwischen {'gingen' if ab else 'kamen'} also "
                       f"{eur(betrag)} {'ab' if ab else 'dazu'}, zu denen im Finanzguru-Export keine Buchung steht. Auf dem "
                       f"Konto selbst fehlt nichts – nur hier fehlen {eur(betrag)} bei den "
-                      f"{'Ausgaben' if ab else 'Einnahmen'}. Was du tun kannst: in der Banking-App in diesen Tagen "
-                      f"nach {eur(betrag)} sehen. Kennst du die Buchung oder ist sie dir egal, „Erledigt“ antippen.",
+                      f"{'Ausgaben' if ab else 'Einnahmen'}. Was du tun kannst: in der App der Bank (nicht in "
+                      f"Finanzguru, dort fehlt sie ja) bei diesem Konto in diesen Tagen nach {eur(betrag)} sehen. Derselbe "
+                      f"Betrag auf einem anderen Konto ist eine andere Buchung. Kennst du die Buchung oder ist sie dir egal, "
+                      f"„Erledigt“ antippen.",
                       datum=lu["bis"], betrag=lu["differenz"], konto=konto,
                       # die vorhandenen Buchungen des Kontos rund um die Lücke (letzter passender Tag bis Lücke)
                       filter={"konto": konto, "von": lu["nach"], "bis": lu["bis"]}))

@@ -106,7 +106,7 @@ def test_neue_buchungen_je_konto_und_einzeln_gesehen():
     _import(d, 1, erg, "2026-12-01T10:00:00+01:00")
     je = im.neue(d)
     assert [(x["konto"], len(x["ids"])) for x in je] == [("Karte", 1), ("Musterbank Giro", 2)]
-    assert sum(len(x["ids"]) for x in je) == im.offen(d)["neu"] == im.uebersicht(d)[0]["offen"] == 3
+    assert sum(len(x["ids"]) for x in je) == im.offen(d)["neu"] == 3
     assert je[1]["summe"] == round(sum(d["buchungen"][u]["betrag"] for u in je[1]["ids"]), 2)
     # eine Buchung, dann das ganze Konto, dann der Rest: erst danach gilt der Import als angesehen
     eine = je[1]["ids"][0]

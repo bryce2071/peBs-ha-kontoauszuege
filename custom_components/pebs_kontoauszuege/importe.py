@@ -104,7 +104,7 @@ def uebersicht(daten: dict[str, Any], anzahl: int = 15) -> list[dict[str, Any]]:
     for i in reversed([i for n, i in enumerate(alle) if n >= len(alle) - anzahl or not i.get("gesehen")]):
         uids = _gueltige(daten, i)
         aus.append({**{k: v for k, v in i.items() if k != "gesehen_uids"}, "id": kennung(i), "uids": uids,
-                    "offen": len(_ungesehen(daten, i)), "ersetzt": len(i.get("uids") or []) - len(uids)})
+                    "ersetzt": len(i.get("uids") or []) - len(uids)})
     return aus
 
 
