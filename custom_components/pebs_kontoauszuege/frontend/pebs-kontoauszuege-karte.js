@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.69.0";
+  const VERSION = "1.69.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -5209,12 +5209,30 @@
       karte.innerHTML = html;
     }
 
+    /* Reiterleiste (ab 1.69.1): Sie ist auf schmalen Geräten breiter als der Bildschirm. Nach dem Neuzeichnen bleibt sie, wo sie
+       war, und nach einem Wechsel rückt sie nur so weit, dass der gewählte Reiter ganz zu sehen ist – vorher sprang sie jedes Mal
+       an den Anfang, und der gewählte Reiter war weg. */
+    _reiterHalten(links) {
+      const leiste = this.shadowRoot.querySelector(".tabs");
+      if (!leiste) return;
+      leiste.scrollLeft = links;
+      if (this._tabGezeigt === this._tab) return;
+      const an = leiste.querySelector("button.an");
+      if (!an || !leiste.clientWidth) return; // noch nicht im Bild – beim nächsten Zeichnen
+      this._tabGezeigt = this._tab;
+      const l = leiste.getBoundingClientRect();
+      const a = an.getBoundingClientRect();
+      if (a.left < l.left + 12) leiste.scrollLeft -= l.left + 12 - a.left;
+      else if (a.right > l.right - 12) leiste.scrollLeft += a.right - l.right + 12;
+    }
+
     _darstellen() {
       if (this._mk.halten(() => this._darstellen())) return;
       const root = this.shadowRoot;
       if (!this._c) return;
       const tipAlt = root.querySelector(".inhalt");
       const scroll = tipAlt ? tipAlt.scrollTop : 0;
+      const leisteLinks = root.querySelector(".tabs")?.scrollLeft || 0;
       if (this._fehler && !this._d) {
         this._inKarte(`<div class="fehler">${esc(this._fehler)}</div>`);
         return;
@@ -5252,6 +5270,7 @@
       const neu = root.querySelector(".inhalt");
       this._einZeichnen();
       if (neu) neu.scrollTop = scroll;
+      this._reiterHalten(leisteLinks);
       requestAnimationFrame(() => this._zeichnen());
     }
 
@@ -5400,7 +5419,7 @@
         ],
         vertraege: [
           CLAUDE_HILFE,
-          "<b>Der Reiter hieß bis 1.68 „Verträge“:</b> Hier steht alles, was regelmäßig wiederkommt: Verträge, Abos, Beiträge, Gehalt und der Steuerausgleich. Das meiste davon sind Verträge; was keiner ist, trägt die Marke „kein Vertrag“. An einer Buchung heißt die Marke jetzt „regelmäßig“.",
+          "<b>Der Reiter hieß bis 1.68 „Verträge“:</b> Hier steht alles, was regelmäßig wiederkommt: Verträge, Abos, Beiträge, Gehalt und der Steuerausgleich. Das meiste davon sind Verträge; was keiner ist, trägt die Marke „kein Vertrag“. An einer Buchung heißt die Marke jetzt „regelmäßig“. Passt die Leiste der Reiter nicht ganz ins Bild, schiebst du sie mit dem Finger; der gewählte Reiter bleibt beim Tippen sichtbar (seit 1.69.1).",
           "<b>Regelmäßig, aber kein Vertrag (neu in 1.68):</b> Der Steuerausgleich kommt jedes Jahr, aber mit anderem Betrag, und mal bekommst du etwas, mal zahlst du.<ul><li>Erwartet wird immer der <b>letzte Betrag</b>, auch sein Plus oder Minus. Kommt die nächste Buchung, gilt ab da deren Betrag.</li><li>Erstattungen und Nachzahlungen stehen in <b>einem</b> Eintrag; „zusammen“ rechnet Plus und Minus gegeneinander.</li><li>Zahlungen von und an das Finanzamt zur Einkommensteuer erkennt die Karte von selbst. Kfz-Steuer, Grundsteuer, Vorauszahlungen und andere Zahlungen an die Landeskasse (seit 1.69) gehören nicht dazu.</li><li>Jeden anderen Eintrag stellst du um: aufklappen, Haken bei „kein Vertrag“, Speichern. Haken weg und Speichern macht es rückgängig.</li><li>Kommt sie später als sonst, wartet die Karte so lange, wie die Termine bisher schwankten. Danach steht „Noch nicht da: …“ bei den Hinweisen, ohne Warnung.</li></ul>Auch bei Verträgen mit wechselndem Betrag gilt jährlich und halbjährlich jetzt die letzte Zahlung; vorher war es der mittlere Wert der letzten drei.",
           "<b>Krypto-Sparplan nur einmal (neu in 1.48):</b> Gutschriften im Wallet (z. B. „Bitcoin Wallet“), die zu einem Kauf bei der Börse gehören, sind keine eigenen Verträge mehr („Unbekannt“, Kapitalerträge) und zählen nicht mehr bei den festen Einnahmen. Der Sparplan steht nur noch als Kauf da – mehr dazu im Tab „Buchungen“ unter „So funktioniert's“.",
           "Fixkosten je Monat und Jahr, feste Einnahmen, Sparraten und Abos; „Ausgeblieben“ zählt Einträge, deren Zahlung fehlt.",

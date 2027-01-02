@@ -950,6 +950,8 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
 - Karte: Marke „kein Vertrag“, `_vSumme` (Saldo mit Vorzeichen), Terminzeile und Kalender „wie zuletzt, kann Plus oder Minus
   werden“. „Kein Vertrag“ heißt jetzt „Einzelfall“ (weiter `ignorieren`).
 - Tests: `tests/test_regelbuchung.py`.
+- Reiterleiste (ab 1.69.1, `_reiterHalten`): Mit dem längeren Namen ist sie rund 1080 px breit und passt auf dem Tablet neben dem Menü
+  nicht mehr ganz hin. Sie behält beim Neuzeichnen ihre Stelle und zeigt nach einem Wechsel den gewählten Reiter ganz.
 
 - Ab 1.68.1: auch unter „Kartenzahlung laut Bon, aber keine Buchung“ (Kassenzettel, Reiter „Kategorien“) steht der Kasten
   „Für dich“. In den anderen Karten ist er seit dem 2.1.2027 der gemeinsame Baustein `PebsFuerDich`; hier bleibt `_fuerDich`.
