@@ -857,3 +857,26 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   Orange zählt im Menü mit), Aktion `importbuchungen` klappt die neuen Buchungen an Ort und Stelle auf. „Letzter Import“ war nach
   jedem Neustart „–“ (stand nur im Arbeitsspeicher), kommt jetzt aus dem Verlauf.
 - Tests: `tests/test_importe.py` (auch der Ablauf im Koordinator); im Test-Browser mit erfundenen Daten bedient und angesehen.
+
+## Keine Zeile still weglassen (ab 1.65.0, Grundregel)
+
+- Grundregel des Nutzers (2.1.2027), „die immer zu beachten ist bei allem, was du machst“: niemals eine Zeile, die nicht lesbar
+  ist, weglassen, ohne ihn zu fragen – sonst gehen Buchungen verloren. Ziel dahinter: Die Summe je Konto soll der in seiner
+  Banking-App entsprechen. Gilt für jedes Einlesen in jeder peBs-Integration. Neue Leser also nie mit `continue` oder
+  `return None` still überspringen, sondern zählen, merken und fragen.
+- `finanzguru.lesen`: Zeilen ohne Buchung stehen **alle** in `probleme` (`MAX_OHNE` nur gegen ganz kaputte Dateien) und tragen
+  `teil` (`_buchung(roh, teil=True)`, das Lesbare). Gleich aussehende Zeilen bekommen eigene Kennungen (`-2`, `-3` …).
+  `MAX_PROBLEME` gilt nur noch für übernommene Zeilen mit fehlender Angabe.
+- `importe.py`: `daten["import_zeilen"]` = {Kennung: {art buchung|keine, uid, zeit}}. `antwort` (dazu „bekannt“ = die Buchung mit
+  dieser ID steht aus einem früheren Export schon da), `zeilen_offen`, `zeile_uebernehmen` (gleicher Tag, Konto und Betrag schon da:
+  `frage`, dann mit `trotzdem`), `zeile_keine`, `zeile_offen` (nimmt auch die Buchung zurück). „Gesehen“ und „Alle als gesehen“ wirken
+  auf solche Zeilen nie, auf eine ganze unlesbare Datei nur einzeln.
+- `behalten` → `zusammenfuehren(…, behalten)`: Ihre Buchungen gelten nicht als entfernt, solange die Zeile im Export unlesbar
+  dasteht. Wird sie lesbar, gilt der Export (`von_hand` fällt weg, Tag und Betrag von dort) – erkannt an ID oder Inhalt, nichts doppelt.
+- Frage im Berater: eigene Gruppe `import_zeilen` (`assistent.zeilen_gruppe`) mit ganzer Zeile und Formular. `luecke_zu`: Passt genau
+  eine Lücke im Kontostand, ist der Betrag vorgeschlagen; die Lücke bekommt `lage` „zeile“ und fragt nicht selbst (jedes Thema nur
+  einmal, `pruefungen.luecken_einordnen(…, zeilen)`).
+- `teil` geht nie an die Karte (Prüfsummen der Konten). Karte: `berater|<Kennung>|import_zeilen`, Marke „von dir ergänzt“ (`von_hand`).
+- Strom & Wasser und Versicherungen haben noch die ältere `finanzguru.py`, die solche Zeilen still überspringt – beim nächsten Release
+  dort mitziehen; gefragt wird nur hier.
+- Tests: `tests/test_importe.py`.

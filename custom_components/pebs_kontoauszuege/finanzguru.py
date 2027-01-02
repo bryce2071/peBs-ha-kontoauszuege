@@ -66,6 +66,8 @@ JE_JAHR = {"monatlich": 12, "zweimonatlich": 6, "vierteljährlich": 4, "halbjäh
 DATEI = re.compile(r"export[-_ ]?alle[-_ ]?buchungen[^/]*\.xlsx$|finanzguru[^/]*\.xlsx$", re.IGNORECASE)
 MAX_GROESSE = 40 * 1024 * 1024
 MAX_PROBLEME = 50  # so viele Zeilen mit Problem werden je Datei mit ihren Daten gemerkt (gezählt werden alle)
+# ab 1.65.0: Zeilen ohne Buchung werden alle gemerkt (nie still weglassen), nur gegen ganz kaputte Dateien begrenzt
+MAX_OHNE = 1000
 
 
 class ExportFehler(Exception):
@@ -252,7 +254,8 @@ def lesen(daten: bytes) -> dict[str, Any]:
     """Excel-Datei → ``{"buchungen": [...], "fehlende_spalten": [...]}``; jede Buchung als Dict der Felder.
 
     Dazu, was beim Lesen nicht ging: ``zeilen`` (Datenzeilen in der Datei), ``probleme`` (je Zeile Nummer, Grund, Datenzeile,
-    höchstens ``MAX_PROBLEME``), ``probleme_anzahl`` und ``nicht_uebernommen`` (Zeilen, aus denen keine Buchung wurde).
+    höchstens ``MAX_PROBLEME``), ``probleme_anzahl`` und ``nicht_uebernommen`` (Zeilen, aus denen keine Buchung wurde – sie
+    stehen alle in ``probleme`` und tragen ``teil``, das Lesbare daraus, für die Frage im Berater).
     """
     if not daten or daten[:2] != b"PK":
         raise ExportFehler("Keine Excel-Datei (xlsx).")
@@ -272,6 +275,7 @@ def lesen(daten: bytes) -> dict[str, Any]:
                 buchungen: list[dict[str, Any]] = []
                 probleme: list[dict[str, Any]] = []
                 zeilen = anzahl = ohne = 0
+                gleiche: dict[str, int] = {}  # mehrere Zeilen mit demselben Inhalt bleiben mehrere Fragen
                 for nr, zeile in _zeilen(f, strings):
                     if kopf is None:
                         k = {i: SPALTEN[_kopf(w)] for i, w in zeile.items() if _kopf(w) in SPALTEN}
@@ -291,9 +295,14 @@ def lesen(daten: bytes) -> dict[str, Any]:
                     gruende = _zeilen_probleme(roh, b is not None)
                     if gruende:
                         anzahl += 1
-                        if len(probleme) < MAX_PROBLEME:
+                        if (ohne <= MAX_OHNE) if b is None else (anzahl - ohne <= MAX_PROBLEME):
                             probleme.append({"zeile": nr, "gruende": gruende, "uebernommen": b is not None,
-                                             "daten": _datenzeile(titel, zeile), "kennung": _problem_kennung(roh, gruende)})
+                                             "daten": _datenzeile(titel, zeile), "kennung": _problem_kennung(roh, gruende),
+                                             **({} if b else {"teil": _buchung(roh, teil=True)})})
+                            k = probleme[-1]["kennung"]
+                            gleiche[k] = gleiche.get(k, 0) + 1
+                            if not b and gleiche[k] > 1:
+                                probleme[-1]["kennung"] = f"{k}-{gleiche[k]}"
     except (zipfile.BadZipFile, ET.ParseError, KeyError) as err:
         raise ExportFehler(f"Datei nicht lesbar ({err}).") from err
     if kopf is None:
@@ -358,14 +367,15 @@ def _problem_kennung(roh: dict[str, Any], gruende: list[str]) -> str:
     return hashlib.sha256("|".join([*gruende, *teile]).encode()).hexdigest()[:12]
 
 
-def _buchung(roh: dict[str, Any]) -> dict[str, Any] | None:
+def _buchung(roh: dict[str, Any], teil: bool = False) -> dict[str, Any] | None:
+    """Eine Zeile als Buchung – None ohne lesbaren Tag oder Betrag; mit ``teil`` trotzdem das, was lesbar ist."""
     datum = _datum(roh.get("datum"))
     betrag = _zahl(roh.get("betrag"))
-    if not datum or betrag is None:
+    if not teil and (not datum or betrag is None):
         return None
     turnus = _kopf(roh.get("turnus"))
     return {
-        "datum": datum, "betrag": round(betrag, 2), "konto": konto_name(roh.get("konto")),
+        "datum": datum, "betrag": None if betrag is None else round(betrag, 2), "konto": konto_name(roh.get("konto")),
         "kontostand": _zahl(roh.get("kontostand")), "gegenpartei": ohne_iban(_text(roh.get("gegenpartei"), 80)),
         "zweck": ohne_iban(_text(roh.get("zweck"), 300)), "glaeubiger": _text(roh.get("glaeubiger"), 40),
         "haupt": _text(roh.get("haupt"), 60), "unter": _text(roh.get("unter"), 60),

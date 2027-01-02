@@ -88,6 +88,7 @@ LEER: dict[str, Any] = {
     "dateien": {},
     "importe": [],  # Verlauf der Importe (ab 1.64.0 mit uids, gesehen – importe.py)
     "import_gesehen": [],  # ab 1.64.0: Kennungen angesehener Import-Probleme
+    "import_zeilen": {},  # ab 1.65.0: Antworten zu unlesbaren Zeilen {Kennung: {art, uid, zeit}} (importe.py)
     "stand": None,  # Datum des neuesten Exports
     "ordner": {},  # {zeit, liste} – automatisch gefundene Ordner
     # namen: [{gegenpartei, name}] – eigener Name für alle Buchungen einer Gegenpartei
@@ -408,7 +409,8 @@ class Kontoauszuege:
             return None
         liste = gelesen["buchungen"]
         stand = finanzguru.stand(liste, d["pfad"]) or self._heute()
-        zahlen = await self.hass.async_add_executor_job(bu.zusammenfuehren, self.daten["buchungen"], liste, stand)
+        zahlen = await self.hass.async_add_executor_job(bu.zusammenfuehren, self.daten["buchungen"], liste, stand,
+                                                        im.behalten(self.daten, gelesen))
         vorher = self.daten["dateien"].get(d["pfad"]) or {}
         self.daten["dateien"][d["pfad"]] = {"etag": d["etag"] or d["geaendert"], "stand": stand,
                                             "leser": LESER_VERSION, "zeit": self._jetzt(), "da": True,
@@ -428,10 +430,11 @@ class Kontoauszuege:
         """Dateien, die vor 1.64.0 eingelesen wurden, einmal auf Zeilen mit Problem durchsehen – ohne die Buchungen noch
         einmal zu übernehmen. Einzeln mit Pause, damit Home Assistant dabei flüssig bleibt; was nicht klappt, kommt beim
         nächsten Zeitplan dran."""
-        offen = [p for p, e in self.daten["dateien"].items() if e.get("da") and e.get("etag") and "probleme_anzahl" not in e]
+        offen = [p for p, e in self.daten["dateien"].items() if im.nachzupruefen(e)]
         zugang = quellen.webdav_zugang(self.hass, self.opt.get(CONF_WEBDAV)) if offen else None
         if not zugang:
             return
+        vorher = len(im.zeilen_offen(self.daten))
         for pfad in sorted(offen, key=lambda p: finanzguru.export_datum(p) or "", reverse=True):
             if not self._abmelden or self.hass.is_stopping:
                 return
@@ -442,11 +445,13 @@ class Kontoauszuege:
                 _LOGGER.debug("Nachprüfen von %s: %s", pfad, err)
                 continue
             e = self.daten["dateien"].get(pfad)
-            if e is not None and "probleme_anzahl" not in e:
+            if e is not None and im.nachzupruefen(e):
                 e.update(im.datei_angaben(gelesen, e.get("neu") or 0))
                 self._speichern_spaeter()
                 async_dispatcher_send(self.hass, SIGNAL_NEU)
             await asyncio.sleep(NACHPRUEFEN_PAUSE_S)
+        if len(im.zeilen_offen(self.daten)) != vorher:  # Lücken im Kontostand den Zeilen zuordnen
+            await self.async_berechnen("Zeilen nachgeprüft")
 
     async def async_import_gesehen(self, importe: list[str] | None, probleme: list[str] | None, zurueck: bool
                                    ) -> dict[str, Any]:
@@ -808,6 +813,8 @@ class Kontoauszuege:
                 "bekannte_vertraege": copy.deepcopy(self.daten["vertraege_bekannt"]),
                 "puffer": float(self.opt.get(CONF_PUFFER) or 0), "ablage": self._ablage_ziel(),
                 "bestellungen": abgleich, "einkaeufe": einkauf,
+                # ab 1.65.0: unlesbare Zeilen im Export – die Lücke dazu fragt nicht noch einmal
+                "zeilen": [{**(p.get("teil") or {}), "kennung": p["kennung"]} for p in im.zeilen_offen(self.daten)],
                 "tanken": {"tankungen": self._tankungen, "offen": self._tank_offen}}
 
     def _ablage_ziel(self) -> str:
@@ -1045,20 +1052,48 @@ class Kontoauszuege:
     # ------------------------------------------------------------------ peBs Assistent „Zu entscheiden“ (ab 1.55.0)
 
     def assistent_offen(self, mit_verworfen: bool = False) -> dict[str, Any]:
-        """Die Hinweise als Gruppe für „Zu entscheiden“ im peBs Assistenten."""
+        """Die Hinweise als Gruppe für „Zu entscheiden“ im peBs Assistenten, davor unlesbare Zeilen im Export (ab 1.65.0)."""
         liste = (self.ergebnis or {}).get("hinweise") or []
-        return {"ok": True, "name": NAME,
-                "gruppen": self.lernen.gruppen(assi.gruppen(liste, self._heute(), mit_verworfen, self._buchungen_zu), liste)}
+        gruppen = self.lernen.gruppen(assi.gruppen(liste, self._heute(), mit_verworfen, self._buchungen_zu), liste)
+        zeilen = im.zeilen_offen(self.daten)
+        fertig = im.zeilen_beantwortet(self.daten) if mit_verworfen else []
+        if zeilen or fertig:
+            luecken = ((self.ergebnis or {}).get("pruefungen") or {}).get("luecken") or []
+            konten = [k["name"] for k in (self.ergebnis or {}).get("konten") or []]
+            gruppen = [assi.zeilen_gruppe(zeilen, fertig, lambda t: im.luecke_zu(t, luecken), konten, self._heute()), *gruppen]
+        return {"ok": True, "name": NAME, "gruppen": gruppen}
+
+    async def _zeile_entscheiden(self, kennung: str, aktion: str, werte: dict[str, Any], trotzdem: bool) -> dict[str, Any]:
+        """Antwort zu einer unlesbaren Zeile (ab 1.65.0)."""
+        async with self._sperre:
+            if aktion == "uebernehmen":
+                r = im.zeile_uebernehmen(self.daten, kennung, werte, self._jetzt(), trotzdem)
+            elif aktion == "keine_buchung":
+                r = im.zeile_keine(self.daten, kennung, self._jetzt())
+            elif aktion == "offen":
+                r = im.zeile_offen(self.daten, kennung)
+            else:
+                return {"ok": False, "fehler": f"Unbekannte Aktion „{aktion}“."}
+            if not r.get("ok"):
+                return r
+            await self.speicher.async_save(self.daten)
+        if aktion == "keine_buchung":
+            async_dispatcher_send(self.hass, SIGNAL_NEU)
+        else:
+            await self.async_berechnen("Zeile aus dem Export beantwortet")
+        return r
 
     def _buchungen_zu(self, f: dict[str, Any]) -> dict[str, Any]:
         """Buchungen zu einem Hinweis (ab 1.60.0) – dieselbe Suche wie in der Karte."""
         return bu.suchen(list(self.vorbereitet or []), f)
 
     async def async_assistent_entscheiden(self, gruppe: str, eid: str, aktion: str,
-                                          werte: dict[str, Any] | None) -> dict[str, Any]:
+                                          werte: dict[str, Any] | None, trotzdem: bool = False) -> dict[str, Any]:
         """Antwort aus „Zu entscheiden“ – derselbe Weg wie die Karte (``async_antwort`` bzw. ``async_vertrag``)."""
         if gruppe == ln.GRUPPE:  # „Was bedeutet deine Antwort …?“ (lernen.py)
             return await self.lernen.entscheiden(eid, aktion)
+        if gruppe == assi.GRUPPE_ZEILEN:
+            return await self._zeile_entscheiden(eid, aktion, werte or {}, trotzdem)
         if gruppe != assi.GRUPPE_HINWEISE:
             return {"ok": False, "fehler": f"Unbekannter Bereich „{gruppe}“."}
         h = self._hinweis(eid)

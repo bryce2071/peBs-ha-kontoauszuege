@@ -375,7 +375,8 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
     # Prüfungen und Hinweise
     puffer = float(kontext.get("puffer") or 0)
     # ab 1.62.0: gerade erst entstandene Lücken warten auf den nächsten Export, statt zu fragen
-    luecken = pruefungen.luecken_einordnen(s, stand, str(kontext.get("stand") or heute)[:10])
+    luecken = pruefungen.luecken_einordnen(s, stand, str(kontext.get("stand") or heute)[:10],
+                                            kontext.get("zeilen"))
     hinweise = (pruefungen.export_alt(kontext.get("stand"), heute, kontext.get("ablage") or "")
                 + pruefungen.ruecklastschriften(buchungen, stand)
                 + pruefungen.vertragshinweise(liste, stand)

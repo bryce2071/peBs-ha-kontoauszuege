@@ -224,7 +224,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             if t == "dateien":
                 return importe.dateien(ka.daten)
             if t == "import_probleme":
-                return importe.probleme_offen(ka.daten)
+                return [{k: v for k, v in p.items() if k != "teil"} for p in importe.probleme_offen(ka.daten)]
             if t == "google":  # Zuordnung aus der letzten Auswertung, Stand des Abrufs live
                 return {**(erg.get("google") or {}), "abruf": ka.google_abruf()} if (
                     erg.get("google") is not None or ka.google_abruf()["verfuegbar"]) else None
@@ -295,7 +295,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def _assistent_entscheiden(call: ServiceCall) -> ServiceResponse:
         d = call.data
-        return await _ka(hass).async_assistent_entscheiden(d["gruppe"], d["id"], d["aktion"], d.get("werte"))
+        return await _ka(hass).async_assistent_entscheiden(d["gruppe"], d["id"], d["aktion"], d.get("werte"), d["trotzdem"])
 
     async def _eintrag_erledigt(call: ServiceCall) -> ServiceResponse:
         d = call.data

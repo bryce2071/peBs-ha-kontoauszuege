@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 from . import hinweise as hs
-from . import wissen
+from . import importe, wissen
 from .auswertung import LIQUIDE, fluss
 from .hilfen import datum_de as d
 from .hilfen import eur, kurz_id, monat, monat_plus, monatsname, plus_tage, prozent, r2, tage, text_norm
@@ -58,16 +58,21 @@ LUECKE_WARTEN = 10  # so viele Tage vor dem Export kann die Bank noch nachbuchen
 LUECKE_ALT = 730  # ältere Lücken ändern an den heutigen Zahlen nichts mehr
 
 
-def luecken_einordnen(salden: dict[str, dict[str, Any]], stand: str, export: str) -> list[dict[str, Any]]:
+def luecken_einordnen(salden: dict[str, dict[str, Any]], stand: str, export: str,
+                      zeilen: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Alle Lücken, neueste zuerst, mit ``lage`` (ab 1.62.0): „wartet“ = gerade erst entstanden, der nächste Export kann
     sie von selbst schließen; „offen“ = bleibt, dazu gibt es einen Hinweis; „alt“ = älter als zwei Jahre. ``export`` =
-    Datum des neuesten Exports."""
+    Datum des neuesten Exports. „zeile“ (ab 1.65.0) = die Buchung steht im Export, ist aber nicht lesbar (``zeilen``) –
+    gefragt wird dann nach der Zeile (``zeile`` = ihre Kennung), nicht noch einmal nach der Lücke."""
     aus = []
     for s in salden.values():
         for lu in s.get("luecken") or []:
             lage = ("wartet" if tage(lu["bis"], export) < LUECKE_WARTEN else
                     "alt" if tage(lu["bis"], stand) > LUECKE_ALT else "offen")
             aus.append({**lu, "lage": lage, "hinweis": f"luecke:{kurz_id((lu['konto'], lu['bis']), laenge=8)}"})
+    for z in zeilen or []:
+        if lu := importe.luecke_zu(z, aus):
+            lu.update(lage="zeile", zeile=z.get("kennung"))
     return sorted(aus, key=lambda lu: (lu["bis"], lu["konto"]), reverse=True)
 
 

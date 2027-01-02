@@ -6,9 +6,11 @@ import beispiel
 from test_finanzguru import KOPF, xlsx, z
 from test_verbindung import _im_prozess
 
+from custom_components.pebs_kontoauszuege import assistent as assi
 from custom_components.pebs_kontoauszuege import buchungen as bu
 from custom_components.pebs_kontoauszuege import finanzguru as fg
 from custom_components.pebs_kontoauszuege import importe as im
+from custom_components.pebs_kontoauszuege import pruefungen
 
 PFAD = "/Muster/2026120{}-Export-Alle_Buchungen.xlsx"
 
@@ -47,17 +49,27 @@ def test_ohne_problem():
     assert erg["probleme"] == [] and erg["probleme_anzahl"] == 0 and erg["nicht_uebernommen"] == 0
 
 
-def test_viele_probleme_werden_gezaehlt_aber_nicht_alle_gemerkt():
-    erg = _datei(*[KAPUTT] * 70)
-    assert erg["probleme_anzahl"] == 70 and len(erg["probleme"]) == fg.MAX_PROBLEME
+OHNE_STAND = _mit(z("2026-11-07", -2.0, "Ohne Kontostand"), Kontostand="98o,10")
+
+
+def test_zeilen_ohne_buchung_werden_alle_gemerkt():
+    """Grundregel ab 1.65.0: keine unlesbare Zeile fällt weg – auch nicht ab der 51. und nicht, wenn zwei gleich aussehen."""
+    erg = _datei(*[KAPUTT] * 70, *[OHNE_STAND] * 60)
+    assert erg["probleme_anzahl"] == 130 and erg["nicht_uebernommen"] == 70
+    ohne = [p for p in erg["probleme"] if not p["uebernommen"]]
+    assert len(ohne) == 70 == len({p["kennung"] for p in ohne})
+    assert len(erg["probleme"]) - len(ohne) == fg.MAX_PROBLEME  # übernommene mit fehlender Angabe: nur die ersten
+    assert ohne[0]["teil"]["datum"] == "2026-11-05" and ohne[0]["teil"]["betrag"] is None
 
 
 def _import(daten, n, gelesen, zeit):
     """Wie koordinator._importieren: übernehmen, Datei und Import merken."""
-    zahlen = bu.zusammenfuehren(daten["buchungen"], copy.deepcopy(gelesen["buchungen"]), f"2026-12-0{n}")
+    zahlen = bu.zusammenfuehren(daten["buchungen"], copy.deepcopy(gelesen["buchungen"]), f"2026-12-0{n}",
+                                im.behalten(daten, gelesen))
     vorher = daten["dateien"].get(PFAD.format(n)) or {}
     daten["dateien"][PFAD.format(n)] = {"etag": "x", "da": True, "zeit": zeit,
                                         **im.datei_angaben(gelesen, (vorher.get("neu") or 0) + zahlen["neu"])}
+    daten["stand"] = f"2026-12-0{n}"
     daten["importe"].append({"zeit": zeit, "datei": PFAD.format(n).rsplit("/", 1)[-1], "stand": f"2026-12-0{n}",
                              **im.eintrag(gelesen, zahlen, zeit)})
 
@@ -97,15 +109,84 @@ def test_ersetzte_buchung_zaehlt_nicht_mehr():
 
 def test_dieselbe_zeile_zaehlt_ueber_alle_exporte_einmal():
     d = _leer()
-    _import(d, 1, _datei(KAPUTT), "2026-12-01T10:00:00+01:00")
-    _import(d, 2, _datei(KAPUTT, vorher=[z("2026-12-02", -3.0, "Neu")]), "2026-12-02T10:00:00+01:00")
+    _import(d, 1, _datei(OHNE_STAND), "2026-12-01T10:00:00+01:00")
+    _import(d, 2, _datei(OHNE_STAND, vorher=[z("2026-12-02", -3.0, "Neu")]), "2026-12-02T10:00:00+01:00")
     offen = im.probleme_offen(d)
     assert len(offen) == 1 and offen[0]["weitere"] == 1
     assert offen[0]["datei"].startswith("20261202") and offen[0]["zeile"] == 5  # Zeile im neuesten Export
     im.gesehen_setzen(d, "jetzt", probleme=[offen[0]["kennung"]])
-    _import(d, 3, _datei(KAPUTT), "2026-12-03T10:00:00+01:00")
+    _import(d, 3, _datei(OHNE_STAND), "2026-12-03T10:00:00+01:00")
     assert im.offen(d)["probleme"] == 0  # schon angesehen, auch im nächsten Export
     assert im.dateien(d)[0]["zustand"] == "problem" and im.dateien(d)[0]["probleme"][0]["gesehen"]
+
+
+def test_unlesbare_zeile_bleibt_eine_frage_bis_zur_antwort():
+    d = _leer()
+    _import(d, 1, _datei(KAPUTT), "2026-12-01T10:00:00+01:00")
+    (p,) = im.zeilen_offen(d)
+    im.gesehen_setzen(d, "jetzt")  # „Alle als gesehen“ und „Gesehen“ räumen sie nicht weg
+    im.gesehen_setzen(d, "jetzt", probleme=[p["kennung"]])
+    assert im.offen(d)["probleme"] == 1 and im.dateien(d)[0]["ohne_antwort"] == 1
+    assert not im.zeile_uebernehmen(d, p["kennung"], {}, "jetzt")["ok"]  # der Betrag fehlt noch
+    r = im.zeile_uebernehmen(d, p["kennung"], {"betrag": -12.3}, "jetzt")
+    b = d["buchungen"][r["uid"]]
+    assert r["ok"] and (b["datum"], b["betrag"], b["gegenpartei"]) == ("2026-11-05", -12.3, "Musterladen")
+    assert bu.kurz(b)["von_hand"] and im.offen(d)["probleme"] == 0 and im.dateien(d)[0]["ohne_antwort"] == 0
+    # nächster Export, Zeile immer noch unlesbar: Buchung und Antwort bleiben
+    _import(d, 2, _datei(KAPUTT, z("2026-12-02", -1.0, "Ende")), "2026-12-02T10:00:00+01:00")
+    assert not d["buchungen"][r["uid"]].get("entfernt") and im.offen(d)["probleme"] == 0
+    # danach lesbar: der Export gilt, nichts doppelt
+    _import(d, 3, _datei(_mit(KAPUTT, Betrag=-12.3), z("2026-12-02", -1.0, "Ende")), "2026-12-03T10:00:00+01:00")
+    gleich = [x for x in bu.aktiv(d["buchungen"]) if x["betrag"] == -12.3]
+    assert len(gleich) == 1 and not gleich[0].get("von_hand")
+
+
+def test_zeile_mit_buchungs_id_aus_frueherem_export_bleibt():
+    """War die Zeile früher lesbar, verschwindet ihre Buchung nicht, nur weil der neue Export sie verstümmelt."""
+    d = _leer()
+    gut = _datei(_mit(KAPUTT, Betrag=-12.3))
+    gut["buchungen"][-1]["id"] = "abc"
+    _import(d, 1, gut, "2026-12-01T10:00:00+01:00")
+    kaputt = _datei(KAPUTT, z("2026-12-02", -1.0, "Ende"))
+    kaputt["probleme"][0]["teil"]["id"] = "abc"
+    _import(d, 2, kaputt, "2026-12-02T10:00:00+01:00")
+    assert not d["buchungen"]["fg:abc"].get("entfernt")
+    assert im.offen(d)["probleme"] == 0 and im.dateien(d)[0]["probleme"][0]["antwort"] == "bekannt"
+
+
+def test_zeile_keine_buchung_wieder_oeffnen_und_doppelt():
+    d = _leer()
+    _import(d, 1, _datei(KAPUTT, _mit(KAPUTT, Betrag=-12.3, Verwendungszweck="anderer Text")), "2026-12-01T10:00:00+01:00")
+    (p,) = im.zeilen_offen(d)
+    im.zeile_keine(d, p["kennung"], "jetzt")
+    assert im.offen(d)["probleme"] == 0 and [x["antwort"] for x in im.zeilen_beantwortet(d)] == ["keine"]
+    im.zeile_offen(d, p["kennung"])
+    assert im.offen(d)["probleme"] == 1
+    r = im.zeile_uebernehmen(d, p["kennung"], {"betrag": "-12,30"}, "jetzt")  # gleicher Tag, Konto und Betrag: erst fragen
+    assert not r["ok"] and r["frage"]
+    anzahl = len(bu.aktiv(d["buchungen"]))
+    assert im.zeile_uebernehmen(d, p["kennung"], {"betrag": "-12,30"}, "jetzt", trotzdem=True)["ok"]
+    assert len(bu.aktiv(d["buchungen"])) == anzahl + 1
+    assert im.zeile_offen(d, p["kennung"])["ok"] and len(bu.aktiv(d["buchungen"])) == anzahl  # Buchung wieder weg
+
+
+def test_frage_mit_ganzer_zeile_und_betrag_aus_dem_kontostand():
+    d = _leer()
+    _import(d, 1, _datei(KAPUTT), "2026-12-01T10:00:00+01:00")
+    luecke = {"konto": "Musterbank Giro", "nach": "2026-11-04", "bis": "2026-11-06", "differenz": -12.3}
+    offen = im.zeilen_offen(d)
+    g = assi.zeilen_gruppe(offen, [], lambda t: im.luecke_zu(t, [luecke]), ["Musterbank Giro", "Karte"], "2026-12-01")
+    (e,) = g["eintraege"]
+    felder = {f["key"]: f["wert"] for f in e["felder"]}
+    assert felder["betrag"] == -12.3 and felder["datum"] == "2026-11-05" and felder["konto"] == "Musterbank Giro"
+    assert "-12,30 €" in e["hinweis"] and ["Betrag", "12,3o"] in e["details"][0]["angaben"]
+    assert [a["key"] for a in e["aktionen"]] == ["uebernehmen", "keine_buchung"]
+    assert im.luecke_zu(offen[0]["teil"], [luecke, {**luecke, "differenz": -1.0}]) is None  # nicht eindeutig: nichts raten
+    # dieselbe Sache nur einmal fragen: die Lücke verweist auf die Zeile und gibt keinen eigenen Hinweis
+    salden = {"g": {"luecken": [{**luecke, "vorher": 10.0, "weiter": -2.3}]}}
+    zeilen = [{**offen[0]["teil"], "kennung": offen[0]["kennung"]}]
+    (lu,) = pruefungen.luecken_einordnen(salden, "2026-12-01", "2026-12-01", zeilen)
+    assert lu["lage"] == "zeile" and lu["zeile"] == offen[0]["kennung"] and pruefungen.luecken([lu]) == []
 
 
 def test_zustand_je_datei():
@@ -121,6 +202,8 @@ def test_zustand_je_datei():
     offen = im.probleme_offen(d)
     assert len(offen) == 1 and offen[0]["zeile"] is None and offen[0]["gruende"] == ["Keine Excel-Datei (xlsx)."]
     im.gesehen_setzen(d, "jetzt")
+    assert im.offen(d)["probleme"] == 1  # eine ganze Datei nur einzeln, nie nebenbei mit „alle“
+    im.gesehen_setzen(d, "jetzt", probleme=[offen[0]["kennung"]])
     assert im.offen(d)["probleme"] == 0
 
 
@@ -215,9 +298,22 @@ assert im.dateien(k.daten)[1]["zustand"] == "problem" and im.dateien(k.daten)[1]
 assert (k.daten["buchungen"], k.daten["importe"]) == vorher
 
 erg = lauf(k.async_import_gesehen(None, None, False))
-assert erg["offen"] == {"neu": 0, "probleme": 0} and len(erg["importe"]) == 2 and len(erg["probleme"]) == 1
+assert erg["offen"] == {"neu": 0, "probleme": 1} and len(erg["importe"]) == 2 and erg["probleme"] == []
 erg = lauf(k.async_import_gesehen(erg["importe"], erg["probleme"], True))
 assert erg["offen"] == {"neu": 2, "probleme": 1}
+
+# ab 1.65.0: die unlesbare Zeile ist eine Frage im Berater
+k._heute = lambda: "2026-12-01"
+k.lernen = types.SimpleNamespace(gruppen=lambda g, _l: g)
+k.vorbereitet = []
+g = k.assistent_offen(True)["gruppen"][0]
+assert g["key"] == "import_zeilen" and len(g["eintraege"]) == 1
+eid = g["eintraege"][0]["id"]
+assert not lauf(k.async_assistent_entscheiden("import_zeilen", eid, "uebernehmen", {}))["ok"]
+assert lauf(k.async_assistent_entscheiden("import_zeilen", eid, "uebernehmen", {"betrag": -12.3}))["ok"]
+g = k.assistent_offen(True)["gruppen"][0]
+assert g["eintraege"] == [] and g["verworfen"][0]["id"] == eid and im.offen(k.daten)["probleme"] == 0
+assert lauf(k.async_assistent_entscheiden("import_zeilen", eid, "offen", None))["ok"] and im.offen(k.daten)["probleme"] == 1
 del dateien[PFAD.format(1)]
 lauf(k.async_pruefen("Test"))
 assert [x["name"][:8] for x in im.dateien(k.daten)] == ["20261202"] and im.offen(k.daten)["probleme"] == 0

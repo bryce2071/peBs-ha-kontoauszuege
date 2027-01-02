@@ -42,14 +42,16 @@ def inhalt(b: dict[str, Any]) -> str:
                    laenge=16)
 
 
-def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]], stand: str) -> dict[str, Any]:
+def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]], stand: str,
+                    behalten: set[str] | None = None) -> dict[str, Any]:
     """Neue Buchungen in den Bestand übernehmen; gibt Zahlen zum Import zurück (``uids``: die neuen Buchungen,
     ``geaendert_felder``: was sich an bekannten geändert hat, je Feld die Anzahl).
 
     Erkannt wird eine Buchung an der Buchungs-ID, sonst am Inhalt (Konto, Tag, Betrag, Texte) – so bleiben eigene
     Angaben erhalten, auch wenn Finanzguru Kennungen neu vergibt. Buchungen, die im Zeitraum des neuen Exports
     (je Konto) fehlen, werden als entfernt markiert – etwa wenn Finanzguru eine vorgemerkte Buchung ersetzt hat. Sie
-    bleiben gespeichert, zählen aber nicht mehr mit.
+    bleiben gespeichert, zählen aber nicht mehr mit. Nicht entfernt wird, was in ``behalten`` steht (ab 1.65.0): Buchungen,
+    deren Zeile im Export noch da, aber nicht lesbar ist (``importe.behalten``).
     """
     gesehen: dict[str, int] = {}
     neue_uids: set[str] = set()
@@ -83,6 +85,8 @@ def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]
         if alt.get("entfernt"):
             alt.pop("entfernt", None)
             zahlen["wieder"] += 1
+        if alt.pop("von_hand", None):  # war unlesbar und von Hand ergänzt – jetzt gilt der Export
+            alt.update(datum=b["datum"], betrag=b["betrag"])
         anders = [f for f in (*VERAENDERLICH, "konto", "id") if alt.get(f) != b.get(f)]
         if anders:
             for f in (*VERAENDERLICH, "konto", "id", "konto_kennung"):
@@ -91,7 +95,7 @@ def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]
             for f in anders:
                 zahlen["geaendert_felder"][f] = zahlen["geaendert_felder"].get(f, 0) + 1
     for uid, b in bestand.items():
-        if uid in neue_uids or b.get("entfernt"):
+        if uid in neue_uids or b.get("entfernt") or uid in (behalten or ()):
             continue
         von_bis = bereiche.get(konto_schluessel(b))
         if von_bis and von_bis[0] <= b["datum"] <= von_bis[1]:
@@ -448,6 +452,7 @@ def sepa_angaben(b: dict[str, Any]) -> dict[str, str]:
 def kurz(b: dict[str, Any]) -> dict[str, Any]:
     """Buchung für Karte und andere Integrationen (ohne Kennungen)."""
     return {"id": b["uid"], "datum": b["datum"], "konto": b["konto"], "betrag": b["betrag"],
+            **({"von_hand": True} if b.get("von_hand") else {}),  # ab 1.65.0: aus einer unlesbaren Zeile ergänzt
             "kontostand": b.get("kontostand"), "gegenpartei": b.get("gegenpartei") or "", "zweck": b.get("zweck") or "",
             # eigener Name (Überschrift) – aus der Buchung selbst oder „für alle Buchungen“ der Gegenpartei
             "name_eigen": b.get("_name_eigen") or "", "name_quelle": b.get("_name_quelle") or "",

@@ -18,6 +18,7 @@ from typing import Any
 from . import hinweise as hs
 
 GRUPPE_HINWEISE = "hinweise"
+GRUPPE_ZEILEN = "import_zeilen"  # ab 1.65.0: Zeilen im Export, aus denen keine Buchung wurde
 FORM_ZUSTAND = ("zu_pruefen", "zu_klaeren", "wartet", "spaeter", "falsch", "abgelehnt", "ignoriert")
 SCHWERE_NAME = {"hoch": "Wichtig", "mittel": "Prüfen"}
 # Hinweisarten, bei denen „Vertrag ist beendet“ die Antwort sein kann (wie BEENDEN_HINWEISE in der Karte)
@@ -209,3 +210,62 @@ def gruppen(hinweise: list[dict[str, Any]] | None, heute: str, mit_verworfen: bo
                  "der Rechnung, wenn eine zugeordnet ist. Bei „Zweck unklar“ trägst du den Zweck gleich hier ein.",
          "leer": "Keine offenen Hinweise.", "eintraege": offen_h, "verworfen": zu_h if mit_verworfen else []},
     ]
+
+
+# ---------------------------------------------------------------- Unlesbare Zeilen im Export (ab 1.65.0)
+
+def _zeile_eintrag(p: dict[str, Any], tipp: dict[str, Any] | None, konten: list[str], heute: str) -> dict[str, Any]:
+    teil = p.get("teil") or {}
+    konto = str(teil.get("konto") or "")
+    gruende = " · ".join(p.get("gruende") or [])
+    saetze = ["Diese Zeile steht im Export, ich kann sie aber nicht ganz lesen. Sie fehlt deshalb noch in deinen Buchungen"
+              + (f", und der Kontostand von „{konto}“ passt so nicht zur Bank." if konto else ".")]
+    if tipp and teil.get("betrag") is None:
+        saetze.append(f"Der Kontostand verrät den Betrag: Zwischen {_datum(tipp['nach'])} und {_datum(tipp['bis'])} fehlen genau "
+                      f"{_eur(tipp['differenz'])}. Er ist unten schon eingetragen.")
+    elif tipp:
+        saetze.append(f"Nach dem Kontostand liegt die Buchung zwischen {_datum(tipp['nach'])} und {_datum(tipp['bis'])}.")
+    saetze.append("Am sichersten: in der Banking-App nachsehen, unten ergänzen und übernehmen.")
+    namen = list(dict.fromkeys([*([konto] if konto else []), *konten]))
+    zeile: dict[str, Any] = {"id": f"zeile:{p['kennung']}", "datum": teil.get("datum") or "", "betrag": teil.get("betrag"),
+                             "titel": str(teil.get("gegenpartei") or f"Zeile {p['zeile']}"), "text": str(teil.get("zweck") or ""),
+                             "angaben": [[str(n), str(w)[:200]] for n, w in p.get("daten") or []]}
+    return {
+        "id": p["kennung"], "datum": teil.get("datum") or heute, "titel": f"Zeile {p['zeile']} im Export: {gruende}",
+        "unter": " · ".join(x for x in (konto, str(p.get("datei") or "")) if x), "hinweis": "\n".join(saetze),
+        "details": [zeile], "details_titel": "Die ganze Zeile aus der Datei",
+        "aktionen": [
+            {"key": "uebernehmen", "name": "Als Buchung übernehmen …", "icon": "mdi:playlist-plus", "haupt": True, "formular": True},
+            {"key": "keine_buchung", "name": "Ist keine Buchung", "icon": "mdi:close-circle-outline",
+             "frage": "Diese Zeile nicht übernehmen? Sie zählt dann in keiner Summe mit. Unter „Wieder öffnen“ holst du sie zurück."}],
+        "felder": [
+            {"key": "datum", "name": "Buchungstag", "typ": "datum", "pflicht": True, "wert": teil.get("datum") or ""},
+            {"key": "betrag", "name": "Betrag", "typ": "zahl", "einheit": "€", "pflicht": True,
+             "wert": teil["betrag"] if teil.get("betrag") is not None else (tipp or {}).get("differenz"),
+             "hinweis": "Abbuchung mit Minus davor, z. B. -3,50."},
+            {"key": "konto", "name": "Konto", "typ": "auswahl", "pflicht": True, "wert": konto,
+             "optionen": [*([] if konto else [{"wert": "", "name": "– bitte wählen –"}]), *({"wert": n, "name": n} for n in namen)]},
+            {"key": "gegenpartei", "name": "Empfänger oder Absender", "typ": "text", "wert": str(teil.get("gegenpartei") or "")},
+            {"key": "zweck", "name": "Verwendungszweck", "typ": "text", "wert": str(teil.get("zweck") or "")}],
+    }
+
+
+def zeilen_gruppe(offen: list[dict[str, Any]], fertig: list[dict[str, Any]],
+                  tipp: Callable[[dict[str, Any]], dict[str, Any] | None], konten: list[str], heute: str) -> dict[str, Any]:
+    """Je unlesbarer Zeile eine Frage mit der ganzen Zeile und einem Formular zum Ergänzen."""
+    zu = []
+    for p in fertig:
+        e = _zeile_eintrag(p, None, konten, heute)
+        e.pop("felder")
+        e["unter"] += " · " + ("als Buchung übernommen" if p.get("antwort") == "buchung" else "ist keine Buchung")
+        zu.append({**e, "hinweis": "", "aktionen": [dict(AKTION_OFFEN)]})
+    return {
+        "key": GRUPPE_ZEILEN, "titel": "Kontoauszüge: Zeilen, die ich nicht lesen kann", "icon": "mdi:file-question-outline",
+        "text": "Zeilen aus dem Finanzguru-Export ohne lesbaren Buchungstag oder Betrag. Keine davon wird still weggelassen: Sie "
+                "bleibt hier, bis du sie beantwortest.\n"
+                "„Als Buchung übernehmen …“ öffnet die Felder; was lesbar war, steht schon drin.\n"
+                "„Ist keine Buchung“ lässt die Zeile weg, etwa bei einer Summenzeile.\n"
+                "Kommt dieselbe Zeile im nächsten Export lesbar, gilt der Export und nichts zählt doppelt.\n"
+                "„Wieder öffnen“ nimmt die Antwort zurück, samt der daraus entstandenen Buchung.",
+        "leer": "Alle Zeilen sind gelesen.", "eintraege": [_zeile_eintrag(p, tipp(p.get("teil") or {}), konten, heute) for p in offen],
+        "verworfen": zu}

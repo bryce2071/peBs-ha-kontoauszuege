@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.64.0";
+  const VERSION = "1.65.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -5448,7 +5448,8 @@
           "<b>Finanzguru-Ordner aus peBs Ordnerstruktur (neu in 1.13):</b> Ist nichts eingetragen, fragt diese Integration peBs Ordnerstruktur nach dem Ordner für Konten (gemeinsame Bereiche zuerst) – in einem Bereich, der dort noch keine Struktur hat (etwa ein gemeinsamer Ordner vor dem Aufräumen), nach dem vorhandenen Ordner, der zu Konten bzw. Finanzen passt. Liegt dort ein Unterordner mit „finanzguru“ im Namen oder schon ein Export, wird er die Ablage – so findet sie den Ordner auch, nachdem peBs Ordnerstruktur ihn beim Aufräumen verschoben hat. Sonst bleibt es beim bisher gefundenen Ordner; gibt es noch keinen, wird der Konten-Ordner aus peBs Ordnerstruktur die Ablage. Ein eingetragener Ordner geht immer vor.",
           "<b>Neue Buchungen nachkontrollieren (neu in 1.64):</b> Nach jedem Import steht hier ganz oben „Neu importiert“ mit der Zahl der Buchungen, die wirklich neu dazukamen. Dieselbe Zahl steht orange am Reiter „Import“, oben am Tab und links bei „Finanzen“. „Buchungen ansehen“ klappt sie direkt darunter auf; mit <b>Gesehen</b> ist die Zahl weg (mit „Rückgängig“). Später findest du sie weiter unten über die grüne Zahl bei der Datei oder unter „Importe“ – antippen klappt sie auf. Abschalten lässt sich die orange Zahl hinter dem Zahnrad („Im Menü mitzählen“). Gemerkt werden die letzten 60 Importe.",
           "<b>Dateien im Ordner (neu in 1.64):</b> Je Datei steht, wie viele Buchungen durch sie <b>neu</b> dazukamen (grün), wie viele insgesamt darin stehen (grau) und ob alles lesbar war. Jeder Export enthält alle Buchungen von Anfang an – deshalb sind von über 10.000 meist nur wenige neu. „geändert“ unter „Importe“ zählt Buchungen, die schon da waren und bei denen Finanzguru nur eine Angabe angepasst hat; darunter steht, welche.",
-          "<b>Zeilen mit Problem (neu in 1.64):</b> Lässt sich eine Zeile nicht lesen, steht sie unter „Probleme beim Import“ und bei ihrer Datei: mit der Zeilennummer wie in Excel, dem Grund und der ganzen Datenzeile (IBANs verdeckt). Fehlt der Buchungstag oder der Betrag, wird die Zeile nicht übernommen; ist nur der Kontostand oder der Kontoname nicht lesbar, kommt die Buchung trotzdem herein. Steht dieselbe Zeile im nächsten Export wieder, zählt sie nicht noch einmal. Ist eine ganze Datei nicht lesbar, steht sie ebenfalls dort. Dateien, die vor 1.64 eingelesen wurden, sieht die Integration einmal im Hintergrund nach. Je Datei bleiben die ersten 50 Zeilen mit Problem gespeichert, nur in Home Assistant.",
+          "<b>Zeilen mit Problem (neu in 1.64):</b> Lässt sich eine Zeile nicht lesen, steht sie unter „Probleme beim Import“ und bei ihrer Datei: mit der Zeilennummer wie in Excel, dem Grund und der ganzen Datenzeile (IBANs verdeckt). Ist nur der Kontostand oder der Kontoname nicht lesbar, kommt die Buchung trotzdem herein, hier genügt „Gesehen“. Steht dieselbe Zeile im nächsten Export wieder, zählt sie nicht noch einmal. Ist eine ganze Datei nicht lesbar, steht sie ebenfalls dort. Dateien, die vor 1.64 eingelesen wurden, sieht die Integration einmal im Hintergrund nach. Je Datei bleiben die ersten 50 solcher Zeilen gespeichert, nur in Home Assistant.",
+          "<b>Keine Zeile geht still verloren (neu in 1.65):</b> Ist Buchungstag oder Betrag nicht lesbar, wird daraus keine Buchung – und die Zeile bleibt als Frage im Berater stehen, bis du sie beantwortest (wegklicken geht nicht). Dort steht die ganze Zeile, und was lesbar war, ist im Formular schon eingetragen. Passt genau eine Lücke im Kontostand dazu, schlägt die Integration auch den Betrag vor. „Als Buchung übernehmen …“ legt die Buchung an (Marke „von dir ergänzt“), „Ist keine Buchung“ lässt die Zeile weg; beides lässt sich dort mit „Wieder öffnen“ zurücknehmen. Ist dieselbe Zeile im nächsten Export lesbar, gilt der Export, doppelt zählt nichts. Ob wirklich nichts fehlt, zeigt „Lücken im Export“ im Tab „Prüfungen“: Dort wird jeder Kontostand mit den Buchungen nachgerechnet.",
           "Hier stehen Ordner, Dateien und der Stand der Prüfung – immer der aktuelle Stand, auch wenn nichts Neues kam. „Jetzt prüfen“ sieht sofort nach, „Alle Exporte neu einlesen“ liest alles noch einmal – solange dreht sich das ⟳ am Knopf, danach steht dort kurz „Geprüft“ bzw. „Eingelesen“ mit ✓ (oder rot der Grund).",
           "Nach jedem Import rechnen peBs Strom &amp; Wasser und peBs Versicherungen &amp; Verträge neu.",
           "<b>PayPal-Belege aus dem Postfach (neu in 1.40):</b> Zum Aufklappen: wie viele Zahlungen einen Beleg haben, wann zuletzt geholt wurde (alle 3 Stunden) und welche Abbuchungen ohne Händler und ohne Beleg bleiben. Für ein anderes PayPal-Konto (z. B. das deines Partners) kommen Belege nur an, wenn dort die Mails von PayPal automatisch an dein Postfach weitergeleitet werden – mit unverändertem Absender. Dann ordnet die Integration sie am Namen in der Anrede dem anderen Konto zu.",
@@ -5645,9 +5646,9 @@
       return !!(pa?.oeffnen && pa.da?.(this._hass) && this._hass?.services?.[DOMAIN]?.assistent_entscheiden);
     }
 
-    async _a_berater(hid) {
+    async _a_berater(hid, gruppe) { // gruppe ab 1.65.0: „import_zeilen“ = unlesbare Zeilen im Export
       const ok = await window.pebsAssistent?.oeffnen?.(this._hass, {
-        ansicht: "entscheiden", ziel: DOMAIN, gruppe: "hinweise", eintrag: hid, zurueck: location.pathname + location.search,
+        ansicht: "entscheiden", ziel: DOMAIN, gruppe: gruppe || "hinweise", eintrag: hid, zurueck: location.pathname + location.search,
         zurueckText: "Zurück zu den Kontoauszügen", herkunft: HERKUNFT,
       });
       if (!ok) this._meldung("Der peBs Assistent ist gerade nicht erreichbar.");
@@ -6266,6 +6267,7 @@
         b.einkauf ? `<span class="marke gruen" title="Kassenzettel aus peBs Einkäufe${b.einkauf.teile?.length ? " – für die Auswertung nach den Kategorien der Artikel aufgeteilt" : ""}">Kassenzettel</span>` : "",
         b.tankung ? `<span class="marke gruen" title="Tankung aus peBs Fahrtenbuch">Tankung</span>` : "",
         b.beleg_fehlt === "neu" ? `<span class="marke fehlt" title="Zu dieser Zahlung ist noch kein Kassenzettel da – antippen zum Hochladen oder Suchen">${this._istTanken(b) ? "Tankbeleg" : "Kassenzettel"} fehlt</span>` : "",
+        b.von_hand ? `<span class="marke orange" title="Im Export nicht ganz lesbar – von dir im Berater ergänzt">von dir ergänzt</span>` : "",
         b.bon_teil ? `<span class="marke" title="Teil einer nach dem Kassenzettel aufgeteilten Buchung (peBs Einkäufe)">laut Kassenzettel</span>` : "",
       ].join("");
       const original = this._originalName(b);
@@ -7075,7 +7077,8 @@
     }
 
     /* Lücken im Export (ab 1.62.0 mit Rechnung und „Für dich“): pruefungen.luecken_einordnen – lage „wartet“ (der nächste
-       Export kann sie schließen), „offen“ (dazu gibt es einen Hinweis im Berater) oder „alt“ (über zwei Jahre). */
+       Export kann sie schließen), „offen“ (dazu gibt es einen Hinweis im Berater), „alt“ (über zwei Jahre) oder ab 1.65.0
+       „zeile“ (die Buchung steht im Export, ist aber nicht lesbar – gefragt wird nach der Zeile). */
     _lueckenAbschnitt(p, hinweise) {
       const liste = p.luecken || [];
       const zeilen = liste.map((l, i) => {
@@ -7083,18 +7086,19 @@
         const betrag = eur(Math.abs(l.differenz), 2);
         const h = hinweise.find((x) => x.id === l.hinweis);
         const offen = h?.offen;
-        const marke = l.lage === "wartet" ? `<span class="marke grau">wartet auf den nächsten Export</span>` : l.lage === "alt" ? `<span class="marke grau">über 2 Jahre alt</span>` : offen ? `<span class="marke orange">Frage offen</span>` : h ? `<span class="marke gruen">beantwortet</span>` : "";
+        const marke = l.lage === "wartet" ? `<span class="marke grau">wartet auf den nächsten Export</span>` : l.lage === "alt" ? `<span class="marke grau">über 2 Jahre alt</span>` : offen || l.lage === "zeile" ? `<span class="marke orange">Frage offen</span>` : h ? `<span class="marke gruen">beantwortet</span>` : "";
         const rechnung = ok(l.vorher) && ok(l.weiter)
           ? `Am ${datum(l.nach)} standen <b>${eur(l.vorher, 2)}</b> auf dem Konto. Die nächste Buchung am ${datum(l.bis)} geht aber von <b>${eur(l.weiter, 2)}</b> aus. Dazwischen ${ab ? "gingen" : "kamen"} also <b>${betrag}</b> ${ab ? "ab" : "dazu"}, und dazu steht im Export keine Buchung.`
           : `Zwischen ${datum(l.nach)} und ${datum(l.bis)} passt der Kontostand nicht zu den Buchungen.`;
         const tun = l.lage === "wartet"
           ? this._fuerDich("nichts", "Nichts zu tun. Die Buchungen sind ganz neu oder erst angekündigt, oft liefert die Bank die fehlende noch nach. Mit dem nächsten Export wird neu gerechnet; bleibt die Lücke, kommt eine Frage in den Berater.")
           : l.lage === "alt" ? this._fuerDich("nichts", "Nichts zu tun. An den heutigen Zahlen ändert das nichts mehr.")
+            : l.lage === "zeile" ? this._fuerDich("frage", `Die Buchung steht im Export, aber in einer Zeile, die ich nicht ganz lesen kann. Ergänze sie ${this._imBerater() ? "im Berater" : "im Tab „Import“"}, dann geht der Kontostand wieder auf.`)
             : offen ? this._fuerDich("frage", `In der Banking-App in diesen Tagen nach ${betrag} sehen und die Frage ${this._imBerater() ? "im Berater" : "oben"} beantworten.`)
               : this._fuerDich("nichts", "Nichts zu tun, das hast du schon beantwortet.");
         return `<div class="pr-karte"><div class="n">${esc(l.konto)}: ${ab ? "Abbuchung" : "Gutschrift"} über ${betrag} fehlt${marke}</div>
           <div class="u">${rechnung}</div>${tun}
-          <div class="knoepfe">${offen && this._imBerater() ? `<button class="haupt" data-aktion="berater|${esc(h.id)}"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button>` : ""}<button data-aktion="lueckenbuchungen|${i}">Buchungen dieser Tage</button></div></div>`;
+          <div class="knoepfe">${l.lage === "zeile" && this._imBerater() ? `<button class="haupt" data-aktion="berater|${esc(l.zeile)}|import_zeilen"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Zeile im Berater ergänzen</button>` : offen && this._imBerater() ? `<button class="haupt" data-aktion="berater|${esc(h.id)}"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button>` : ""}<button data-aktion="lueckenbuchungen|${i}">Buchungen dieser Tage</button></div></div>`;
       }).join("");
       const krypto = (p.luecken_ungeprueft || []).map(esc).join(", ");
       const leer = (p.ohne_kontostand || []).map(esc).join(", ");
@@ -7431,21 +7435,21 @@
             <div class="knoepfe"><button class="haupt" data-aktion="importbuchungen|${esc(i.id)}|neu"><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${i.uids.length === 1 ? "Buchung" : "Buchungen"} ansehen</button><button data-aktion="importgesehen|${esc(i.id)}"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div></div>`).join("")}
           ${neu.length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}
         ${probleme.length ? `<section class="g-bereich" style="--f:${ROT}" data-anker="zg:importprobleme"><h3><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Probleme beim Import<span class="g-zahl">${zahlF(probleme.length)}</span>${this._cz(probleme.map((p) => `import:${p.kennung}`))}</h3>
-          ${probleme.map((p) => `<div class="imp-karte">${this._problemHtml(p)}<div class="knoepfe"><button data-aktion="importgesehen|${esc(p.kennung)}|problem"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div>${this._problemWg(p)}</div>`).join("")}
-          ${probleme.length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle|problem"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}`;
+          ${probleme.map((p) => `<div class="imp-karte">${this._problemHtml(p)}${!p.zeile || p.uebernommen ? `<div class="knoepfe"><button data-aktion="importgesehen|${esc(p.kennung)}|problem"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div>` : this._imBerater() ? `<div class="knoepfe"><button class="haupt" data-aktion="berater|${esc(p.kennung)}|import_zeilen"><ha-icon icon="mdi:account-tie-voice-outline"></ha-icon>Im Berater entscheiden</button></div>` : ""}${this._problemWg(p)}</div>`).join("")}
+          ${probleme.filter((p) => p.zeile && p.uebernommen).length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle|problem"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}`;
     }
 
     // Eine Zeile der Datei, die nicht (ganz) lesbar war: Nummer wie in Excel, Grund, Folge und die Datenzeile selbst
     _problemHtml(p) {
       const ganz = !p.zeile;
-      return `<div class="imp-ptitel"><b>${ganz ? "Die ganze Datei" : `Zeile ${zahlF(p.zeile)}`}: ${p.gruende.map(esc).join(" · ")}</b> <span class="marke ${p.uebernommen ? "orange" : "rot"}">${ganz ? "nicht eingelesen" : p.uebernommen ? "übernommen, Angabe fehlt" : "nicht übernommen"}</span>${p.gesehen ? ` <span class="marke grau">gesehen</span>` : ""}</div>
+      return `<div class="imp-ptitel"><b>${ganz ? "Die ganze Datei" : `Zeile ${zahlF(p.zeile)}`}: ${p.gruende.map(esc).join(" · ")}</b> <span class="marke ${p.uebernommen ? "orange" : p.antwort ? "grau" : "rot"}">${ganz ? "nicht eingelesen" : p.uebernommen ? "übernommen, Angabe fehlt" : { buchung: "von dir ergänzt", keine: "keine Buchung", bekannt: "schon bekannt" }[p.antwort] || "wartet auf deine Antwort"}</span>${p.gesehen ? ` <span class="marke grau">gesehen</span>` : ""}</div>
         ${p.datei ? `<div class="klein">${esc(p.datei)}${p.weitere ? ` · steht auch in ${p.weitere === 1 ? "1 weiteren Export" : `${zahlF(p.weitere)} weiteren Exporten`}` : ""}</div>` : ""}
         ${(p.daten || []).length ? `<div class="imp-daten">${p.daten.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join("")}</div>` : ""}
-        ${p.datei ? this._fuerDich("kann", ganz ? "Aus dieser Datei wurde nichts übernommen. Exportiere in Finanzguru noch einmal und lege die neue Datei ab." : p.uebernommen ? "Die Buchung ist da, nur diese Angabe fehlt. Meist ist nichts zu tun." : "Diese Buchung fehlt hier. Sieh in der Finanzguru-App nach, ob sie dort richtig steht, und exportiere noch einmal. Kommt die Zeile wieder, frag Claude.") : ""}`;
+        ${p.datei ? this._fuerDich(ganz || p.uebernommen ? "kann" : "frage", ganz ? "Aus dieser Datei wurde nichts übernommen. Exportiere in Finanzguru noch einmal und lege die neue Datei ab." : p.uebernommen ? "Die Buchung ist da, nur diese Angabe fehlt. Meist ist nichts zu tun." : `Ist das eine Buchung? Ergänze, was fehlt, oder sag, dass es keine ist${this._imBerater() ? "." : " – beantworten kannst du das im peBs Assistenten."} Bis dahin fehlt sie in allen Summen.`) : ""}`;
     }
 
     _problemWg(p) {
-      const text = [`${p.datei}${p.zeile ? `, Zeile ${p.zeile}` : ""}: ${p.gruende.join(" · ")} (${p.uebernommen ? "übernommen, Angabe fehlt" : "nicht übernommen"})`, (p.daten || []).map(([k, v]) => `${k}: ${v}`).join("\n")].filter(Boolean).join("\n\n");
+      const text = [`${p.datei}${p.zeile ? `, Zeile ${p.zeile}` : ""}: ${p.gruende.join(" · ")} (${p.uebernommen ? "übernommen, Angabe fehlt" : "noch keine Buchung daraus, wartet auf Antwort"})`, (p.daten || []).map(([k, v]) => `${k}: ${v}`).join("\n")].filter(Boolean).join("\n\n");
       return PebsWeitergeben.knoepfe(this, { id: `import:${p.kennung}`, titel: `Problem beim Import${p.zeile ? ` in Zeile ${p.zeile}` : ""}`, text, quelle: HERKUNFT, tags: ["Finanzen"] });
     }
 
@@ -7455,7 +7459,7 @@
       const n = x.probleme_anzahl;
       const ergebnis = {
         ok: `<span class="plus">✓ ohne Probleme</span>${spalten}`,
-        problem: `<span class="minus">⚠ ${n === 1 ? "1 Zeile" : `${zahlF(n)} Zeilen`} mit Problem</span><div class="klein">${x.nicht_uebernommen ? `${zahlF(x.nicht_uebernommen)} nicht übernommen` : "alle übernommen, nur Angaben fehlen"}</div>${spalten}`,
+        problem: `<span class="minus">⚠ ${n === 1 ? "1 Zeile" : `${zahlF(n)} Zeilen`} mit Problem</span><div class="klein">${x.ohne_antwort ? `<b class="minus">${x.ohne_antwort === 1 ? "1 wartet" : `${zahlF(x.ohne_antwort)} warten`} auf deine Antwort</b>` : x.nicht_uebernommen ? "alle beantwortet" : "alle übernommen, nur Angaben fehlen"}</div>${spalten}`,
         fehler: `<span class="minus">✗ nicht eingelesen</span><div class="klein">${esc(x.fehler)} – wird beim nächsten Prüfen noch einmal versucht</div>`,
         ungeprueft: `<span class="klein">wird noch nachgeprüft …</span>`, wartet: `<span class="klein">wird eingelesen …</span>`,
       }[x.zustand];
