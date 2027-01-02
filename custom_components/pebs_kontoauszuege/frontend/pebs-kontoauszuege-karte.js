@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.62.0";
+  const VERSION = "1.62.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -6415,7 +6415,8 @@
       const pa = window.pebsAssistent;
       if (pa?.ansehen && await pa.ansehen(this._hass, angaben)) return;
       try {
-        const r = await this._hass.callWS({ type: "auth/sign_path", path: pfad, expires: 300 });
+        // nie kürzer als eine Stunde: Ein abgelaufener Link zählt als falsche Anmeldung und kann die Adresse sperren
+        const r = await this._hass.callWS({ type: "auth/sign_path", path: pfad, expires: 3600 });
         window.open(r.path, "_blank", "noopener");
       } catch (e) {
         this._meldung(`Der Beleg lässt sich nicht öffnen: ${e.message || e}`);

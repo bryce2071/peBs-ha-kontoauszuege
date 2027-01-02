@@ -782,7 +782,8 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   `grund: "trinkgeld"`, `trinkgeld`.
 - Karte: `_fehltHtml`, `_belegTreffer` (Dienst `pebs_assistent.beleg_suchen`, nur Treffer mit dem Betrag), `_tankungHtml`,
   `_dateiZeigen` (gemeinsame Ansicht des Assistenten ab 1.122.0, sonst neues Fenster). Von Hand gewählte Belege hängen mit
-  `quelle: "paperless"` und der Paperless-Kennung an der Buchung. „Tankbeleg“ heißt es nur, solange die Zahlung im
+  `quelle: "paperless"` und der Paperless-Kennung an der Buchung. Signierte Links nie kürzer als `expires: 3600` (Regel für alle
+  peBs-Karten, in 1.61.0 übersehen, behoben in 1.62.1): Abgelaufene zählen als falsche Anmeldung und können die Adresse sperren. „Tankbeleg“ heißt es nur, solange die Zahlung im
   Fahrtenbuch offen ist (`tank_offen`) – dort Verworfenes (Shop, Waschanlage) ist ein gewöhnlicher Kassenzettel.
 - Tests: `tests/test_beleg_fehlt.py`; im Test-Browser (echtes Chrome, erfundene Daten) bedient und angesehen.
 
