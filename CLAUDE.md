@@ -910,3 +910,12 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
   (`.neu-ort`: Buchungen klappen auch im Tab „Buchungen“ dort auf statt die Liste zu filtern), `_a_neukonto`, `_a_neugesehen`,
   `_gesehenSetzen` (gemeinsam mit dem Tab „Import“), `_neuKonto(name)` („3 neu“ an Kontonamen in Auszug, Kachel, Analysen).
 - Tests: `tests/test_importe.py`.
+
+## Rückweg aus dem peBs Assistenten (Erklärung ab 1.67.1)
+
+- Regel des Nutzers vom 2.1.2027 für alle peBs-Karten: Ein Sprung in den Berater endet genau beim Eintrag, „Zurück zu …“ und die
+  Zurück-Geste führen wieder an dieselbe Stelle hier – ist der Eintrag dort erledigt, zum nächsten.
+- Das macht allein `pebs-rueckweg.js` im Repo peBs-ha-assistent (ab 1.126.0, Abschnitt „Sprung direkt zum Eintrag“ in dessen
+  CLAUDE.md); hier ist dafür kein Code nötig. Voraussetzung: Der Knopf trägt die Kennung in einem `data-`Merkmal, und dieselbe geht
+  als `eintrag` an `oeffnen`. Neue Felder für Reiter oder Filter dort in `FELDER` aufnehmen oder in `pebsZustand()` nennen.
+- Erklärt hinter dem Fragezeichen („Sprung in den Berater – und genau dorthin zurück“); `werkzeuge/karten_pruefen.py` prüft das.
