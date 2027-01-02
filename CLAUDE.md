@@ -411,7 +411,7 @@
   was ein Buchungstext bei Sammelhändlern/PayPal bedeutet), `zweck_letzter`, `bestellkonto` (je Gläubiger+Mandat:
   Bestellungen mit Nummer seit `ab` bekannt/unbekannt → eigenes oder vermutlich anderes Konto beim Händler).
   `buchungen.kurz` liefert `bestellnr`, `bestellnr_fremd`, `beitrag`, `deutung`. Karte: `_hinweisDetailsHtml`
-  (Kurzzeile „Details: …“, aufgeklappt `_offen` „hd:<id>“, Buchungen lazy über `_hdLaden` mit `_hinweisFilter`).
+  (Kurzzeile „Details: …“, aufgeklappt `_offen` „hd:<id>“, nur Vertragsangaben; die Buchungen stehen seit 1.63.0 in der Zeile darunter, siehe „Aufklappen statt Springen“).
   Sprung `?pebs_hinweis=<id>` (Tab Prüfungen, Details offen) und `?pebs_vertrag=<id>` (Buchungen des Vertrags).
 - peBs-Verbund (ab 1.32.0, Zentrale im peBs Assistenten ab 1.69.0, Beschreibung dort in `docs/verbund.md`):
   `verbund.hinweis_bezuege` setzt je Hinweis `bezuege` („buchung:<uid>“, „vertrag:<id>“, „bestellnr:<Nr>“,
@@ -809,3 +809,24 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   `_abgleichAbschnitt` (zwei `<details class="ab-liste" data-hilfe>`; offen/zu merkt `_klappMerken`), „Kein Vertrag“ mit „Rückgängig“
   (`_a_keinvertrag`, `_a_dochvertrag`).
 - Tests: `tests/test_luecken.py`; im Test-Browser (echtes Chrome) bedient und angesehen.
+
+## Aufklappen statt Springen, Doppelpfeil an jeder Zeile (ab 1.63.0)
+
+- Regeln des Nutzers (2.1.2027) für alle peBs-Karten: (1) „So wenig wie möglich rumspringen“ – was er antippt, öffnet sich
+  genau dort als aufklappender Bereich; springen darf nur der Weg in den Persönlichen Berater. (2) Jede aufklappbare Zeile
+  hat rechts einen Doppelpfeil (kein einfacher Pfeil links – der sieht aus wie ein Haken), reagiert auf ganzer Breite und
+  hat unten eine Zeile „Zuklappen“, ebenfalls auf ganzer Breite.
+- Baustein `PebsKlappen` (Stand 02.01.2027, gleich in allen Karten) kann das auch für Bereiche mit eigenem Verfahren:
+  `${PebsKlappen.kopf(offen)}` in die Zeile oben (`kopf(offen, true)` mit dem Wort „aufklappen“, `kopf(offen, false, true)`,
+  wenn der Inhalt in derselben Zeile steckt), `${PebsKlappen.fuss('data-aktion="…"')}` ans Ende mit denselben data-Angaben,
+  `${PebsKlappen.kopfKlein(offen)}` an kleine Knöpfe. Keine eigenen `mdi:chevron-up/down` mehr in solche Zeilen.
+- In dieser Karte: `_zuBuchungen(werte)` ist der einzige Weg zu Buchungen. Es klappt sie unter dem angetippten Element auf
+  (`this._ein`: Nummer → Auslöser, Filter, Antwort; `_einZeichnen` setzt die Bereiche `.ein` nach jedem Zeichnen neu, auch
+  Bereiche in Bereichen; `_einPre` trennt aufgeklappte Buchungen innen und außen). Nur die Liste im Tab „Buchungen“ selbst
+  wird weiter gefiltert. Neue Auslöser: Aktion in `EIN_AKTIONEN` eintragen und `_zuBuchungen` rufen. Nach `_laden` holt
+  `_einNeu` die offenen Bereiche neu. Unter „Nächste Zahlungen“ und den Kacheln steht der Vertrag selbst mit dabei.
+- Übersicht: Kachel „Offene Hinweise“ und „alle …“ zeigen die Hinweise dort. „In peBs Einkäufe“ bleibt als Weg in die
+  andere Karte; Artikel und Bon sind an der Buchung schon zu sehen.
+- `PebsVerbund`: „Dazu in anderen Integrationen“ zeigt Buchungen dort (`PebsVerbund.buchungen(karte, id, filter, text)`).
+- Geprüft im Test-Browser (echtes Chrome, erfundener Haushalt aus `tests/beispiel.py`): jeder Auslöser in jedem Tab öffnet
+  sich an Ort und Stelle, der Tab wechselt nie.
