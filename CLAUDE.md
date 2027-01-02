@@ -944,3 +944,6 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
 - Karte: Marke „regelmäßige Buchung“, `_vSumme` (Saldo mit Vorzeichen), Terminzeile und Kalender „wie zuletzt, kann Plus oder Minus
   werden“. „Kein Vertrag“ heißt jetzt „Einzelfall“ (weiter `ignorieren`).
 - Tests: `tests/test_regelbuchung.py`.
+
+- Ab 1.68.1: auch unter „Kartenzahlung laut Bon, aber keine Buchung“ (Kassenzettel, Reiter „Kategorien“) steht der Kasten
+  „Für dich“. In den anderen Karten ist er seit dem 2.1.2027 der gemeinsame Baustein `PebsFuerDich`; hier bleibt `_fuerDich`.

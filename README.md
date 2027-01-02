@@ -211,6 +211,8 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Arbeit fertig ist, und zeigen danach kurz „Geprüft“ bzw. „Eingelesen“ mit ✓ – oder rot den Grund.
 - **Steuer:** Handwerkerleistungen, haushaltsnahe Dienstleistungen, Kinderbetreuung, Spenden (bis 300 € genügt der
   Kontoauszug), Krankheitskosten, Versicherungen und Bankentgelte je Jahr – mit Quelle und Stand.
+- **Kasten „Für dich“** (ab 1.62): Listen, die nur etwas zeigen, sagen in einem Satz, was sie sind, und darunter farbig, was das für
+  dich heißt – grün = nichts zu tun, blau = freiwillig, orange = eine Antwort fehlt, mit dem Weg dorthin.
 
 ### Kacheln der Übersicht antippen und einstellen (ab 1.52)
 

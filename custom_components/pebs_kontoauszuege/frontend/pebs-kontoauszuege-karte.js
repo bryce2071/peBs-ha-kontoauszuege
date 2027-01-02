@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.68.0";
+  const VERSION = "1.68.1";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -6989,7 +6989,7 @@
           <div class="klein">${e.frisch ? "Die Bons kommen von peBs Einkäufe" : `<b>peBs Einkäufe ist gerade nicht erreichbar</b> – es gilt die letzte Zuordnung${e.zeit ? ` vom ${datum(String(e.zeit).slice(0, 10))}` : ""}`}. Zugeordnet wird die Kartenzahlung mit genau dem Betrag auf dem Bon, 0–7 Tage danach.</div>
           <div class="knoepfe"><button data-aktion="filtereinkauf">Buchungen mit Kassenzettel zeigen</button>${e.fehlt_anzahl ? `<button data-aktion="filterfehlt">Kassenzettel fehlt (${zahlF(e.fehlt_anzahl)})</button>` : ""}<button data-aktion="einkaufoeffnen|">peBs Einkäufe öffnen</button></div>
           ${bar.length ? `<h4>Bar bezahlt in 12 Monaten (${eur(e.bar_summe)})</h4><div class="klein">So verteilen sich die Bons, die du bar bezahlt hast – das, wofür deine Bargeld-Abhebungen ausgegeben wurden.</div>${hbalken(bar)}` : ""}
-          ${ohne ? `<h4>Kartenzahlung laut Bon, aber keine Buchung (${zahlF(e.ohne_anzahl || 0)})</h4><div class="klein">Älter als 7 Tage – vielleicht mit einer Karte, deren Konto nicht in Finanzguru ist, oder der Betrag weicht ab.</div>${ohne}` : ""}
+          ${ohne ? `<h4>Kartenzahlung laut Bon, aber keine Buchung (${zahlF(e.ohne_anzahl || 0)})</h4><div class="klein">Älter als 7 Tage – vielleicht mit einer Karte, deren Konto nicht in Finanzguru ist, oder der Betrag weicht ab.</div>${this._fuerDich("kann", "Nur wenn dich eine davon wundert: in der Banking-App nachsehen, ob der Betrag abgebucht wurde. Ist das Konto nicht in Finanzguru, ist nichts zu tun.")}${ohne}` : ""}
           ${PebsKlappen.fuss(`data-aktion="umschalten|kat:einkauf"`)}
         </div></div></div>`;
     }
