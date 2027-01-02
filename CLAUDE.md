@@ -882,8 +882,9 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   einmal, `pruefungen.luecken_einordnen(…, zeilen)`).
 - `teil` geht nie an die Karte (Prüfsummen der Konten). Karte: `berater|<Kennung>|import_zeilen`, Marke „von dir ergänzt“ (`von_hand`).
 - Strom & Wasser (ab 2.11.0) und Versicherungen (ab 1.45.0) lesen seit dem 2.1.2027 ebenso und zählen unlesbare Zeilen in ihrer Karte;
-  gefragt wird nur hier. Offen (dem Nutzer vorgeschlagen, Antwort steht aus): Einkäufe, Gehaltsabrechnungen, Krankenkassenleistungen und
-  Bestellliste auf still weggelassene Zeilen durchsehen; Hinweis, sobald ein Konto im Export nicht mehr aktualisiert wird.
+  gefragt wird nur hier. Am 2.1.2027 ebenso durchgesehen und umgebaut: Einkäufe (1.24.0), Gehaltsabrechnungen (1.30.0),
+  Krankenkassenleistungen (1.33.0), Bestellliste (1.23.0), Assistent (1.128.0). Einen Hinweis, sobald ein Konto im Export nicht mehr
+  aktualisiert wird, will der Nutzer nicht („das sehe ich“, 2.1.2027) – nicht wieder vorschlagen.
 - Tests: `tests/test_importe.py`.
 
 ## Volle Breite
