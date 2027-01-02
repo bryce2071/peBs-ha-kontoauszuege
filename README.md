@@ -14,6 +14,9 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
 - **Automatischer Import:** Ein Ordner in Synology Drive (WebDAV) wird regelmäßig geprüft. Liegt dort ein neuer
   Export (`…-Export-Alle_Buchungen.xlsx`), werden die Buchungen übernommen – ohne Doppelte, über beliebig viele
   Exporte hinweg. Ältere Buchungen bleiben gespeichert, auch wenn ein späterer Export kürzer ist.
+- **Import nachkontrollieren (ab 1.64):** Nach jedem Import zählt eine Zahl am Reiter „Import“ die Buchungen, die wirklich
+  neu dazukamen – bis „Gesehen“. „Buchungen ansehen“ klappt sie dort auf. Je Datei: neu, insgesamt in der Datei, Ergebnis.
+  Zeilen, die nicht lesbar waren, stehen mit Zeilennummer, Grund und Datenzeile (IBANs verdeckt) da.
 - **Verträge automatisch anlegen:** Wiederkehrende Buchungen werden erkannt – zuerst an der Nummer im
   Verwendungszweck (Vertrags-, Versicherungs-, Kunden- oder Ratenplannummer, die in mehreren Buchungen steht; auch
   über verschiedene Exportformate hinweg, „neu (bisher: alt)“ setzt die Reihe fort), sonst über SEPA-Mandat bzw.
@@ -254,7 +257,7 @@ titel: Kontoauszüge
 ## Entitäten
 
 Sensoren für Kontostand (gesamt und je Konto), Einnahmen und Ausgaben im Monat, Fixkosten, frei verfügbares Geld,
-Sparquote, laufende Verträge, nächste Abbuchung, offene Hinweise und den letzten Import; Kalender „Zahlungen“ mit
+Sparquote, laufende Verträge, nächste Abbuchung, offene Hinweise, den letzten Import und neue Buchungen; Kalender „Zahlungen“ mit
 den erwarteten Buchungen; Knöpfe „Jetzt prüfen“ und „Alle Exporte neu einlesen“.
 
 ## Dienste
@@ -263,6 +266,7 @@ den erwarteten Buchungen; Knöpfe „Jetzt prüfen“ und „Alle Exporte neu ei
 | --- | --- |
 | `pebs_kontoauszuege.aktualisieren` | Ordner prüfen, neue Exporte übernehmen |
 | `pebs_kontoauszuege.importieren` | Exporte (neu) einlesen |
+| `pebs_kontoauszuege.import_gesehen` | Neue Buchungen eines Imports bzw. Zeilen mit Problem als gesehen markieren |
 | `pebs_kontoauszuege.daten` | Auswertung (für die Karte) |
 | `pebs_kontoauszuege.buchungen` | Buchungen suchen und filtern (auch `empfaenger`: Wörter nur im Namen – Gegenpartei, eigener Name, bei PayPal der Händler –, nicht im Verwendungszweck, ab 1.30; `beleg`: `mit`/`ohne` zugeordnete Rechnung, `bestellung`: `mit`/`ohne` zugeordnete Bestellung bei Amazon & Co. bzw. Google-Beleg, `google`/`google_ohne` nur Zahlungen an Google mit/ohne Beleg, `ids`: nur diese Buchungen, `vertraege`: nur Zahlungen dieser Verträge, `gebuehren`: nur Buchungen mit Bankentgelt oder Zinsen – die Antwort hat dann `summe_gebuehren`, `auswertung`: nur was in die Auswertung zählt – ohne Umbuchungen, Teile statt aufgeteiltem Original) – auch für andere Integrationen; `summe_aus`, `summe_ein`, `saldo` und `kategorien` zählen jede Zahlung einmal (ab 1.19.1 ohne Umbuchungen, deren Anzahl und Summe je Richtung in `umbuchungen`; ab 1.23 nimmt `umbuchungen: false` sie nur aus der Liste – Summen und `umbuchungen` rechnen weiter mit allen Treffern, `umbuchungen_ausgeblendet` sagt, wie viele fehlen; ein aufgeteiltes Original nicht, wenn Teile davon unter den Treffern sind); `suche`: kurze Wörter bis 4 Zeichen nur am Wortanfang, `*wort` überall; jede Buchung mit `bestellung` (Shop, Nummer, Datum, Artikel, Warengruppe, Kategorie), `google` (Produkt, Art, Artikel, App, Abo, Bestellnummer, PayPal-Code, Zahlungsart, Zuordnung), `google_ohne_beleg`, `kategorie_hinweis` und – ab 1.20 – `paar` (die andere Buchung derselben PayPal-Zahlung: `rolle` `abbuchung`/`zahlung`, `id`, `konto`, `datum`, `name`, `grund` `google`/`google_ohne_beleg` (ab 1.20.1)/`paypal`/`haendler`, `herkunft` `finanzguru`/`erkannt`/`eigen`, `tage`, `beide_zaehlen`) sowie `umbuchung_eigen` (Umbuchung selbst festgelegt); ab 1.26 `einkauf` (Filter `mit` = Buchungen mit Kassenzettel, `teile` = die Teile) und je Buchung `einkauf` (Bon aus peBs Einkäufe: `id`, `haendler`, `datum`, `summe`, `karte`, `artikel`, `teile`, `eigen`, `grund`, `dok`) bzw. bei Teilen `bon_teil` (`von`, `nr`, `anzahl`, `bon`, `haendler`) – Teile nur mit `auswertung`, `kategorie` oder `ids`; ab 1.31 je Buchung `mandatsreferenz`, `glaeubiger_id` und `eref` (End-to-End-Referenz), nur wenn vorhanden – `mandat` bleibt Ja/Nein; ab 1.49 `kennung` (Prüfsumme einer IBAN, nie die IBAN selbst – für den GiroCode im peBs Assistenten): filtert nicht, die Antwort hat dann `kennung` mit `gleich`/`gleich_zuletzt` (Buchungen mit genau dieser Gegen-IBAN), `ueberwiesen_anders`/`anders_zuletzt` (eigene Überweisungen und Daueraufträge an eine andere IBAN) und `eigenes_konto`; ab 1.52 `fluss` (`einnahme`, `ausgabe`, `sparen`: genau die Buchungen einer Monatssumme) und `ohne_konten` |
 | `pebs_kontoauszuege.paypal_holen` | PayPal-Belege jetzt aus dem Postfach holen (`neu`: alle neu lesen; `warten`: bis zu 25 s warten) |

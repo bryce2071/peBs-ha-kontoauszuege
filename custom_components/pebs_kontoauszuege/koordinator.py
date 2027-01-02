@@ -19,8 +19,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import buchungen as bu
-from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, paare, paypal_belege, \
-    pruefungen, quellen, tanken, verbindung, verbund
+from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, importe as im, paare, \
+    paypal_belege, pruefungen, quellen, tanken, verbindung, verbund
 from . import assistent as assi
 from . import lernen as ln
 from . import hinweise as hs
@@ -84,8 +84,10 @@ _LOGGER = logging.getLogger(__name__)
 
 LEER: dict[str, Any] = {
     "buchungen": {},  # uid → Buchung
-    "dateien": {},  # Pfad → {etag, stand, leser, zeit, anzahl}
-    "importe": [],  # Verlauf der Importe
+    # Pfad → {etag, stand, leser, zeit, anzahl}; ab 1.64.0 dazu da, groesse, geaendert, fehler und importe.datei_angaben
+    "dateien": {},
+    "importe": [],  # Verlauf der Importe (ab 1.64.0 mit uids, gesehen – importe.py)
+    "import_gesehen": [],  # ab 1.64.0: Kennungen angesehener Import-Probleme
     "stand": None,  # Datum des neuesten Exports
     "ordner": {},  # {zeit, liste} – automatisch gefundene Ordner
     # namen: [{gegenpartei, name}] – eigener Name für alle Buchungen einer Gegenpartei
@@ -111,6 +113,7 @@ LEER: dict[str, Any] = {
     "einkaeufe": {},
 }
 IMPORTE_MAX = 60
+NACHPRUEFEN_PAUSE_S = 5
 
 
 
@@ -168,10 +171,13 @@ class Kontoauszuege:
                 daten[k] = v
         for k, v in LEER["anpassungen"].items():
             daten["anpassungen"].setdefault(k, copy.deepcopy(v))
-        # Antworten auf Hinweise bis 1.46 (art) in die Zustände von „Zu tun“ (ab 1.47.0)
-        if hs.umstellen(daten["antworten"]):
+        # Antworten auf Hinweise bis 1.46 (art) in die Zustände von „Zu tun“ (ab 1.47.0); Importe bis 1.63 ohne „gesehen“
+        antworten_neu = hs.umstellen(daten["antworten"])
+        if im.umstellen(daten) or antworten_neu:
             self.speicher.async_delay_save(lambda: self.daten, 5)
         self.daten = daten
+        if daten["importe"]:  # sonst stünde nach jedem Neustart „Letzter Import: –“
+            self.status["letzter_import"] = daten["importe"][-1].get("zeit")
 
     def _speichern_spaeter(self) -> None:
         self.speicher.async_delay_save(lambda: self.daten, 15)
@@ -227,6 +233,7 @@ class Kontoauszuege:
         self._nachholen_weg()
         self._nachgeholt = 0
         await self._alles_holen("Zeitplan")
+        await self._nachpruefen()
 
     async def _alles_holen(self, grund: str) -> None:
         """Quellen abrufen. War die NAS dabei nicht zu erreichen, in zehn Minuten noch einmal –
@@ -332,12 +339,14 @@ class Kontoauszuege:
                 ordner = await self._ordner(zugang, meldungen)
                 self.status["ordner"] = ordner
                 dateien: list[dict[str, Any]] = []
+                gelistet = False
                 if not ordner:
                     if verbindung.ausfaelle() == ausfaelle:  # sonst war nur die NAS nicht erreichbar
                         meldungen.append("Kein Ordner mit Finanzguru-Exporten gefunden. " + ABLAGE_HILFE)
                 else:
                     try:
                         dateien = await quellen.exporte(self.hass, zugang, ordner)
+                        gelistet = True
                     except quellen.QuellenFehler as err:
                         meldungen.append(str(err))
                         if not self._ordner_eingetragen():
@@ -347,13 +356,18 @@ class Kontoauszuege:
                 self.status["dateien"] = [{"name": d["pfad"].rsplit("/", 1)[-1], "groesse": d["groesse"],
                                            "geaendert": d["geaendert"]} for d in dateien]
                 bekannt = self.daten["dateien"]
+                if gelistet:  # ab 1.64.0: was im Ordner liegt – auch, was noch nicht eingelesen ist
+                    for pfad in bekannt:
+                        bekannt[pfad]["da"] = False
+                    for d in dateien:
+                        bekannt.setdefault(d["pfad"], {}).update(da=True, groesse=d["groesse"], geaendert=d["geaendert"])
                 offen = []
                 for d in dateien:
                     marke = d["etag"] or d["geaendert"]
                     alt = bekannt.get(d["pfad"]) or {}
                     if nur and not d["pfad"].endswith(nur):
                         continue
-                    if neu_lesen or alt.get("etag") != marke or alt.get("leser") != LESER_VERSION:
+                    if neu_lesen or alt.get("etag") != marke or alt.get("leser") != LESER_VERSION or alt.get("fehler"):
                         offen.append(d)
                 offen.sort(key=lambda d: (finanzguru.export_datum(d["pfad"]) or "", d["geaendert"]))
                 for d in offen:
@@ -387,19 +401,61 @@ class Kontoauszuege:
             gelesen = await self.hass.async_add_executor_job(finanzguru.lesen, inhalt)
         except (quellen.QuellenFehler, finanzguru.ExportFehler, TimeoutError, OSError) as err:
             meldungen.append(f"{name}: {err}")
+            self.daten["dateien"].setdefault(d["pfad"], {}).update(
+                fehler=str(err) or "keine Antwort (Zeitüberschreitung)",
+                fehler_verbindung=not isinstance(err, finanzguru.ExportFehler))
+            self._speichern_spaeter()
             return None
         liste = gelesen["buchungen"]
         stand = finanzguru.stand(liste, d["pfad"]) or self._heute()
         zahlen = await self.hass.async_add_executor_job(bu.zusammenfuehren, self.daten["buchungen"], liste, stand)
+        vorher = self.daten["dateien"].get(d["pfad"]) or {}
         self.daten["dateien"][d["pfad"]] = {"etag": d["etag"] or d["geaendert"], "stand": stand,
-                                            "leser": LESER_VERSION, "zeit": self._jetzt(), "anzahl": len(liste)}
+                                            "leser": LESER_VERSION, "zeit": self._jetzt(), "da": True,
+                                            "groesse": d["groesse"], "geaendert": d["geaendert"],
+                                            **im.datei_angaben(gelesen, (vorher.get("neu") or 0) + zahlen["neu"])}
         if not self.daten.get("stand") or stand >= self.daten["stand"]:
             self.daten["stand"] = stand
         konten = sorted({b["konto"] for b in liste})
-        _LOGGER.info("%s: %s Buchungen gelesen, %s neu", name, len(liste), zahlen["neu"])
-        return {"zeit": self._jetzt(), "datei": name, "stand": stand, "konten": konten,
+        _LOGGER.info("%s: %s Buchungen gelesen, %s neu, %s Zeilen mit Problem", name, len(liste), zahlen["neu"],
+                     gelesen["probleme_anzahl"])
+        zeit = self._jetzt()
+        return {"zeit": zeit, "datei": name, "stand": stand, "konten": konten,
                 "von": liste[0]["datum"] if liste else None, "bis": liste[-1]["datum"] if liste else None,
-                "fehlende_spalten": gelesen["fehlende_spalten"], **zahlen}
+                "fehlende_spalten": gelesen["fehlende_spalten"], **im.eintrag(gelesen, zahlen, zeit)}
+
+    async def _nachpruefen(self) -> None:
+        """Dateien, die vor 1.64.0 eingelesen wurden, einmal auf Zeilen mit Problem durchsehen – ohne die Buchungen noch
+        einmal zu übernehmen. Einzeln mit Pause, damit Home Assistant dabei flüssig bleibt; was nicht klappt, kommt beim
+        nächsten Zeitplan dran."""
+        offen = [p for p, e in self.daten["dateien"].items() if e.get("da") and e.get("etag") and "probleme_anzahl" not in e]
+        zugang = quellen.webdav_zugang(self.hass, self.opt.get(CONF_WEBDAV)) if offen else None
+        if not zugang:
+            return
+        for pfad in sorted(offen, key=lambda p: finanzguru.export_datum(p) or "", reverse=True):
+            if not self._abmelden or self.hass.is_stopping:
+                return
+            try:
+                gelesen = await self.hass.async_add_executor_job(finanzguru.lesen,
+                                                                 await quellen.datei(self.hass, zugang, pfad))
+            except (quellen.QuellenFehler, finanzguru.ExportFehler, TimeoutError, OSError) as err:
+                _LOGGER.debug("Nachprüfen von %s: %s", pfad, err)
+                continue
+            e = self.daten["dateien"].get(pfad)
+            if e is not None and "probleme_anzahl" not in e:
+                e.update(im.datei_angaben(gelesen, e.get("neu") or 0))
+                self._speichern_spaeter()
+                async_dispatcher_send(self.hass, SIGNAL_NEU)
+            await asyncio.sleep(NACHPRUEFEN_PAUSE_S)
+
+    async def async_import_gesehen(self, importe: list[str] | None, probleme: list[str] | None, zurueck: bool
+                                   ) -> dict[str, Any]:
+        """Neue Buchungen eines Imports bzw. Probleme als gesehen markieren (ohne Angabe: alles Offene)."""
+        geaendert = im.gesehen_setzen(self.daten, self._jetzt(), importe, probleme, zurueck)
+        if geaendert["importe"] or geaendert["probleme"]:
+            self._speichern_spaeter()
+            async_dispatcher_send(self.hass, SIGNAL_NEU)
+        return {"ok": True, **geaendert, "offen": im.offen(self.daten)}
 
     def _andere_anstossen(self) -> None:
         for domain, dienst in ANDERE_DIENSTE:
@@ -828,7 +884,6 @@ class Kontoauszuege:
             self.status["grund_auswertung"] = grund
             erg["status"] = dict(self.status)
             erg["ablage"] = self.ablage()
-            erg["importe"] = list(reversed(self.daten["importe"][-15:]))
             eigene = self.daten["anpassungen"].get("buchungen") or {}
             erg["anpassungen"] = {"regeln": self.daten["anpassungen"].get("regeln") or [],
                                   "namen": self.daten["anpassungen"].get("namen") or [],

@@ -65,6 +65,7 @@ JE_JAHR = {"monatlich": 12, "zweimonatlich": 6, "vierteljährlich": 4, "halbjäh
 
 DATEI = re.compile(r"export[-_ ]?alle[-_ ]?buchungen[^/]*\.xlsx$|finanzguru[^/]*\.xlsx$", re.IGNORECASE)
 MAX_GROESSE = 40 * 1024 * 1024
+MAX_PROBLEME = 50  # so viele Zeilen mit Problem werden je Datei mit ihren Daten gemerkt (gezählt werden alle)
 
 
 class ExportFehler(Exception):
@@ -191,9 +192,13 @@ def _erstes_blatt(z: zipfile.ZipFile, namen: set[str]) -> str:
 
 
 def _zeilen(datei: Any, strings: list[str]):
+    """Zeilen des Tabellenblatts als (Zeilennummer wie in Excel, {Spalte: Wert})."""
+    nr = 0
     for _ereignis, el in ET.iterparse(datei, events=("end",)):
         if el.tag != _NS + "row":
             continue
+        eigene = el.get("r") or ""
+        nr = int(eigene) if eigene.isdigit() else nr + 1
         zeile: dict[int, Any] = {}
         pos = 0
         for c in el.iter(_NS + "c"):
@@ -219,7 +224,7 @@ def _zeilen(datei: Any, strings: list[str]):
                     pass
             zeile[i] = wert
         el.clear()
-        yield zeile
+        yield nr, zeile
 
 
 def konto_name(roh: Any) -> str:
@@ -244,7 +249,11 @@ def ohne_iban(s: str) -> str:
 
 
 def lesen(daten: bytes) -> dict[str, Any]:
-    """Excel-Datei → ``{"buchungen": [...], "fehlende_spalten": [...]}``; jede Buchung als Dict der Felder."""
+    """Excel-Datei → ``{"buchungen": [...], "fehlende_spalten": [...]}``; jede Buchung als Dict der Felder.
+
+    Dazu, was beim Lesen nicht ging: ``zeilen`` (Datenzeilen in der Datei), ``probleme`` (je Zeile Nummer, Grund, Datenzeile,
+    höchstens ``MAX_PROBLEME``), ``probleme_anzahl`` und ``nicht_uebernommen`` (Zeilen, aus denen keine Buchung wurde).
+    """
     if not daten or daten[:2] != b"PK":
         raise ExportFehler("Keine Excel-Datei (xlsx).")
     try:
@@ -259,24 +268,94 @@ def lesen(daten: bytes) -> dict[str, Any]:
                             el.clear()
             with z.open(_erstes_blatt(z, namen)) as f:
                 kopf: dict[int, str] | None = None
+                titel: dict[int, str] = {}
                 buchungen: list[dict[str, Any]] = []
-                for zeile in _zeilen(f, strings):
+                probleme: list[dict[str, Any]] = []
+                zeilen = anzahl = ohne = 0
+                for nr, zeile in _zeilen(f, strings):
                     if kopf is None:
                         k = {i: SPALTEN[_kopf(w)] for i, w in zeile.items() if _kopf(w) in SPALTEN}
                         if "datum" in k.values() and "betrag" in k.values():
                             kopf = k
+                            titel = {i: _text(w, 60) for i, w in zeile.items()}
                         continue
+                    if all(w is None or (isinstance(w, str) and not w.strip()) for w in zeile.values()):
+                        continue  # leere Zeile (z. B. am Ende)
+                    zeilen += 1
                     roh = {feld: zeile.get(i) for i, feld in kopf.items()}
                     b = _buchung(roh)
                     if b:
                         buchungen.append(b)
+                    else:
+                        ohne += 1
+                    gruende = _zeilen_probleme(roh, b is not None)
+                    if gruende:
+                        anzahl += 1
+                        if len(probleme) < MAX_PROBLEME:
+                            probleme.append({"zeile": nr, "gruende": gruende, "uebernommen": b is not None,
+                                             "daten": _datenzeile(titel, zeile), "kennung": _problem_kennung(roh, gruende)})
     except (zipfile.BadZipFile, ET.ParseError, KeyError) as err:
         raise ExportFehler(f"Datei nicht lesbar ({err}).") from err
     if kopf is None:
         raise ExportFehler("Keine Spalten „Buchungstag“ und „Betrag“ gefunden.")
     fehlend = sorted(set(SPALTEN.values()) - set(kopf.values()) - ZUSATZ)
     buchungen.sort(key=lambda b: b["datum"])
-    return {"buchungen": buchungen, "fehlende_spalten": fehlend}
+    return {"buchungen": buchungen, "fehlende_spalten": fehlend, "zeilen": zeilen, "probleme": probleme,
+            "probleme_anzahl": anzahl, "nicht_uebernommen": ohne}
+
+
+def _zeilen_probleme(roh: dict[str, Any], uebernommen: bool) -> list[str]:
+    """Was an einer Datenzeile nicht stimmt. Ohne Tag oder Betrag wird daraus keine Buchung, beim Rest fehlt nur die Angabe."""
+    def leer(v: Any) -> bool:
+        return v is None or not str(v).strip()
+
+    aus = []
+    if not uebernommen and not _datum(roh.get("datum")):
+        aus.append("Buchungstag fehlt" if leer(roh.get("datum")) else
+                   f"Buchungstag nicht lesbar („{_text(roh.get('datum'), 40)}“)")
+    if not uebernommen and _zahl(roh.get("betrag")) is None:
+        aus.append("Betrag fehlt" if leer(roh.get("betrag")) else f"Betrag nicht lesbar („{_text(roh.get('betrag'), 40)}“)")
+    if "konto" in roh and leer(roh.get("konto")):
+        aus.append("Name des Kontos fehlt")
+    stand_roh = roh.get("kontostand")
+    # „-“ oder „n/a“ heißt nur: kein Kontostand
+    if not leer(stand_roh) and _zahl(stand_roh) is None and re.search(r"[\d#]", str(stand_roh)):
+        aus.append(f"Kontostand nicht lesbar („{_text(stand_roh, 40)}“)")
+    return aus
+
+
+def _datenzeile(titel: dict[int, str], zeile: dict[int, Any]) -> list[list[str]]:
+    """Die Zeile der Datei zum Nachsehen als [Überschrift, Wert] – leere Felder fehlen, IBANs und Kontonummern verdeckt."""
+    aus = []
+    for i, wert in sorted(zeile.items()):
+        if wert is None or wert == "":
+            continue
+        name = titel.get(i) or f"Spalte {i + 1}"
+        k = _kopf(name)
+        if "iban" in k or k == "referenzkonto":
+            s = re.sub(r"\s+", "", str(wert))
+            text = f"{s[:2]}…{s[-4:]}" if len(s) > 8 else "…"
+        elif k == "name referenzkonto":
+            text = konto_name(wert)
+        elif k.endswith("tag") and _datum(wert):
+            j, m, t = _datum(wert).split("-")
+            text = f"{t}.{m}.{j}"
+        elif isinstance(wert, bool):
+            text = "ja" if wert else "nein"
+        elif isinstance(wert, float):
+            text = f"{wert:.10g}".replace(".", ",")
+        else:
+            text = ohne_iban(_text(wert, 300))
+        aus.append([name, text])
+    return aus
+
+
+def _problem_kennung(roh: dict[str, Any], gruende: list[str]) -> str:
+    """Kennung eines Problems ohne Zeilennummer: Jeder Export enthält alle Buchungen von Anfang an – dieselbe Zeile steht im
+    nächsten wieder drin, meist an anderer Stelle."""
+    teile = [str(roh.get("id") or "")] if roh.get("id") else [
+        str(roh.get(f) or "") for f in ("datum", "betrag", "konto", "gegenpartei", "zweck")]
+    return hashlib.sha256("|".join([*gruende, *teile]).encode()).hexdigest()[:12]
 
 
 def _buchung(roh: dict[str, Any]) -> dict[str, Any] | None:

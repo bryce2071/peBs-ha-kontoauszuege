@@ -6,7 +6,7 @@ from typing import Any
 
 DOMAIN = "pebs_kontoauszuege"
 NAME = "peBs Kontoauszüge"
-VERSION = "1.63.0"
+VERSION = "1.64.0"
 REPO = "https://github.com/bryce2071/peBs-ha-kontoauszuege"
 
 # Ändert sich das Lesen des Exports so, dass alte Ergebnisse falsch wären: erhöhen → alle Exporte neu lesen
@@ -84,6 +84,7 @@ START_VERZOEGERUNG_S = 90
 
 DIENST_AKTUALISIEREN = "aktualisieren"
 DIENST_IMPORTIEREN = "importieren"
+DIENST_IMPORT_GESEHEN = "import_gesehen"  # ab 1.64.0: neue Buchungen und Import-Probleme als gesehen markieren
 DIENST_DATEN = "daten"
 DIENST_BUCHUNGEN = "buchungen"
 DIENST_AUSZUG = "auszug"

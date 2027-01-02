@@ -65,6 +65,24 @@
         }
       }
     },
+    "import_gesehen": {
+      "name": "Mark import as seen",
+      "description": "Mark new bookings of an import and rows with problems as seen – they no longer count on the import tab. Without fields it applies to everything that is open.",
+      "fields": {
+        "importe": {
+          "name": "Imports",
+          "description": "Only these imports (ids as returned by the service daten, part importe, field id)."
+        },
+        "probleme": {
+          "name": "Problems",
+          "description": "Only these problems (ids as returned by the service daten, part import_probleme, field kennung)."
+        },
+        "rueckgaengig": {
+          "name": "Undo",
+          "description": "Show the given imports and problems as new again."
+        }
+      }
+    },
     "daten": {
       "name": "Data",
       "description": "Analysis for the card and other integrations.",

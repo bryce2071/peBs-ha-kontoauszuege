@@ -43,7 +43,8 @@ def inhalt(b: dict[str, Any]) -> str:
 
 
 def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]], stand: str) -> dict[str, Any]:
-    """Neue Buchungen in den Bestand übernehmen; gibt Zahlen zum Import zurück.
+    """Neue Buchungen in den Bestand übernehmen; gibt Zahlen zum Import zurück (``uids``: die neuen Buchungen,
+    ``geaendert_felder``: was sich an bekannten geändert hat, je Feld die Anzahl).
 
     Erkannt wird eine Buchung an der Buchungs-ID, sonst am Inhalt (Konto, Tag, Betrag, Texte) – so bleiben eigene
     Angaben erhalten, auch wenn Finanzguru Kennungen neu vergibt. Buchungen, die im Zeitraum des neuen Exports
@@ -56,7 +57,8 @@ def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]
     nach_inhalt: dict[str, list[str]] = {}
     for u, alt in sorted(bestand.items(), key=lambda x: bool(x[1].get("entfernt"))):
         nach_inhalt.setdefault(inhalt(alt), []).append(u)
-    zahlen = {"neu": 0, "geaendert": 0, "entfernt": 0, "wieder": 0, "gesamt": len(neu)}
+    zahlen: dict[str, Any] = {"neu": 0, "geaendert": 0, "entfernt": 0, "wieder": 0, "gesamt": len(neu),
+                              "uids": [], "geaendert_felder": {}}
     for roh in neu:
         b = {f: roh.get(f) for f in FELDER}
         basis = uid_fuer(b)
@@ -76,14 +78,18 @@ def zusammenfuehren(bestand: dict[str, dict[str, Any]], neu: list[dict[str, Any]
         if alt is None:
             bestand[uid] = {**b, "uid": uid, "erstmals": stand}
             zahlen["neu"] += 1
+            zahlen["uids"].append(uid)
             continue
         if alt.get("entfernt"):
             alt.pop("entfernt", None)
             zahlen["wieder"] += 1
-        if any(alt.get(f) != b.get(f) for f in (*VERAENDERLICH, "konto", "id")):
+        anders = [f for f in (*VERAENDERLICH, "konto", "id") if alt.get(f) != b.get(f)]
+        if anders:
             for f in (*VERAENDERLICH, "konto", "id", "konto_kennung"):
                 alt[f] = b.get(f)
             zahlen["geaendert"] += 1
+            for f in anders:
+                zahlen["geaendert_felder"][f] = zahlen["geaendert_felder"].get(f, 0) + 1
     for uid, b in bestand.items():
         if uid in neue_uids or b.get("entfernt"):
             continue

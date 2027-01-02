@@ -65,6 +65,24 @@
         }
       }
     },
+    "import_gesehen": {
+      "name": "Import als gesehen markieren",
+      "description": "Neue Buchungen eines Imports und Zeilen mit Problem als gesehen markieren – sie zählen dann nicht mehr am Reiter „Import“. Ohne Angabe gilt es für alles Offene.",
+      "fields": {
+        "importe": {
+          "name": "Importe",
+          "description": "Nur diese Importe (Kennungen wie im Dienst daten, Teil importe, Feld id)."
+        },
+        "probleme": {
+          "name": "Probleme",
+          "description": "Nur diese Probleme (Kennungen wie im Dienst daten, Teil import_probleme, Feld kennung)."
+        },
+        "rueckgaengig": {
+          "name": "Rückgängig",
+          "description": "Die angegebenen Importe und Probleme wieder als neu zeigen."
+        }
+      }
+    },
     "daten": {
       "name": "Daten",
       "description": "Auswertung für die Karte und andere Integrationen.",

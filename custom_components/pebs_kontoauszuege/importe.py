@@ -1,0 +1,163 @@
+"""Importe zum Nachkontrollieren (ab 1.64.0, ohne Home Assistant): welche Buchungen neu waren, was in einer Datei nicht
+lesbar war – und was davon der Nutzer schon gesehen hat.
+
+- Neue Buchungen zählen je Import, bis sie als gesehen markiert sind (``gesehen`` am Import, ``uids`` = die neuen Buchungen).
+- Probleme hängen an der Datei (``daten["dateien"][Pfad]``). Jeder Export enthält alle Buchungen von Anfang an; dieselbe Zeile
+  steht also in jedem wieder drin und zählt über ihre Kennung nur einmal (``daten["import_gesehen"]`` = angesehene Kennungen).
+"""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Any
+
+from . import finanzguru
+
+MAX_UIDS = 1000  # mehr neue Buchungen auf einmal: der erste Import überhaupt – der zählt nicht als „neu zum Ansehen“
+GESEHEN_MAX = 500
+
+
+def _name(pfad: str) -> str:
+    return pfad.rstrip("/").rsplit("/", 1)[-1]
+
+
+def kennung(i: dict[str, Any]) -> str:
+    """Kennung eines Imports (Zeit und Datei) – auch für Importe aus früheren Versionen."""
+    return hashlib.sha256(f"{i.get('zeit')}|{i.get('datei')}".encode()).hexdigest()[:12]
+
+
+def eintrag(gelesen: dict[str, Any], zahlen: dict[str, Any], zeit: str) -> dict[str, Any]:
+    """Was an einem neuen Import zusätzlich gemerkt wird."""
+    uids = zahlen.get("uids") or []
+    zu_viele = len(uids) > MAX_UIDS
+    return {**{k: v for k, v in zahlen.items() if k != "uids"}, "uids": [] if zu_viele else list(uids),
+            "gesehen": zeit if zu_viele or not uids else None, "zeilen": gelesen.get("zeilen"),
+            "probleme": gelesen.get("probleme_anzahl"), "nicht_uebernommen": gelesen.get("nicht_uebernommen")}
+
+
+def datei_angaben(gelesen: dict[str, Any], neu: int = 0) -> dict[str, Any]:
+    """Was je Datei gemerkt wird: Zeilen, Probleme mit Datenzeile und wie viele Buchungen durch sie neu dazukamen."""
+    return {"zeilen": gelesen.get("zeilen"), "anzahl": len(gelesen.get("buchungen") or []), "neu": neu,
+            "probleme": gelesen.get("probleme") or [], "probleme_anzahl": gelesen.get("probleme_anzahl") or 0,
+            "nicht_uebernommen": gelesen.get("nicht_uebernommen") or 0,
+            "fehlende_spalten": gelesen.get("fehlende_spalten") or []}
+
+
+def umstellen(daten: dict[str, Any]) -> bool:
+    """Importe aus der Zeit vor 1.64.0: ihre neuen Buchungen nachtragen (``erstmals`` = Stand des Exports) und bis auf den
+    letzten als gesehen führen; je Datei die neuen Buchungen ihrer Importe zusammenzählen."""
+    alte = [i for i in daten.get("importe") or [] if "gesehen" not in i]
+    if not alte:
+        return False
+    je_stand: dict[str, list[str]] = {}
+    for uid, b in (daten.get("buchungen") or {}).items():
+        je_stand.setdefault(str(b.get("erstmals") or ""), []).append(uid)
+    neu_je_stand: dict[str, int] = {}
+    for i in alte:
+        neu_je_stand[i.get("stand") or ""] = neu_je_stand.get(i.get("stand") or "", 0) + (i.get("neu") or 0)
+    letzter = (daten.get("importe") or [])[-1]
+    for i in alte:
+        uids = je_stand.get(i.get("stand") or "", [])
+        # nur, wenn es aufgeht: mehrere Exporte vom selben Tag lassen sich nicht mehr trennen
+        passt = bool(i.get("neu")) and i["neu"] == len(uids) == neu_je_stand[i.get("stand") or ""] and len(uids) <= MAX_UIDS
+        i["uids"] = sorted(uids) if passt else []
+        i["gesehen"] = None if i is letzter and i["uids"] else i.get("zeit")
+    for pfad, e in (daten.get("dateien") or {}).items():
+        if "neu" not in e:
+            e["neu"] = sum(i.get("neu") or 0 for i in daten["importe"] if i.get("datei") == _name(pfad))
+    return True
+
+
+def _gueltige(daten: dict[str, Any], i: dict[str, Any]) -> list[str]:
+    """Neue Buchungen eines Imports, die es noch gibt (Finanzguru ersetzt vorgemerkte später durch die echte)."""
+    bestand = daten.get("buchungen") or {}
+    return [u for u in i.get("uids") or [] if u in bestand and not bestand[u].get("entfernt")]
+
+
+def uebersicht(daten: dict[str, Any], anzahl: int = 15) -> list[dict[str, Any]]:
+    """Die letzten Importe und alle noch nicht angesehenen für die Karte, neueste zuerst (``uids`` = nur noch gültige,
+    ``ersetzt`` = inzwischen ersetzte)."""
+    alle = daten.get("importe") or []
+    aus = []
+    for i in reversed([i for n, i in enumerate(alle) if n >= len(alle) - anzahl or not i.get("gesehen")]):
+        uids = _gueltige(daten, i)
+        aus.append({**i, "id": kennung(i), "uids": uids, "ersetzt": len(i.get("uids") or []) - len(uids)})
+    return aus
+
+
+def _sortiert(daten: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Dateien, die beim letzten Prüfen im Ordner lagen, neuester Export zuerst."""
+    da = [(p, e) for p, e in (daten.get("dateien") or {}).items() if e.get("da")]
+    return sorted(da, key=lambda x: (finanzguru.export_datum(x[0]) or "", x[1].get("geaendert") or ""), reverse=True)
+
+
+def dateien(daten: dict[str, Any]) -> list[dict[str, Any]]:
+    """Dateien im Ordner mit dem Ergebnis ihres Imports. ``zustand``: ok, problem (Zeilen mit Problem), fehler (Datei nicht
+    lesbar), ungeprueft (vor 1.64.0 eingelesen, wird nachgeprüft), wartet (noch nicht eingelesen)."""
+    gesehen = set(daten.get("import_gesehen") or [])
+    aus = []
+    for pfad, e in _sortiert(daten):
+        zustand = "fehler" if e.get("fehler") else "wartet" if not e.get("etag") else \
+            "ungeprueft" if "probleme_anzahl" not in e else "problem" if e["probleme_anzahl"] else "ok"
+        aus.append({"name": _name(pfad), "groesse": e.get("groesse"), "geaendert": e.get("geaendert"), "zeit": e.get("zeit"),
+                    "anzahl": e.get("anzahl"), "zeilen": e.get("zeilen"), "neu": e.get("neu") or 0, "zustand": zustand,
+                    "fehler": e.get("fehler") or "", "probleme_anzahl": e.get("probleme_anzahl") or 0,
+                    "nicht_uebernommen": e.get("nicht_uebernommen") or 0,
+                    "fehlende_spalten": e.get("fehlende_spalten") or [],
+                    "probleme": [{**p, "gesehen": p.get("kennung") in gesehen} for p in e.get("probleme") or []]})
+    return aus
+
+
+def probleme_offen(daten: dict[str, Any]) -> list[dict[str, Any]]:
+    """Noch nicht angesehene Probleme, jede Zeile nur einmal – aus dem neuesten Export, in dem sie steht (``weitere`` = in so
+    vielen anderen Dateien steht sie auch). Eine unlesbare Datei ist ein Problem ohne Zeile."""
+    gesehen = set(daten.get("import_gesehen") or [])
+    je: dict[str, dict[str, Any]] = {}
+    for pfad, e in _sortiert(daten):
+        liste = list(e.get("probleme") or [])
+        if e.get("fehler") and not e.get("fehler_verbindung"):
+            liste.insert(0, {"kennung": datei_kennung(pfad, e), "zeile": None, "gruende": [e["fehler"]], "uebernommen": False,
+                             "daten": []})
+        for p in liste:
+            k = p.get("kennung")
+            if not k or k in gesehen:
+                continue
+            if k in je:
+                je[k]["weitere"] += 1
+            else:
+                je[k] = {**p, "datei": _name(pfad), "weitere": 0}
+    return list(je.values())
+
+
+def datei_kennung(pfad: str, e: dict[str, Any]) -> str:
+    return hashlib.sha256(f"datei|{_name(pfad)}|{e.get('geaendert')}|{e.get('fehler')}".encode()).hexdigest()[:12]
+
+
+def offen(daten: dict[str, Any]) -> dict[str, int]:
+    """Was noch anzusehen ist: neue Buchungen und Probleme."""
+    return {"neu": sum(len(_gueltige(daten, i)) for i in daten.get("importe") or [] if not i.get("gesehen")),
+            "probleme": len(probleme_offen(daten))}
+
+
+def gesehen_setzen(daten: dict[str, Any], jetzt: str, importe: list[str] | None = None, probleme: list[str] | None = None,
+                   zurueck: bool = False) -> dict[str, list[str]]:
+    """Importe bzw. Probleme als gesehen markieren oder wieder zeigen. Ohne Angabe: alles, was offen ist. Gibt zurück, was
+    geändert wurde (für „Rückgängig“)."""
+    alles = importe is None and probleme is None
+    if alles and zurueck:
+        return {"importe": [], "probleme": []}
+    geaendert: dict[str, list[str]] = {"importe": [], "probleme": []}
+    for i in daten.get("importe") or []:
+        k = kennung(i)
+        if (alles or k in (importe or [])) and bool(i.get("gesehen")) == zurueck:
+            i["gesehen"] = None if zurueck else jetzt
+            geaendert["importe"].append(k)
+    merk = daten.setdefault("import_gesehen", [])
+    if zurueck:
+        geaendert["probleme"] = [k for k in probleme or [] if k in merk]
+        daten["import_gesehen"] = [k for k in merk if k not in geaendert["probleme"]]
+    else:
+        da = [p["kennung"] for p in probleme_offen(daten)]
+        geaendert["probleme"] = [k for k in da if alles or k in (probleme or [])]
+        daten["import_gesehen"] = (merk + geaendert["probleme"])[-GESEHEN_MAX:]
+    return geaendert

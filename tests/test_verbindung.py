@@ -147,6 +147,7 @@ def test_nachholen_im_koordinator():
     _im_prozess('''
 k = koordinator.Kontoauszuege.__new__(koordinator.Kontoauszuege)
 k.hass, k._abmelden, k._nachholen_ab, k._nachgeholt = None, [1], None, 0
+k.daten = {"dateien": {}}
 geplant, laeufe, kaputt = [], [], [True]
 koordinator.async_call_later = lambda _h, s, a: geplant.append((s, a)) or (lambda: None)
 async def abruf(grund, holen=True):

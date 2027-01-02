@@ -21,7 +21,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "buchungen": len(ka.daten.get("buchungen") or {}),
         "entfernt": sum(1 for b in (ka.daten.get("buchungen") or {}).values() if b.get("entfernt")),
         "importe": [{k: i.get(k) for k in ("zeit", "stand", "neu", "geaendert", "entfernt", "gesamt",
-                                           "fehlende_spalten")} for i in ka.daten.get("importe") or []][-10:],
+                                           "fehlende_spalten", "probleme", "nicht_uebernommen")} for i in ka.daten.get("importe") or []][-10:],
         "konten": kz.get("konten"),
         "vertraege": kz.get("vertraege_aktiv"),
         "hinweise": [{"art": h["art"], "schwere": h["schwere"], "offen": h.get("offen")} for h in

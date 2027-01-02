@@ -830,3 +830,30 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - `PebsVerbund`: „Dazu in anderen Integrationen“ zeigt Buchungen dort (`PebsVerbund.buchungen(karte, id, filter, text)`).
 - Geprüft im Test-Browser (echtes Chrome, erfundener Haushalt aus `tests/beispiel.py`): jeder Auslöser in jedem Tab öffnet
   sich an Ort und Stelle, der Tab wechselt nie.
+
+## Import nachkontrollieren (ab 1.64.0)
+
+- Wunsch des Nutzers (2.1.2027): nach einem Import irgendwo bei „Finanzen“ › „Kontoauszüge“ die Zahl der neuen Buchungen
+  sehen, und im Tab „Import“ je Datei prüfen können: wirklich neu (hervorgehoben), insgesamt in der Datei, ob es ein Problem
+  gab – dann mit Zeile und Datenzeile, sonst nichts davon.
+- Logik: `importe.py` (ohne Home Assistant). Neue Buchungen hängen am Import (`uids` aus `buchungen.zusammenfuehren`,
+  `gesehen` = Zeit oder None); mehr als `MAX_UIDS` auf einmal ist der erste Import und zählt nicht. Ersetzt Finanzguru eine
+  davon, zählt sie nicht mehr (`ersetzt`). Probleme hängen an der Datei (`daten["dateien"][Pfad]`), angesehene Kennungen in
+  `daten["import_gesehen"]`: Jeder Export enthält alle Buchungen von Anfang an, dieselbe Zeile steht im nächsten wieder drin –
+  deshalb zählt sie über `finanzguru._problem_kennung` (ohne Zeilennummer) nur einmal.
+- `finanzguru.lesen` liefert dazu `zeilen`, `probleme` (zeile wie in Excel, gruende, uebernommen, daten, kennung; höchstens
+  `MAX_PROBLEME`), `probleme_anzahl`, `nicht_uebernommen`. Vorher fielen Zeilen ohne lesbaren Tag oder Betrag still weg. Strom &
+  Wasser und Versicherungen haben noch die Fassung davor – dort beim nächsten Release mitziehen (nur zusätzliche Felder).
+  `_datenzeile` verdeckt IBANs und Kontonummern – neue Spalten mit solchen Angaben dort ergänzen.
+- `koordinator`: `da`/`groesse`/`geaendert` je Datei bei jedem gelungenen Auflisten; `fehler` (mit `fehler_verbindung`) bei
+  Misserfolg, wird jedes Mal neu versucht und zählt nur, wenn die Datei selbst unlesbar ist. `_nachpruefen` sieht Dateien aus der
+  Zeit vor 1.64.0 einmal durch, ohne sie neu zu übernehmen – deshalb `LESER_VERSION` nicht erhöht (das hätte alle Exporte neu
+  importiert). `importe.umstellen` trägt beim Laden die neuen Buchungen früherer Importe nach (über `erstmals`).
+- Dienst `import_gesehen` (importe, probleme, rueckgaengig; ohne Angabe alles); Teile `importe`, `dateien`, `import_probleme` von
+  `daten` sind live. Sensor `neue_buchungen` (Attribut `probleme`) – daraus liest peBs Menü-Zahlen (ab 2.19.0) zwei Unterpunkte am
+  Reiter „Import“ (`gruppe: "import"`), die Bereiche der Karte tragen dafür `data-anker="zg:importneu"`/`"zg:importprobleme"`.
+  Summe am Reiter = neue Buchungen + Probleme.
+- Karte: `_importNeu` (oben, nur wenn etwas offen ist), `_dateiZeile`, `_problemHtml`, `_neuZahl` (grün = neu, bewusst nicht orange:
+  Orange zählt im Menü mit), Aktion `importbuchungen` klappt die neuen Buchungen an Ort und Stelle auf. „Letzter Import“ war nach
+  jedem Neustart „–“ (stand nur im Arbeitsspeicher), kommt jetzt aus dem Verlauf.
+- Tests: `tests/test_importe.py` (auch der Ablauf im Koordinator); im Test-Browser mit erfundenen Daten bedient und angesehen.

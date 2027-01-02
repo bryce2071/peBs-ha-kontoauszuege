@@ -9,6 +9,20 @@ importieren:
       default: true
       selector:
         boolean:
+import_gesehen:
+  fields:
+    importe:
+      selector:
+        text:
+          multiple: true
+    probleme:
+      selector:
+        text:
+          multiple: true
+    rueckgaengig:
+      default: false
+      selector:
+        boolean:
 daten:
   fields:
     teile:

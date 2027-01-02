@@ -37,6 +37,7 @@ from .const import (
     DIENST_DATEN,
     DIENST_EINSTELLUNGEN,
     DIENST_GOOGLE,
+    DIENST_IMPORT_GESEHEN,
     DIENST_IMPORTIEREN,
     DIENST_PAYPAL,
     DIENST_PAYPAL_KONTO,
@@ -56,6 +57,7 @@ from .const import (
     STATIC_URL,
     VERBUND_STATUS,
 )
+from . import importe
 from .koordinator import Kontoauszuege
 
 PLATFORMS = [Platform.SENSOR, Platform.BUTTON, Platform.CALENDAR]
@@ -69,10 +71,16 @@ TEILE = ("kennzahlen", "konten", "gesamtsaldo", "monate", "monate_konten", "jahr
          "empfaenger_namen", "haendler",
          "muster", "monatsverlauf", "prognose", "vertraege", "vertraege_zusammenfassung", "termine", "kalender",
          "hinweise", "pruefungen", "steuer", "erstattungen", "auszuege", "quellen", "status", "ablage", "importe",
-         "anpassungen", "einstellungen", "bestellungen", "google", "paypal", "einkaeufe")
+         "dateien", "import_probleme", "anpassungen", "einstellungen", "bestellungen", "google", "paypal", "einkaeufe")
 STANDARD_TEILE = tuple(t for t in TEILE if t != "kalender")
 
 SCHEMA_IMPORT = vol.Schema({vol.Optional("datei"): cv.string, vol.Optional("neu_lesen", default=True): cv.boolean})
+# ab 1.64.0: ohne Angabe alles Offene; „rueckgaengig“ nur mit den Kennungen aus der Antwort
+SCHEMA_IMPORT_GESEHEN = vol.Schema({
+    vol.Optional("importe"): vol.All(cv.ensure_list, vol.Length(max=100), [cv.string]),
+    vol.Optional("probleme"): vol.All(cv.ensure_list, vol.Length(max=500), [cv.string]),
+    vol.Optional("rueckgaengig", default=False): cv.boolean,
+})
 SCHEMA_DATEN = vol.Schema({vol.Optional("teile"): vol.All(cv.ensure_list, [vol.In(TEILE)])})
 SCHEMA_BUCHUNGEN = vol.Schema({
     vol.Optional("suche"): _TEXT, vol.Optional("konto"): _TEXT, vol.Optional("kategorie"): _TEXT,
@@ -194,6 +202,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def _importieren(call: ServiceCall) -> ServiceResponse:
         return await _ka(hass).async_pruefen("Import", neu_lesen=call.data["neu_lesen"], nur=call.data.get("datei"))
 
+    async def _import_gesehen(call: ServiceCall) -> ServiceResponse:
+        return await _ka(hass).async_import_gesehen(call.data.get("importe"), call.data.get("probleme"),
+                                                    call.data["rueckgaengig"])
+
     async def _daten(call: ServiceCall) -> ServiceResponse:
         ka = _ka(hass)
         erg = ka.ergebnis or {}
@@ -206,6 +218,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 return dict(ka.status)
             if t == "ablage":  # live – z. B. nach einem neuen Import-Ordner im peBs Assistenten
                 return ka.ablage()
+            # live (ab 1.64.0) – „gesehen“ und das Nachprüfen ändern sie ohne neue Auswertung
+            if t == "importe":
+                return importe.uebersicht(ka.daten)
+            if t == "dateien":
+                return importe.dateien(ka.daten)
+            if t == "import_probleme":
+                return importe.probleme_offen(ka.daten)
             if t == "google":  # Zuordnung aus der letzten Auswertung, Stand des Abrufs live
                 return {**(erg.get("google") or {}), "abruf": ka.google_abruf()} if (
                     erg.get("google") is not None or ka.google_abruf()["verfuegbar"]) else None
@@ -309,6 +328,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     nur = SupportsResponse.ONLY
     anmelden(DIENST_AKTUALISIEREN, _aktualisieren, None, optional)
     anmelden(DIENST_IMPORTIEREN, _importieren, SCHEMA_IMPORT, optional)
+    anmelden(DIENST_IMPORT_GESEHEN, _import_gesehen, SCHEMA_IMPORT_GESEHEN, optional)
     anmelden(DIENST_DATEN, _daten, SCHEMA_DATEN, nur)
     anmelden(DIENST_BUCHUNGEN, _buchungen, SCHEMA_BUCHUNGEN, nur)
     anmelden(DIENST_AUSZUG, _auszug, SCHEMA_AUSZUG, nur)

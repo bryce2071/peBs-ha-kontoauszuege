@@ -1,5 +1,5 @@
 """Sensoren: Kontostand gesamt und je Konto, Einnahmen/Ausgaben im Monat, Sparquote, Fixkosten, Verträge,
-nächste Abbuchung, offene Hinweise, letzter Import."""
+nächste Abbuchung, offene Hinweise, letzter Import, neue Buchungen."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from . import importe
 from .const import DOMAIN, SIGNAL_NEU
 from .hilfen import slug
 from .koordinator import Kontoauszuege
@@ -30,7 +31,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         Wert(ka, "ausgaben_vormonat", "Ausgaben im Vormonat", "mdi:cash-minus", "ausgaben_vormonat"),
         Wert(ka, "fixkosten", "Fixkosten im Monat", "mdi:file-sign", "fixkosten_monat"),
         Wert(ka, "frei_verfuegbar", "Frei verfügbar im Monat", "mdi:wallet-outline", "frei_verfuegbar"),
-        Sparquote(ka), Vertraege(ka), NaechsteAbbuchung(ka), Hinweise(ka), LetzterImport(ka),
+        Sparquote(ka), Vertraege(ka), NaechsteAbbuchung(ka), Hinweise(ka), LetzterImport(ka), NeueBuchungen(ka),
     ])
     bekannt: set[str] = set()
     schluessel: set[str] = set()
@@ -201,6 +202,28 @@ class Hinweise(Basis):
         offen = [h for h in (self.ka.ergebnis or {}).get("hinweise") or [] if h.get("offen")]
         return {"wichtig": self.kz.get("hinweise_hoch"),
                 "liste": [{"titel": h["titel"], "schwere": h["schwere"]} for h in offen[:10]]}
+
+
+class NeueBuchungen(Basis):
+    """Ab 1.64.0: neu importierte Buchungen, die noch nicht als gesehen markiert sind (Zahl am Reiter „Import“)."""
+
+    def __init__(self, ka: Kontoauszuege) -> None:
+        super().__init__(ka, "neue_buchungen", "Neue Buchungen", "mdi:playlist-plus")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> int:
+        return importe.offen(self.ka.daten)["neu"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        letzter = (self.ka.daten.get("importe") or [{}])[-1]
+        return {"probleme": importe.offen(self.ka.daten)["probleme"], "datei": letzter.get("datei"),
+                "zeit": letzter.get("zeit"), "neu_im_letzten_import": letzter.get("neu"),
+                "buchungen_in_der_datei": letzter.get("gesamt")}
 
 
 class LetzterImport(Basis):
