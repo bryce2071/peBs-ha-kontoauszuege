@@ -62,7 +62,7 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Fixkosten und frei verfügbares Geld, Kategorien mit Verlauf und Vergleich zum Schnitt, Händler, Wochentage,
   Ausgaben je Tag, Betragsstufen, Bargeld und Gebühren, Monatsauszüge mit laufendem Kontostand, Prognose des
   Girokontos für 90 Tage.
-- **Gegenprüfungen und Vorschläge:** Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen,
+- **Gegenprüfungen und Vorschläge:** Lücken im Export (Kontostand passt nicht), doppelte Abbuchungen (Monatsabschläge mit gleicher Kundennummer zählen nicht dazu),
   Rücklastschriften, ausgebliebene Gehälter oder Beiträge, Preiserhöhungen, neue Abos, doppelte Verträge gleicher
   Art, kleine Abos, Bankgebühren und Dispo, knapper Kontostand, Notgroschen, Ausreißer und große Ausgaben,
   Erstattungen mit dem passenden Kauf, Abgleich mit den Verträgen von Finanzguru. **„Buchungen“ unter einem

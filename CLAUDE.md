@@ -104,8 +104,13 @@
   „Als Standard speichern“ (`_a_proseitespeichern`) ruft den Dienst `einstellungen` (`pro_seite` 5–500) – gespeichert in
   `daten["einstellungen"]` des Speichers, damit auf allen Geräten gleich; der Dienst `daten` liefert den Teil
   `einstellungen` (Vorgabe `PRO_SEITE_STANDARD` = 50). Weitere Ansicht-Einstellungen dort ergänzen, nicht im Browser.
-- Doppelte Abbuchung (ab 1.0.3, `pruefungen.doppelte`): gleiche Abbuchung binnen 2 Tagen oder mit gleicher
-  Rechnungsnummer im Verwendungszweck (`_referenz`: mindestens 5 Ziffern) bis 45 Tage auseinander; kommt binnen 60 Tagen
+- Doppelte Abbuchung (ab 1.0.3, genauer ab 1.61.1, `pruefungen.doppelte`): gleiche Abbuchung binnen 2 Tagen; mit gleichem
+  Text samt Nummer (`_referenz`: mindestens 5 Ziffern) bis 19 Tage (`MONAT_AB` = 20); nur mit ausdrücklich genannter,
+  gleicher Rechnungsnummer (`_rechnungsnummer`: „Rechnung …“, „RG-Nr. …“, „Invoice …“) bis 45 Tage – nicht, wenn diese
+  Nummer in mindestens drei Abbuchungen mit Monatsabstand steht (`_dauernummer`). Anlass 1.61.1 (Nutzer, 2.1.2027): zwei
+  Monatsabschläge eines neuen Stromvertrags (25.11. und 28.12., gleiche Kundennummer) galten als doppelt, weil jede Zahl ab
+  5 Ziffern als Rechnungsnummer zählte; ein Vertrag ist erst ab drei Zahlungen erkannt und half daher nicht. Merksatz:
+  gleiche Kunden-, Vertrags- oder Mandatsnummer in verschiedenen Monaten ist nie ein Beleg für „doppelt“. Kommt binnen 60 Tagen
   eine Gutschrift desselben Händlers mit gleichem Betrag, kein Hinweis; `frist` = zweite Abbuchung + 56 Tage
   (SEPA-Rückgabe), Schwere „hoch“, solange die Frist läuft. Anlass: doppelt eingezogene Leasingrate (Nov. 2026).
 - Zusätzliche Abbuchung im Vertrag (ab 1.0.3): `vertraege._ohne_zusatz` nimmt einzelne Buchungen kurz nach der vorigen

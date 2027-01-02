@@ -393,6 +393,35 @@ def test_doppelte_abbuchung_mit_gleicher_rechnungsnummer():
     assert not [h for h in zurueck if h["art"] == "doppelt" and "Leasing" in h["titel"]]
 
 
+def _doppelt_zu(*buchungen: tuple[str, str]) -> list[dict]:
+    """Hinweise „Doppelt abgebucht?“ zu Lastschriften über 340 € eines Versorgers – (Datum, Verwendungszweck)."""
+    extra = [beispiel._b(d, -340, "Musterstrom AG", z, haupt="Wohnen", unter="Strom", umsatzart="SEPA-Lastschrift",
+                         mandat="M-77", gl="DE00ZZZ0077", bid=f"S{i}") for i, (d, z) in enumerate(buchungen)]
+    bestand: dict = {}
+    bu.zusammenfuehren(bestand, beispiel.haushalt() + extra, beispiel.STAND)
+    return [h for h in gesamt.berechnen(bestand, KONTEXT)["hinweise"] if h["art"] == "doppelt" and "Musterstrom" in h["titel"]]
+
+
+def test_monatsabschlag_mit_gleicher_kundennummer_ist_nicht_doppelt():
+    """Anlass 2.1.2027: erst zwei Zahlungen (noch kein Vertrag erkannt), gleiche Kundennummer, zwei Monate."""
+    kunde = "Kundenidentifikation: en-1111222233 / ev-abcde9999 - vielen Dank"
+    assert _doppelt_zu(("2026-10-25", kunde), ("2026-11-27", kunde)) == []
+    assert _doppelt_zu(("2026-10-25", "Rechnung KD-1111222233"), ("2026-11-27", "Rechnung KD-1111222233")) == []
+    # dieselbe Abbuchung noch einmal nach einem Tag bzw. nach gut einer Woche bleibt ein Hinweis
+    assert len(_doppelt_zu(("2026-11-25", kunde), ("2026-11-26", kunde))) == 1
+    woche = _doppelt_zu(("2026-11-17", kunde), ("2026-11-27", kunde))
+    assert len(woche) == 1 and "nur 10 Tage auseinander" in woche[0]["text"] and "Rechnungsnummer" not in woche[0]["text"]
+
+
+def test_gleiche_rechnungsnummer_einen_monat_spaeter():
+    """Ausdrücklich dieselbe Rechnung: bis 45 Tage ein Hinweis – nicht, wenn die Nummer jeden Monat kommt."""
+    for text in ("Rechnung 4711012 vom 20.10.2026", "RG-Nr. 2026-47110", "Invoice No 4711012"):
+        h = _doppelt_zu(("2026-10-25", text), ("2026-11-27", text))
+        assert len(h) == 1 and "gleiche Rechnungsnummer" in h[0]["text"], text
+    dauer = "Dauerrechnung Rechnung 4711012"
+    assert _doppelt_zu(("2026-09-25", dauer), ("2026-10-26", dauer), ("2026-11-25", dauer)) == []
+
+
 def test_belege_an_buchungen(ergebnis):
     """Rechnungen aus dem peBs Assistenten an Buchungen: setzen, finden, filtern, wieder lösen."""
     erg, bestand = ergebnis

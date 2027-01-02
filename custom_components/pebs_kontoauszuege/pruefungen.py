@@ -71,15 +71,45 @@ def luecken(salden: dict[str, dict[str, Any]], stand: str) -> list[dict[str, Any
     return aus[-12:]
 
 
+# Rechnungs- bzw. Belegnummer: nur, wenn sie auch so heißt („Rechnung 4711012“, „RG-Nr. 2026-1188“, „Invoice 55012“).
+# Kunden-, Vertrags- und Mandatsnummern stehen in jeder Abbuchung gleich und sagen nichts über dieselbe Rechnung.
+_RECHNUNGSNR = re.compile(r"\b(?:rechnungs?|rechng|rechn|rg|rgnr|rnr|re|invoice|inv|faktura|belegs?)[\s.:#/-]*"
+                          r"(?:nummer|number|nr|no)?[\s.:#/-]*(?!kd|kn|vn|vk)([a-z]{0,4}[-/]?\d[\d/-]{3,})")
+MONAT_AB = 20  # ab so vielen Tagen Abstand ist es der nächste Monat, keine zweite Abbuchung derselben Zahlung
+
+
 def _referenz(b: dict[str, Any]) -> str | None:
-    """Verwendungszweck mit Rechnungs-/Belegnummer (mindestens 5 Ziffern) – gleiche Referenz heißt gleiche Rechnung."""
+    """Verwendungszweck mit längerer Nummer (mindestens 5 Ziffern) – gleich heißt: gleicher Text samt Nummer."""
     z = re.sub(r"\s+", " ", text_norm(b.get("zweck"))).strip()
     return z if re.search(r"\d{5,}", z) else None
 
 
+def _rechnungsnummer(b: dict[str, Any]) -> str | None:
+    """Ausdrücklich genannte Rechnungs-/Belegnummer im Verwendungszweck (ohne Trennzeichen), sonst None."""
+    for m in _RECHNUNGSNR.finditer(text_norm(b.get("zweck"))):
+        nr = re.sub(r"[^a-z0-9]", "", m.group(1))
+        if sum(c.isdigit() for c in nr) >= 4:
+            return nr
+    return None
+
+
+def _dauernummer(liste: list[dict[str, Any]], nr: str) -> bool:
+    """Steht dieselbe „Rechnungsnummer“ in mindestens drei Abbuchungen mit Monatsabstand (Dauerrechnung, z. B. Miete),
+    gehört sie zum Vertrag und nicht zu einer einzelnen Rechnung."""
+    kern = ""
+    anzahl = 0
+    for b in liste:  # nach Datum sortiert
+        if _rechnungsnummer(b) == nr and (not kern or tage(kern, b["datum"]) >= MONAT_AB):
+            kern, anzahl = b["datum"], anzahl + 1
+    return anzahl >= 3
+
+
 def doppelte(buchungen: list[dict[str, Any]], stand: str) -> list[dict[str, Any]]:
-    """Gleiche Abbuchung (Konto, Betrag, Gegenpartei, Verwendungszweck) innerhalb von zwei Tagen – oder mit gleicher
-    Rechnungsnummer im Verwendungszweck bis 45 Tage auseinander. Kam der Betrag zurück, ist es kein Hinweis."""
+    """Gleiche Abbuchung (Konto, Betrag, Gegenpartei, Verwendungszweck) innerhalb von zwei Tagen; mit gleichem Text samt
+    Nummer bis ``MONAT_AB`` Tage; mit gleicher, ausdrücklich genannter Rechnungsnummer bis 45 Tage auseinander. Kam der
+    Betrag zurück, ist es kein Hinweis.
+
+    Ab 1.61.1: Monatliche Abbuchungen mit gleicher Kundennummer sind verschiedene Monate, keine doppelte Abbuchung."""
     von = plus_tage(stand, -400)
     gutschriften: dict[tuple[Any, ...], list[str]] = {}
     for b in buchungen:
@@ -103,7 +133,9 @@ def doppelte(buchungen: list[dict[str, Any]], stand: str) -> list[dict[str, Any]
         for a, b in zip(liste, liste[1:], strict=False):
             abstand = tage(a["datum"], b["datum"])
             ref = _referenz(a)
-            gleiche_ref = bool(ref) and ref == _referenz(b)
+            rnr = _rechnungsnummer(a)
+            gleiche_rnr = bool(rnr) and rnr == _rechnungsnummer(b) and not _dauernummer(liste, rnr)
+            gleiche_ref = bool(ref) and ref == _referenz(b) and (gleiche_rnr or abstand < MONAT_AB)
             if abstand > 2 and not (gleiche_ref and abstand <= 45):
                 continue
             if a.get("eref") and b.get("eref") and a["eref"] != b["eref"] and not mandat and not gleiche_ref:
@@ -114,8 +146,10 @@ def doppelte(buchungen: list[dict[str, Any]], stand: str) -> list[dict[str, Any]
             frist = plus_tage(b["datum"], 56)
             rueckgabe = (f"SEPA-Lastschriften lassen sich 8 Wochen lang zurückgeben – diese bis {d(frist)}."
                          if frist >= stand else "SEPA-Lastschriften lassen sich 8 Wochen lang zurückgeben.")
-            grund = (f"gleiche Rechnungsnummer im Verwendungszweck („{(b.get('zweck') or '').strip()[:40]}“)"
-                     if gleiche_ref and abstand > 2 else "gleicher Empfänger, gleicher Verwendungszweck")
+            text_kurz = (b.get("zweck") or "").strip()[:40]
+            grund = (f"gleiche Rechnungsnummer im Verwendungszweck („{text_kurz}“)" if gleiche_rnr and abstand > 2
+                     else f"nur {abstand} Tage auseinander, gleicher Verwendungszweck („{text_kurz}“)" if abstand > 2
+                     else "gleicher Empfänger, gleicher Verwendungszweck")
             aus.append(_h("doppelt", (a["uid"], b["uid"]), "hoch" if gleiche_ref and frist >= stand else "mittel",
                           "Prüfung", f"Doppelt abgebucht? {b.get('_name')}",
                           f"{eur(-betrag)} wurde am {d(a['datum'])} und am {d(b['datum'])} vom Konto „{konto}“ "
