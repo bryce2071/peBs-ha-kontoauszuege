@@ -755,3 +755,28 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 
 - `lernen.py` (gleich in allen Integrationen damit): Die Frage bringt unter `details` die Hinweise mit, bei denen so geantwortet
   wurde – Titel, Tag, Text, Notiz (Regel vom 2.1.2027: Jede Frage bringt alles zum Beantworten mit).
+
+## Kassenzettel fehlt, Tankungen an der Buchung (ab 1.61.0)
+
+- Anlass (Nutzer, 2.1.2027): Unter einer Buchung mit Kassenzettel stand eine Tankbuchung ohne jeden Hinweis – „sieht
+  unfertig aus“, und er wusste nicht, ob der Beleg irgendwo liegt. Regel: Eine Zahlung im Laden zeigt ihren Beleg oder sagt,
+  dass er fehlt, und bietet dort gleich den Weg (hochladen, suchen, gibt es nicht).
+- `einkaeufe.beleg_erwartet` (Kartenzahlung; bei Kreditkarten und Lastschriften nur Laden-Kategorien; nicht Umbuchung,
+  Vertrag, PayPal, Sammelhändler, Google, Bargeld) → `erwartet_setzen` (`_beleg_soll` „neu“/„alt“, Grenze `FEHLT_TAGE`,
+  nach den Verträgen) → `beleg_fehlt(b)` live gegen `_BELEGE`. Neue Belegquelle: in `_BELEGE` ergänzen. In `kurz`
+  `beleg_fehlt`, `ohne_beleg`; Dienst `buchung` Feld `ohne_beleg` („Gibt es nicht“); Filter `einkauf: fehlt`; Übersicht
+  `einkaeufe.fehlt_anzahl`/`fehlt_summe`. Zählt bewusst in keiner orangen Zahl mit (gestrichelte graue Marke) – es sind
+  viele, auch Zahlungen der Familie.
+- `tanken.py`: Tankungen aus peBs Fahrtenbuch (`fahrtenbuch.liste` → `tankungen`, `assistent_offen` → Gruppe
+  `tankzahlungen`) an die Buchung: `_tankung`, `_tank_offen`; gleiche Regel wie dort in `konto.py` (5 Cent, 3 Tage, ab 10 €)
+  – dort mitziehen. `koordinator._tanken_holen` nie unter der Sperre aufrufen (das Fahrtenbuch fragt dabei selbst
+  `buchungen` ab). Änderungen kommen über das Dispatcher-Signal `fahrtenbuch_aktualisiert` ohne neue Auswertung
+  (`_tanken_neu`). `zweck._beleg` nennt Liter und Preis. Der Tankbeleg öffnet sich über `/api/fahrtenbuch/beleg/<id>`.
+- `einkaeufe.zuordnen`: Bon ohne Zahlungsart (Karte, bar und Gutschein 0) zählt mit der Summe, aber nur mit dem Laden im
+  Text; `_mit_trinkgeld` (Restaurant-Kategorie, Laden im Text, bis `TRINKGELD_MAX` mehr, genau ein Treffer) →
+  `grund: "trinkgeld"`, `trinkgeld`.
+- Karte: `_fehltHtml`, `_belegTreffer` (Dienst `pebs_assistent.beleg_suchen`, nur Treffer mit dem Betrag), `_tankungHtml`,
+  `_dateiZeigen` (gemeinsame Ansicht des Assistenten ab 1.122.0, sonst neues Fenster). Von Hand gewählte Belege hängen mit
+  `quelle: "paperless"` und der Paperless-Kennung an der Buchung. „Tankbeleg“ heißt es nur, solange die Zahlung im
+  Fahrtenbuch offen ist (`tank_offen`) – dort Verworfenes (Shop, Waschanlage) ist ein gewöhnlicher Kassenzettel.
+- Tests: `tests/test_beleg_fehlt.py`; im Test-Browser (echtes Chrome, erfundene Daten) bedient und angesehen.

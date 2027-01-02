@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.60.1";
+  const VERSION = "1.61.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -596,6 +596,8 @@
     .marke { display:inline-block; font-size:.68rem; font-weight:600; padding:1px 6px; border-radius:8px; margin-left:4px; vertical-align:middle; background:rgba(30,136,229,.15); color:${BLAU}; }
     .marke.konto { background:var(--primary-color); color:var(--text-primary-color, #fff); }
     .marke.rot { background:rgba(229,57,53,.15); color:${ROT}; } .marke.gruen { background:rgba(67,160,71,.15); color:${GRUEN}; }
+    .marke.fehlt { background:transparent; color:var(--secondary-text-color); border:1px dashed currentColor; padding:0 6px; }
+    .bestellung.fehltbox { border-left-color:#fb8c00; background:rgba(251,140,0,.07); } .bestellung.tankbox { border-left-color:${GRUEN}; background:rgba(67,160,71,.07); }
     .marke.grau { background:rgba(127,127,127,.15); color:var(--secondary-text-color); } .marke.orange { background:rgba(251,140,0,.15); color:#fb8c00; }
     .u.best { display:flex; align-items:center; gap:4px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .u.best ha-icon, .bestellung ha-icon, .hinweis-kat ha-icon, .bestellbox .n ha-icon { --mdc-icon-size:14px; vertical-align:-2px; flex:none; }
@@ -4983,6 +4985,7 @@
         "<b>PayPal-Abbuchung ohne Zahlung im PayPal-Konto (neu in 1.29):</b> Finanzguru führt Abbuchungen von PayPal beim Girokonto als Umbuchung – das Geld geht ja erst ins PayPal-Konto. Oft fehlt dort aber die Zahlung an den Händler, und es steht nur die „Automatische Aufladung“ (z. B. bei Kino, Bahn, Freizeitpark oder Apps). Dann ging der Einkauf bisher ganz verloren. Jetzt zählt in diesem Fall die Abbuchung als Ausgabe – mit der Kategorie von Finanzguru, in Summen, Monaten, Kategorien und Verträgen. Raten und „Später bezahlen“ (PayPal selbst als Empfänger), Geld an Personen ohne Händler und Abbuchungen, zu denen im PayPal-Konto eine passende Zahlung steht, bleiben Umbuchung – sonst zählte ein Einkauf doppelt. Aufgeklappt steht bei der Buchung, warum; der Tab „Prüfungen“ zählt beides und zeigt die Buchungen.",
         "<b>Abos über PayPal – ein Vertrag je Abo (neu in 1.28):</b> Bucht PayPal ein Abo vom Girokonto ab, stehen im Export zwei Buchungen: die Zahlung beim Händler im PayPal-Konto und die Abbuchung von PayPal beim Girokonto. Bisher wurde aus der Abbuchung ein zweiter Vertrag mit eigenen „nächsten Zahlungen“ – ein Abo stand dann doppelt oder dreifach da. Jetzt trägt nur die Zahlung beim Händler den Vertrag; darunter steht, von welchem Konto PayPal abbucht („bezahlt über …“), und die Prognose des Girokontos rechnet die Zahlung dort ein. Zwei Abos beim selben Händler bleiben zwei Verträge, und eine Preiserhöhung bei einem Jahresabo (z. B. von 39,99 € auf 47,99 €) setzt den Vertrag fort, statt die schon bezahlte Zahlung weiter zu erwarten. Einzelheiten im Tab „Verträge“ unter „So funktioniert's“.",
         "<b>Kassenzettel (neu in 1.26):</b> Mit peBs Einkäufe hängt an der Kartenzahlung der Kassenzettel mit den Artikeln (Marke „Kassenzettel“, aufgeklappt Laden, Artikel, Aufteilung und Sprung nach peBs Einkäufe), und für die Auswertung zählt die Buchung nach den Kategorien der Artikel aufgeteilt. Die Suche findet auch Artikel vom Bon („milch“). Einzelheiten im Tab „Kategorien“ unter „So funktioniert's“.",
+        "<b>Kassenzettel fehlt (neu in 1.61):</b> Zahlungen im Laden ohne Beleg sind markiert; aufgeklappt lädst du den Beleg hoch, suchst ihn in Paperless oder sagst „Gibt es nicht“. Tankbuchungen zeigen Liter, Preis und Tankbeleg aus dem Fahrtenbuch. Einzelheiten im Tab „Buchungen“ unter „So funktioniert's“.",
         "<b>Rechnungen:</b> Der peBs Assistent gleicht jede hochgeladene Rechnung mit den Buchungen hier ab – auch Lastschriften und Zahlungen mit abweichendem Betrag (Mahngebühr, Skonto, Teilzahlungen), wenn die Rechnungsnummer im Verwendungszweck steht. Gefundene Zahlungen tragen hinter dem Namen „Rechnung“ und zeigen aufgeklappt das Dokument mit Link: Antippen öffnet die Rechnung im peBs Assistenten (Dienst <code>belege</code>). Seit 1.44.1 gilt das auch für Rechnungen, die nur in einer E-Mail stecken – sie öffnen sich dort unter „E-Mails“. Rechnungen, zu denen noch keine Buchung gefunden ist, stehen im Assistenten unter „Zahlungen“ › „Ohne Buchung“.",
         "<b>Weitergeben und fragen:</b> Unter jeder aufgeklappten Buchung (auch im Auszug), jedem Vertrag, jedem Hinweis und jeder Steuer-Art stehen <b>Kopieren</b>, <b>Teilen</b> (an eine App, z. B. WhatsApp oder E-Mail – in der Android-App von Home Assistant erscheint „Teilen mit …“, dort „Nur einmal“ wählen), <b>Als Aufgabe</b> (Formular „Neue Aufgabe“ von peBs Familienaufgaben, vorausgefüllt über dieser Seite) und <b>Claude fragen</b> (die Frage geht samt Eintrag an den peBs Assistenten; die Antwort steht darunter – mit Token sofort, sonst beim nächsten Lauf).",
         "<b>Hinweise abhaken wie „Zu tun“ (neu in 1.47):</b> Hinweise hakst du ab wie Aufgaben im peBs Assistenten: Kreis vor dem Titel oder Auswahl darunter – offen, zu prüfen, zu klären, wartet auf Antwort, später … (bis zu einem Tag), erledigt, nichts zu tun, nein – mache ich nicht, ignoriert – mit „Rückgängig“. Zurückgestellte und erledigte stehen zugeklappt unter den offenen. Genauer im Tab „Prüfungen“ unter „So funktioniert's“.",
@@ -5035,6 +5038,9 @@
           "Eine Buchung antippen: Name (Überschrift), Kategorie oder Notiz ändern. Mit „als Regel“ gilt die Kategorie künftig für alle Buchungen mit diesem Text.",
           "<b>Bestellung an der Buchung (Amazon &amp; Co.):</b> Unter dem Namen steht mit 🛒 der erste Artikel der zugeordneten Bestellung, aufgeklappt alle Artikel, Bestellnummer und Datum, wie die Zuordnung zustande kam und aus welcher Warengruppe die Kategorie kommt („laut Bestellung“). „Warengruppen einordnen“ springt in den Tab „Kategorien“. Die Suche findet auch die Artikel (z. B. „zahnpasta“). Die Auswahl „mit/ohne Bestellung“ in der Filterleiste zeigt die zugeordneten bzw. die Amazon-Käufe, zu denen die Bestellliste nichts hat (Marke „allgemein“: die Finanzguru-Kategorie passte beim Händler meist nicht).",
           "<b>Google-Beleg an der Buchung (neu in 1.17):</b> Bei Zahlungen an Google steht unter dem Namen mit dem Symbol von Google Play, YouTube bzw. Google, was gekauft wurde – mit „Abo monatlich“, „Kauf“, „Erstattung“ oder „gekauft von …“ (Familienzahlungsmethode). Aufgeklappt: was im Beleg steht (Artikel, App, Entwickler), Betrag und Zahlungsart (auch der Teil aus Play- oder PayPal-Guthaben), Abo mit nächster Verlängerung, Hinweise wie „erste Zahlung nach dem Probeabo“, Bestellnummer und PayPal-Transaktionscode mit Kopier-Symbol, wie die Zuordnung zustande kam – und Links zum selbst Nachsehen: Google Play-Bestellverlauf und Abos (bei YouTube: Käufe und Mitgliedschaften), Google-Zahlungscenter, PayPal-Aktivitäten und die Mail in Gmail (sucht die Bestellnummer). „kein Beleg im Postfach“ heißt: Die Zahlung ging an Google, eine passende Mail gibt es nicht – dann helfen dieselben Links. In der Filterleiste zeigen „Google mit Beleg“ bzw. „Google ohne Beleg“ nur die Zahlungen an Google (ohne die Umbuchungen derselben Zahlung); die Suche findet auch Produkt, App, Bestellnummer und Transaktionscode, „Kopieren“ nimmt sie mit.",
+          "<b>Kassenzettel fehlt (neu in 1.61):</b> Zahlungen im Laden, zu denen noch kein Beleg da ist, tragen die gestrichelte Marke „Kassenzettel fehlt“ bzw. „Tankbeleg fehlt“ (bis 60 Tage zurück; bei älteren steht es nur aufgeklappt). Aufgeklappt: <b>Hochladen</b> springt in den Persönlichen Assistenten – nach dem Auslesen hängt der Bon von selbst an der Buchung –, <b>In Paperless suchen</b> sucht Dokumente mit genau diesem Betrag und hängt das richtige auf Tipp an, <b>Gibt es nicht</b> nimmt die Marke weg. Online-Käufe, PayPal, Verträge und Umbuchungen sind nicht dabei. In der Filterleiste zeigt „nur Kassenzettel fehlt“ alle auf einmal.",
+          "<b>Tankungen aus dem Fahrtenbuch (neu in 1.61):</b> Steht zu einer Tankbuchung eine Tankung in peBs Fahrtenbuch (gleicher Betrag, höchstens 3 Tage daneben), zeigt die Buchung Liter und Preis, aufgeklappt auch km-Stand und den Tankbeleg. Fehlt sie dort noch, führt „Ohne Beleg ins Fahrtenbuch“ direkt zum Eintrag im Persönlichen Assistenten.",
+          "<b>Trinkgeld und PayPal (neu in 1.61):</b> Im Restaurant wird ein Bon auch dann zugeordnet, wenn bis zu 25 % mehr abgebucht wurde (Trinkgeld). Nennt ein Bon keine Zahlungsart, etwa bei PayPal, zählt die Summe zusammen mit dem Namen des Ladens.",
           "<b>Rechnung an der Buchung:</b> Der peBs Assistent gleicht jede hochgeladene Rechnung mit den Buchungen ab. Findet er die Zahlung, steht hinter dem Namen grün „Rechnung“; aufgeklappt Titel, Datum und Betrag der Rechnung – bei abweichendem Betrag auch, um wie viel (z. B. 5,00 € mehr durch eine Mahngebühr). Ein Tipp auf den Titel öffnet das Dokument im Assistenten (mit „Zurück zu den Kontoauszügen“). „Zuordnung lösen“ nimmt eine falsche Zuordnung weg – der Assistent ordnet diese Buchung der Rechnung dann nicht noch einmal zu. Die Auswahl „nur mit/ohne Rechnung“ in der Filterleiste (erscheint, sobald es Zuordnungen gibt) und die Suche nach dem Titel der Rechnung finden sie; „Kopieren“ und die CSV-Datei nehmen die Rechnung mit.",
           "Unter einer aufgeklappten Buchung: <b>Kopieren</b>, <b>Teilen</b>, <b>Als Aufgabe</b> und <b>Claude fragen</b>. Kopieren nimmt die ganze Buchung (Datum, Name, Betrag, Verwendungszweck, Konto, Kategorie, Notiz) wie bisher; Teilen und Als Aufgabe dazu den Kontostand danach. „Claude fragen“: Frage eintippen (z. B. „Was ist das für eine Abbuchung?“ oder „Ist das doppelt?“), Zeitpunkt wählen, senden – Claude bekommt die Buchung dazu, kann in den Kontoauszügen und in Paperless nachsehen und antwortet direkt unter der Buchung (über den peBs Assistenten). Das Symbol neben dem Verwendungszweck kopiert nur diesen.",
           "<b>Umbenennen:</b> Im Feld „Name (Überschrift)“ einen eigenen Namen eintragen und „Speichern“ – leer heißt wieder der Name aus dem Export. Mit „Name für alle Buchungen von …“ gilt er für alle Buchungen dieser Gegenpartei, auch für künftige. Der Stift hinter der Überschrift zeigt einen eigenen Namen, „Im Export“ in der geöffneten Buchung den ursprünglichen. Namen für alle stehen unter „Prüfungen“ und lassen sich dort löschen; Verträge benennst du im Tab „Verträge“ um.",
@@ -5802,7 +5808,7 @@
           <select data-filter="richtung"><option value="">Ein- und Ausgänge</option><option value="aus" ${f.richtung === "aus" ? "selected" : ""}>nur Abbuchungen</option><option value="ein" ${f.richtung === "ein" ? "selected" : ""}>nur Gutschriften</option></select>
           ${this._bestellFilter()}
           ${d.pruefungen?.zweck || f.zweck ? `<select data-filter="zweck"><option value="">Mit und ohne Zweck</option><option value="unklar" ${f.zweck === "unklar" ? "selected" : ""}>nur Zweck unklar</option></select>` : ""}
-          ${d.einkaeufe?.zugeordnet || f.einkauf ? `<select data-filter="einkauf"><option value="">Mit und ohne Kassenzettel</option><option value="mit" ${f.einkauf === "mit" ? "selected" : ""}>nur mit Kassenzettel</option></select>` : ""}
+          ${d.einkaeufe?.zugeordnet || d.einkaeufe?.fehlt_anzahl || f.einkauf ? `<select data-filter="einkauf"><option value="">Mit und ohne Kassenzettel</option><option value="mit" ${f.einkauf === "mit" ? "selected" : ""}>nur mit Kassenzettel</option>${d.einkaeufe?.fehlt_anzahl !== undefined || f.einkauf === "fehlt" ? `<option value="fehlt" ${f.einkauf === "fehlt" ? "selected" : ""}>nur Kassenzettel fehlt</option>` : ""}</select>` : ""}
           ${d.anpassungen?.belege || f.beleg ? `<select data-filter="beleg"><option value="">Mit und ohne Rechnung</option><option value="mit" ${f.beleg === "mit" ? "selected" : ""}>nur mit Rechnung</option><option value="ohne" ${f.beleg === "ohne" ? "selected" : ""}>nur ohne Rechnung</option></select>` : ""}
           <select data-filter="zeitraum">${zeitraeume.map(([k, n]) => `<option value="${k}" ${f.zeitraum === k ? "selected" : ""}>${n}</option>`).join("")}</select>
           <select data-filter="sortierung"><option value="datum_ab">Neueste zuerst</option><option value="datum_auf" ${f.sortierung === "datum_auf" ? "selected" : ""}>Älteste zuerst</option><option value="betrag_ab" ${f.sortierung === "betrag_ab" ? "selected" : ""}>Größte Beträge</option><option value="betrag_auf" ${f.sortierung === "betrag_auf" ? "selected" : ""}>Kleinste Beträge</option></select>
@@ -5949,6 +5955,8 @@
         b.kategorie_hinweis ? `<span class="marke grau" title="${esc(b.kategorie_hinweis)}">allgemein</span>` : "",
         this._belegeOhneBon(b).length ? `<span class="marke gruen" title="${esc(this._belegeOhneBon(b).map(belegText).join("\n"))}">${esc(belegArt(this._belegeOhneBon(b)[0]))}${this._belegeOhneBon(b).length > 1 ? ` +${this._belegeOhneBon(b).length - 1}` : ""}</span>` : "",
         b.einkauf ? `<span class="marke gruen" title="Kassenzettel aus peBs Einkäufe${b.einkauf.teile?.length ? " – für die Auswertung nach den Kategorien der Artikel aufgeteilt" : ""}">Kassenzettel</span>` : "",
+        b.tankung ? `<span class="marke gruen" title="Tankung aus peBs Fahrtenbuch">Tankung</span>` : "",
+        b.beleg_fehlt === "neu" ? `<span class="marke fehlt" title="Zu dieser Zahlung ist noch kein Kassenzettel da – antippen zum Hochladen oder Suchen">${this._istTanken(b) ? "Tankbeleg" : "Kassenzettel"} fehlt</span>` : "",
         b.bon_teil ? `<span class="marke" title="Teil einer nach dem Kassenzettel aufgeteilten Buchung (peBs Einkäufe)">laut Kassenzettel</span>` : "",
       ].join("");
       const original = this._originalName(b);
@@ -5967,6 +5975,8 @@
           ${b.vertrag_name ? `<div class="klein">Vertrag: <a href="#" data-aktion="filtervertrag|${esc(b.vertrag)}">${esc(b.vertrag_name)}</a></div>` : ""}
           ${this._belegeHtml(b)}
           ${this._einkaufHtml(b)}
+          ${this._tankungHtml(b)}
+          ${this._fehltHtml(b)}
           ${this._bestellungHtml(b)}
           ${this._googleHtml(b)}
           ${this._hbHtml(b)}
@@ -6008,6 +6018,7 @@
         b.notiz ? `Notiz: ${b.notiz}` : "",
         ...(b.belege || []).map((x) => `Zugeordnet: ${belegText(x)}`),
         b.einkauf ? `Kassenzettel ${b.einkauf.haendler || ""} vom ${datum(b.einkauf.datum)}: ${(b.einkauf.artikel || []).join("; ")}${b.einkauf.mehr ? ` (+${b.einkauf.mehr})` : ""}` : "",
+        b.tankung ? `Tankung laut Fahrtenbuch: ${this._tankText(b.tankung)}` : "",
         ...(b.einkauf?.teile || []).map((t) => `Teil: ${t.kategorie.replace("/", " / ")} ${eurVz(t.betrag)}`),
         b.bestellung ? `Bestellung ${b.bestellung.shop || ""}${b.bestellung.nr ? ` ${b.bestellung.nr}` : ""} vom ${datum(b.bestellung.datum)}: ${(b.bestellung.artikel || []).join("; ")}${b.bestellung.mehr ? ` (+${b.bestellung.mehr})` : ""}` : "",
         b.google ? `Google: ${b.google.produkt || ""}${GOOGLE_ART[b.google.art] ? ` (${GOOGLE_ART[b.google.art]})` : ""}${b.google.nr ? ` · Bestellnr. ${b.google.nr}` : ""}${b.google.code ? ` · PayPal-Transaktionscode ${b.google.code}` : ""}` : "",
@@ -6238,12 +6249,159 @@
       }
       const artikel = (e.artikel || []).slice(0, 12).map((a) => `<li>${esc(a)}</li>`).join("") + ((e.artikel || []).length > 12 || e.mehr ? `<li class="klein">und ${(e.artikel || []).length - 12 + (e.mehr || 0)} weitere</li>` : "");
       const teile = (e.teile || []).map((t) => `<tr><td>${esc(t.kategorie.replace("/", " / "))}</td><td class="r">${eurVz(t.betrag)}</td></tr>`).join("");
-      const wie = e.grund === "laden" ? "über Betrag, Tag und Laden" : "über Betrag und Tag (einzige passende Zahlung)";
+      const wie = e.grund === "trinkgeld" ? `über Tag und Laden; abgebucht wurden ${eur(e.trinkgeld, 2)} mehr als auf dem Bon, vermutlich Trinkgeld` : e.grund === "laden" ? "über Betrag, Tag und Laden" : "über Betrag und Tag (einzige passende Zahlung)";
       const bezahlt = [ok(e.karte) && e.karte !== e.summe ? `davon per Karte ${eur(e.karte)}` : "", ok(e.gutschein) && e.gutschein ? `Gutschein ${eur(e.gutschein)}` : "", ok(e.bar) && e.bar ? `bar ${eur(e.bar)}` : ""].filter(Boolean).join(", ");
       const aufteilung = e.eigen
         ? `<div class="klein">Deine eigene Kategorie dieser Buchung geht vor – deshalb nicht nach dem Kassenzettel aufgeteilt. Entferne sie (Feld „Kategorie“ leeren), damit aufgeteilt wird.</div>`
         : teile ? `<div class="klein">Für die Auswertung (Kategorien, Monate) zählt die Buchung so aufgeteilt:</div><table class="teile">${teile}</table>` : `<div class="klein">Alle Artikel gehören zur Kategorie dieser Buchung – nichts aufzuteilen.</div>`;
       return `<div class="bestellung"><div class="klein"><ha-icon icon="mdi:receipt-text-outline"></ha-icon> <b>Kassenzettel</b> ${esc(e.haendler || "")} vom ${datum(e.datum)}${e.uhrzeit ? ` ${esc(e.uhrzeit)}` : ""} · ${eur(e.summe)}${bezahlt ? ` (${esc(bezahlt)})` : ""} – zugeordnet ${wie}${e.stimmt === false ? " · <span class=\"rot\">Summe der Artikel stimmt nicht</span>" : ""}</div><ul>${artikel}</ul>${aufteilung}<div class="knoepfe"><button data-aktion="einkaufoeffnen|${esc(e.id)}"><ha-icon icon="mdi:cart-outline"></ha-icon> In peBs Einkäufe</button>${e.dok ? `<button data-aktion="bondok|${esc(e.dok)}"><ha-icon icon="mdi:file-eye-outline"></ha-icon> Kassenzettel ansehen</button>` : ""}</div></div>`;
+    }
+
+    /* Kassenzettel fehlt (ab 1.61.0): Zahlung im Laden, zu der weder Bon noch Rechnung, Bestellung oder Tankung da ist
+       (beleg_fehlt: „neu“ = Marke in der Zeile, „alt“ = nur aufgeklappt). Hochladen und Entscheiden im peBs Assistenten,
+       suchen in Paperless (Dienst beleg_suchen dort, nur Administratoren), „Gibt es nicht“ nimmt die Marke weg. */
+    // im Fahrtenbuch noch offen – dort verworfene (Shop, Waschanlage, anderes Auto) sind gewöhnliche Kassenzettel
+    _istTanken(b) {
+      return !!b.tank_offen;
+    }
+
+    _tankText(t) {
+      return [ok(t.liter) ? `${zahlF(t.liter, 2)} l${t.geschaetzt ? " (geschätzt)" : ""}` : "", ok(t.preis_l) ? `${zahlF(t.preis_l, 3)} €/l` : "", ok(t.km) ? `km-Stand ${zahlF(t.km)}` : "", t.voll ? "vollgetankt" : ""].filter(Boolean).join(" · ");
+    }
+
+    _tankungHtml(b) {
+      const t = b.tankung;
+      if (!t) return "";
+      return `<div class="bestellung tankbox"><div class="klein"><ha-icon icon="mdi:gas-station"></ha-icon> <b>Tankung</b> vom ${datum(t.datum)} laut peBs Fahrtenbuch</div><div>${esc(this._tankText(t))}</div>${t.beleg
+        ? `<div class="knoepfe"><button data-aktion="tankbeleg|${esc(t.beleg)}"><ha-icon icon="mdi:file-eye-outline"></ha-icon> Tankbeleg ansehen</button></div>`
+        : `<div class="klein">Ohne Tankbeleg eingetragen.</div>`}</div>`;
+    }
+
+    _fehltHtml(b) {
+      if (b.ohne_beleg) return `<div class="klein"><ha-icon icon="mdi:receipt-text-remove-outline"></ha-icon> Einen Kassenzettel gibt es hierzu nicht (von dir so angegeben). <button class="link" data-aktion="belegnicht|${esc(b.id)}|doch">Doch, wieder als fehlend zeigen</button></div>`;
+      if (!b.beleg_fehlt) return "";
+      const tank = this._istTanken(b);
+      const was = tank ? "Tankbeleg" : "Kassenzettel";
+      const pa = window.pebsAssistent;
+      const da = !!(pa?.oeffnen && pa.da?.(this._hass));
+      const s = this._belegSuche?.get(b.id);
+      const suchen = da && this._hass?.user?.is_admin && this._hass.services?.pebs_assistent?.beleg_suchen;
+      const knoepfe = [
+        da ? `<button class="k haupt" data-aktion="belegladen|${esc(b.id)}"><ha-icon icon="mdi:camera-outline"></ha-icon> ${was} hochladen</button>` : "",
+        suchen ? `<button data-aktion="belegsuchen|${esc(b.id)}" ${s?.laeuft ? "disabled" : ""}><ha-icon icon="mdi:file-search-outline"></ha-icon> ${s?.laeuft ? "Sucht in Paperless …" : "In Paperless suchen"}</button>` : "",
+        b.tank_offen && da ? `<button data-aktion="tankeintragen|${esc(b.id)}"><ha-icon icon="mdi:gas-station"></ha-icon> Ohne Beleg ins Fahrtenbuch</button>` : "",
+        `<button data-aktion="belegnicht|${esc(b.id)}|ja"><ha-icon icon="mdi:receipt-text-remove-outline"></ha-icon> Gibt es nicht</button>`,
+      ].join("");
+      const text = tank
+        ? `Liter, Preis je Liter und km-Stand stehen nur auf dem Tankbeleg bzw. im Fahrtenbuch – beides fehlt zu dieser Zahlung noch.`
+        : `Was gekauft wurde, steht nur auf dem Kassenzettel. Lädst du ihn hoch, liest Claude die Artikel, und der Bon hängt von selbst an dieser Buchung.`;
+      return `<div class="bestellung fehltbox"><div class="klein"><ha-icon icon="mdi:receipt-text-remove-outline"></ha-icon> <b>${was} fehlt</b> – zu dieser Zahlung ist noch keiner eingelesen.</div><div class="klein">${text}</div><div class="knoepfe">${knoepfe}</div>${this._belegTreffer(b, s)}</div>`;
+    }
+
+    _belegTreffer(b, s) {
+      if (!s || s.laeuft) return "";
+      if (s.fehler) return `<div class="klein rot">Suche nicht möglich: ${esc(s.fehler)}</div>`;
+      if (!s.treffer.length) return `<div class="klein"><b>Nichts gefunden.</b> In Paperless liegt rund um dieses Datum kein Dokument mit ${eur(Math.abs(b.betrag), 2)} – der Beleg ist vermutlich noch nicht eingescannt (oder der Betrag war beim Einlesen nicht lesbar).</div>`;
+      return `<div class="klein"><b>In Paperless gefunden</b> (Betrag ${eur(Math.abs(b.betrag), 2)} im Text):</div>${s.treffer.map((t, i) => `<div class="beleg"><ha-icon icon="mdi:file-document-outline"></ha-icon><div><div><a href="#" data-aktion="paperlesszeigen|${esc(t.paperless_id)}">${esc(t.titel || "Dokument")}</a>${t.datum ? ` vom ${datum(t.datum)}` : ""}</div>${t.auszug ? `<div class="klein">„${esc(t.auszug)}“</div>` : ""}<div class="klein"><button class="link" data-aktion="belegnehmen|${esc(b.id)}|${i}">Das ist er – an die Buchung hängen</button></div></div></div>`).join("")}`;
+    }
+
+    _nachBeleg() {
+      return this._tab === "auszug" ? this._auszugLaden(true) : this._suchen();
+    }
+
+    async _a_belegladen(uid) {
+      const b = this._gezeigt.get(uid);
+      if (!b) return;
+      const tank = this._istTanken(b);
+      const ok2 = await window.pebsAssistent?.oeffnen?.(this._hass, {
+        ansicht: "hochladen", ziel: tank ? "fahrtenbuch" : "", zurueck: location.pathname + location.search,
+        titel: `${tank ? "Tankbeleg" : "Kassenzettel"}: ${b.name_eigen || this._originalName(b)}, ${eur(Math.abs(b.betrag), 2)} vom ${datum(b.datum)}`,
+        zurueckText: "Zurück zu den Kontoauszügen", herkunft: HERKUNFT,
+      });
+      if (!ok2) this._meldung("Der peBs Assistent ist gerade nicht erreichbar.");
+    }
+
+    async _a_tankeintragen(uid) {
+      const ok2 = await window.pebsAssistent?.oeffnen?.(this._hass, {
+        ansicht: "entscheiden", ziel: "fahrtenbuch", gruppe: "tankzahlungen", eintrag: uid,
+        zurueck: location.pathname + location.search, zurueckText: "Zurück zu den Kontoauszügen", herkunft: HERKUNFT,
+      });
+      if (!ok2) this._meldung("Der peBs Assistent ist gerade nicht erreichbar.");
+    }
+
+    async _a_belegsuchen(uid) {
+      const b = this._gezeigt.get(uid);
+      if (!b) return;
+      this._belegSuche ||= new Map();
+      this._belegSuche.set(uid, { laeuft: true });
+      this._neuZeigen();
+      try {
+        const r = await this._hass.callWS({ type: "call_service", domain: "pebs_assistent", service: "beleg_suchen", service_data: { betrag: Math.abs(b.betrag), datum: b.datum, text: `${b.gegenpartei} ${b.zweck}`.slice(0, 600) }, return_response: true });
+        const x = r?.response || {};
+        // nur Dokumente mit genau diesem Betrag – Nummern aus dem Kartentext treffen sonst Beliebiges
+        this._belegSuche.set(uid, x.ok === false ? { fehler: x.fehler || "unbekannt" } : { treffer: (x.treffer || []).filter((t) => /Betrag/.test(t.warum || "")) });
+      } catch (e) {
+        this._belegSuche.set(uid, { fehler: e.message || String(e) });
+      }
+      this._neuZeigen();
+    }
+
+    // Liste mit den vorhandenen Daten neu zeichnen (ohne neuen Abruf)
+    _neuZeigen() {
+      const el = this._tab === "buchungen" ? this.shadowRoot.querySelector(".ergebnis") : null;
+      if (el) el.innerHTML = this._trefferHtml();
+      else this._darstellen();
+    }
+
+    async _a_belegnehmen(uid, i, knopf) {
+      const t = this._belegSuche?.get(uid)?.treffer?.[Number(i)];
+      if (!t) return;
+      await this._sp.speichern(knopf, async () => {
+        try {
+          const r = await this._dienst("belege", { eintraege: [{ buchung: uid, quelle: "paperless", id: String(t.paperless_id), titel: t.titel || "Dokument", art: t.dokumenttyp || "Kassenzettel", datum: t.datum || "" }] });
+          if (!r?.gesetzt?.length) throw new Error("nicht gespeichert");
+          this._belegSuche.delete(uid);
+          this._meldung("Der Beleg hängt jetzt an der Buchung.");
+          await this._nachBeleg();
+        } catch (e) {
+          this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
+          throw e;
+        }
+      });
+    }
+
+    async _a_belegnicht(uid, wert, knopf) {
+      await this._sp.speichern(knopf, async () => {
+        try {
+          await this._dienst("buchung", { id: uid, ohne_beleg: wert === "ja" ? true : null });
+          this._meldung(wert === "ja" ? "Gemerkt: Zu dieser Buchung gibt es keinen Kassenzettel." : "Der Kassenzettel gilt wieder als fehlend.");
+          await this._laden();
+        } catch (e) {
+          this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
+          throw e;
+        }
+      });
+    }
+
+    async _a_paperlesszeigen(pid) {
+      await this._dateiZeigen({ paperless_id: Number(pid), titel: "Beleg" }, `/api/pebs_assistent/paperless/${Number(pid)}`);
+    }
+
+    async _a_tankbeleg(bid) {
+      const pfad = `/api/fahrtenbuch/beleg/${encodeURIComponent(bid)}`;
+      await this._dateiZeigen({ pfad, titel: "Tankbeleg" }, pfad);
+    }
+
+    // in der gemeinsamen Ansicht des Assistenten (ab 1.122.0: zoomen, drucken), sonst in einem neuen Fenster
+    async _dateiZeigen(angaben, pfad) {
+      const pa = window.pebsAssistent;
+      if (pa?.ansehen && await pa.ansehen(this._hass, angaben)) return;
+      try {
+        const r = await this._hass.callWS({ type: "auth/sign_path", path: pfad, expires: 300 });
+        window.open(r.path, "_blank", "noopener");
+      } catch (e) {
+        this._meldung(`Der Beleg lässt sich nicht öffnen: ${e.message || e}`);
+      }
     }
 
     async _a_einkaufoeffnen(bon) {
@@ -6270,9 +6428,10 @@
       return liste.map((x) => {
         const i = (b.belege || []).indexOf(x);
         const assistent = x.quelle === "pebs_assistent";
+        const vonHand = x.quelle === "paperless"; // ab 1.61.0: unter „Kassenzettel fehlt“ selbst ausgesucht
         const titel = `${esc(x.art || "Rechnung")} „${esc(x.titel || "ohne Titel")}“`;
         const mehr = [x.datum ? `vom ${datum(x.datum)}` : "", ok(x.betrag) ? `über ${eur(x.betrag, 2)}` : ""].filter(Boolean).join(" ");
-        return `<div class="beleg"><ha-icon icon="mdi:file-check-outline"></ha-icon><div><div>${assistent ? `<a href="#" data-aktion="beleg|${esc(b.id)}|${i}" title="Im peBs Assistenten öffnen">${titel}</a>` : titel}${mehr ? ` ${esc(mehr)}` : ""}</div>${x.hinweis ? `<div class="klein">${esc(x.hinweis)}</div>` : ""}<div class="klein">${assistent ? "Zugeordnet vom peBs Assistenten" : `Zugeordnet von ${esc(x.quelle)}`} · <button class="link" data-aktion="belegloesen|${esc(b.id)}|${i}">Zuordnung lösen</button></div></div></div>`;
+        return `<div class="beleg"><ha-icon icon="mdi:file-check-outline"></ha-icon><div><div>${assistent ? `<a href="#" data-aktion="beleg|${esc(b.id)}|${i}" title="Im peBs Assistenten öffnen">${titel}</a>` : vonHand ? `<a href="#" data-aktion="paperlesszeigen|${esc(x.id)}" title="Beleg ansehen">${titel}</a>` : titel}${mehr ? ` ${esc(mehr)}` : ""}</div>${x.hinweis ? `<div class="klein">${esc(x.hinweis)}</div>` : ""}<div class="klein">${assistent ? "Zugeordnet vom peBs Assistenten" : vonHand ? "Aus Paperless zugeordnet" : `Zugeordnet von ${esc(x.quelle)}`} · <button class="link" data-aktion="belegloesen|${esc(b.id)}|${i}">Zuordnung lösen</button></div></div></div>`;
       }).join("");
     }
 
@@ -6476,17 +6635,22 @@
       const e = this._d?.einkaeufe;
       if (!e || !e.bons) return "";
       const auf = this._offen.has("kat:einkauf");
-      const kopf = `<div class="zeile klickbar" data-aktion="umschalten|kat:einkauf"><div><div class="n"><ha-icon icon="mdi:receipt-text-outline"></ha-icon> Kassenzettel</div><div class="u">${zahlF(e.zugeordnet || 0)} von ${zahlF(e.bons || 0)} Bons einer Buchung zugeordnet · ${zahlF(e.aufgeteilt || 0)} Buchungen aufgeteilt${e.bar_bons ? ` · ${zahlF(e.bar_bons)} bar bezahlt` : ""}</div></div><div><ha-icon icon="mdi:chevron-${auf ? "up" : "down"}"></ha-icon></div>`;
+      const kopf = `<div class="zeile klickbar" data-aktion="umschalten|kat:einkauf"><div><div class="n"><ha-icon icon="mdi:receipt-text-outline"></ha-icon> Kassenzettel</div><div class="u">${zahlF(e.zugeordnet || 0)} von ${zahlF(e.bons || 0)} Bons einer Buchung zugeordnet · ${zahlF(e.aufgeteilt || 0)} Buchungen aufgeteilt${e.bar_bons ? ` · ${zahlF(e.bar_bons)} bar bezahlt` : ""}${e.fehlt_anzahl ? ` · bei ${zahlF(e.fehlt_anzahl)} Zahlungen fehlt einer` : ""}</div></div><div><ha-icon icon="mdi:chevron-${auf ? "up" : "down"}"></ha-icon></div>`;
       if (!auf) return `<div class="box bestellbox">${kopf}</div></div>`;
       const bar = (e.bar || []).map(([n, v]) => ({ label: n.replace("/", " / "), wert: v, farbe: farbeFuer(n.split("/")[0]) }));
       const ohne = (e.ohne_buchung || []).map((x) => `<div class="zeile"><div><div class="n">${esc(x.haendler || "–")}</div><div class="u">${datum(x.datum)} · laut Bon per Karte bezahlt</div></div><div class="b">${eur(x.karte)}</div></div>`).join("");
       return `<div class="box bestellbox">${kopf}
         <div class="det" data-aktion="nichts">
           <div class="klein">${e.frisch ? "Die Bons kommen von peBs Einkäufe" : `<b>peBs Einkäufe ist gerade nicht erreichbar</b> – es gilt die letzte Zuordnung${e.zeit ? ` vom ${datum(String(e.zeit).slice(0, 10))}` : ""}`}. Zugeordnet wird die Kartenzahlung mit genau dem Betrag auf dem Bon, 0–7 Tage danach.</div>
-          <div class="knoepfe"><button data-aktion="filtereinkauf">Buchungen mit Kassenzettel zeigen</button><button data-aktion="einkaufoeffnen|">peBs Einkäufe öffnen</button></div>
+          <div class="knoepfe"><button data-aktion="filtereinkauf">Buchungen mit Kassenzettel zeigen</button>${e.fehlt_anzahl ? `<button data-aktion="filterfehlt">Kassenzettel fehlt (${zahlF(e.fehlt_anzahl)})</button>` : ""}<button data-aktion="einkaufoeffnen|">peBs Einkäufe öffnen</button></div>
           ${bar.length ? `<h4>Bar bezahlt in 12 Monaten (${eur(e.bar_summe)})</h4><div class="klein">So verteilen sich die Bons, die du bar bezahlt hast – das, wofür deine Bargeld-Abhebungen ausgegeben wurden.</div>${hbalken(bar)}` : ""}
           ${ohne ? `<h4>Kartenzahlung laut Bon, aber keine Buchung (${zahlF(e.ohne_anzahl || 0)})</h4><div class="klein">Älter als 7 Tage – vielleicht mit einer Karte, deren Konto nicht in Finanzguru ist, oder der Betrag weicht ab.</div>${ohne}` : ""}
         </div></div></div>`;
+    }
+
+    _a_filterfehlt() {
+      const von = tagPlus(-(this._d?.einkaeufe?.fehlt_tage || 60));
+      this._zuBuchungen({ einkauf: "fehlt", zeitraum: "eigen", von, bis: "" });
     }
 
     _a_filtereinkauf() {

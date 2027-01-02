@@ -190,6 +190,13 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
   Einkäufe; beim Filter nach Kategorie stehen die Teile („laut Kassenzettel“). Die Suche findet Artikel vom Bon, der
   Filter „nur mit Kassenzettel“ alle Buchungen mit Bon. Im Tab „Kategorien“ zeigt „Kassenzettel“ die Zuordnung,
   Kartenzahlungen ohne Buchung und was du bar bezahlt hast (Bargeld aufgeschlüsselt).
+- **Kassenzettel fehlt (ab 1.61):** Zahlungen im Laden ohne Beleg tragen die Marke „Kassenzettel fehlt“ bzw. „Tankbeleg
+  fehlt“ (60 Tage zurück). Aufgeklappt: im peBs Assistenten hochladen, in Paperless nach dem Betrag suchen und das
+  Dokument anhängen oder „Gibt es nicht“ (Dienst `buchung`, Feld `ohne_beleg`); Filter „nur Kassenzettel fehlt“ (Dienst
+  `buchungen`: `einkauf: fehlt`, je Buchung `beleg_fehlt`). Im Restaurant passt ein Bon auch mit bis zu 25 % Trinkgeld, ein
+  Bon ohne Zahlungsart (z. B. PayPal) über Summe und Laden.
+- **Tankungen aus dem Fahrtenbuch (ab 1.61, mit [peBs Fahrtenbuch](https://github.com/bryce2071/peBs-ha-fahrtenbuch)):**
+  Tankbuchungen zeigen Liter und Preis, aufgeklappt km-Stand und Tankbeleg (`tankung`, `tank_offen`).
 - **Markieren und kopieren:** Texte der Karte lassen sich markieren und kopieren (Home Assistant sperrt das sonst im
   Dashboard); „Kopieren“ übernimmt eine ganze Buchung, das Symbol neben dem Verwendungszweck nur diesen.
 - **✕ zum Leeren:** Such- und Eingabefelder zeigen rechts ein ✕, sobald etwas drinsteht (Suchfelder immer, andere

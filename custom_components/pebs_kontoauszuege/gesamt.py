@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from . import auswertung, bestellungen, einkaeufe, google as google_belege, haendler_belege, krypto, paare, \
-    paypal_belege, pruefungen, verbund, vertraege, wissen, zweck
+    paypal_belege, pruefungen, tanken, verbund, vertraege, wissen, zweck
 from .buchungen import aktiv, auszuege_liste, echt, empfaenger_namen, fuer_analyse, salden
 from .hilfen import name_norm, plus_tage, r2, tage, text_norm
 from .kategorien import (
@@ -247,6 +247,8 @@ def vorbereiten(liste: list[dict[str, Any]], anpassungen: dict[str, Any],
         b["_echt"] = echt(b)
         if anp.get("notiz"):
             b["_notiz"] = anp["notiz"]
+        if anp.get("ohne_beleg"):  # ab 1.61.0: „Kassenzettel gibt es nicht“
+            b["_ohne_beleg"] = True
         if anp.get("belege"):  # Rechnungen aus dem peBs Assistenten u. ä. – nur zur Anzeige und Suche
             b["_belege"] = [dict(x) for x in anp["belege"]]
         # Eigener Name nur für die Anzeige der Buchung – Verträge und Händler rechnen mit dem Original weiter
@@ -355,6 +357,9 @@ def berechnen(bestand: dict[str, dict[str, Any]], kontext: dict[str, Any]) -> di
         if v:
             b["_vertrag"], b["_vertrag_name"] = v["id"], v["name"]
 
+    einkaeufe.erwartet_setzen(buchungen, stand)  # ab 1.61.0: zu welchen Zahlungen ein Kassenzettel gehört
+    tank = kontext.get("tanken") or {}  # ab 1.61.0: Tankungen aus peBs Fahrtenbuch
+    tanken.anwenden(buchungen, tank.get("tankungen"), tank.get("offen"))
     zweck.setzen(buchungen)  # ab 1.43.0: wofür war die Buchung – nach Belegen, Kategorien und Verträgen
 
     # Auswertungen

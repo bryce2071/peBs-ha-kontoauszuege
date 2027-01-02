@@ -21,6 +21,7 @@ from collections import Counter
 import re
 from typing import Any
 
+from . import tanken
 from .hilfen import monat, monat_plus, r2, text_norm
 from .krypto import zweck as krypto_zweck
 
@@ -81,6 +82,8 @@ def _beleg(b: dict[str, Any]) -> tuple[str, str] | None:
     x = b.get("_einkauf") or {}
     if t := _liste(x.get("artikel") or [], x.get("mehr") or 0):
         return t, "Kassenzettel"
+    if b.get("_tankung"):  # ab 1.61.0: Liter und Preis aus peBs Fahrtenbuch
+        return tanken.text(b["_tankung"]), "Fahrtenbuch"
     x = b.get("_paypal_beleg") or {}
     if t := x.get("artikel") or x.get("mitteilung") or _liste((x.get("kauf") or {}).get("artikel") or []):
         return str(t), "PayPal-Mail"
@@ -216,7 +219,7 @@ def setzen(buchungen: list[dict[str, Any]]) -> None:
 def fund(b: dict[str, Any]) -> dict[str, str]:
     """Für die Karte: Belege des peBs Assistenten kommen ohne neue Auswertung dazu – dann neu ermitteln."""
     alt = b.get("_zweck_fund")
-    if alt is None or b.get("_belege") and alt["art"] not in ("notiz", "beleg"):
+    if alt is None or (b.get("_belege") or b.get("_tankung")) and alt["art"] not in ("notiz", "beleg"):
         return ermitteln(b)
     return alt
 

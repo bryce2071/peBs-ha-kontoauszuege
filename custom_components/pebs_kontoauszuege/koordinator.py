@@ -14,13 +14,13 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import buchungen as bu
 from . import ablageorte, bestellungen, finanzguru, gesamt, google, haendler_belege, hilfen, paare, paypal_belege, \
-    pruefungen, quellen, verbindung, verbund
+    pruefungen, quellen, tanken, verbindung, verbund
 from . import assistent as assi
 from . import lernen as ln
 from . import hinweise as hs
@@ -62,6 +62,9 @@ from .const import (
     EINKAEUFE_DOMAIN,
     EINKAEUFE_EREIGNIS,
     EINKAEUFE_NACHLAUF_S,
+    FAHRTENBUCH_DOMAIN,
+    FAHRTENBUCH_NACHLAUF_S,
+    FAHRTENBUCH_SIGNAL,
     PLAY_KAEUFE,
     NAME,
     PRO_SEITE_STANDARD,
@@ -138,6 +141,9 @@ class Kontoauszuege:
         self._nachgeholt = 0
         self._bestell_nachlauf: Any = None
         self._einkauf_nachlauf: Any = None
+        self._tanken_nachlauf: Any = None
+        self._tankungen: list[Any] | None = None  # ab 1.61.0, aus peBs Fahrtenbuch (None: noch keine Antwort)
+        self._tank_offen: list[str] | None = None
         self._google_task: asyncio.Task[dict[str, Any]] | None = None
         self._paypal_task: asyncio.Task[dict[str, Any]] | None = None
 
@@ -193,6 +199,8 @@ class Kontoauszuege:
         self._abmelden.append(self.hass.bus.async_listen(PLAY_EREIGNIS, self._play_neu))
         # peBs Einkäufe meldet geänderte Bons – kurz sammeln, dann neu zuordnen und aufteilen
         self._abmelden.append(self.hass.bus.async_listen(EINKAEUFE_EREIGNIS, self._einkaeufe_geaendert))
+        # ab 1.61.0: peBs Fahrtenbuch meldet neue oder geänderte Tankungen – kurz sammeln, dann an die Buchungen hängen
+        self._abmelden.append(async_dispatcher_connect(self.hass, FAHRTENBUCH_SIGNAL, self._tanken_geaendert))
         # Beim Beenden von Home Assistant den Abruf der Google-Belege abbrechen (das Gelesene ist gespeichert)
         self._abmelden.append(self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self._google_beenden))
 
@@ -207,6 +215,9 @@ class Kontoauszuege:
         if self._einkauf_nachlauf:
             self._einkauf_nachlauf()
             self._einkauf_nachlauf = None
+        if self._tanken_nachlauf:
+            self._tanken_nachlauf()
+            self._tanken_nachlauf = None
         for task in (self._google_task, self._paypal_task):
             if task and not task.done():
                 task.cancel()
@@ -740,14 +751,54 @@ class Kontoauszuege:
                 "antworten": copy.deepcopy(self.daten["antworten"]),
                 "bekannte_vertraege": copy.deepcopy(self.daten["vertraege_bekannt"]),
                 "puffer": float(self.opt.get(CONF_PUFFER) or 0), "ablage": self._ablage_ziel(),
-                "bestellungen": abgleich, "einkaeufe": einkauf}
+                "bestellungen": abgleich, "einkaeufe": einkauf,
+                "tanken": {"tankungen": self._tankungen, "offen": self._tank_offen}}
 
     def _ablage_ziel(self) -> str:
         """Wohin ein neuer Export soll (für Hinweise): der Eingang des Assistenten, sonst der Finanzguru-Ordner."""
         a = self.ablage()
         return (a.get("eingang") or {}).get("text") or a["text"]
 
+    # ------------------------------------------------------------------ Tankungen aus peBs Fahrtenbuch (ab 1.61.0)
+
+    async def _fahrtenbuch(self, dienst: str) -> dict[str, Any] | None:
+        if not self.hass.services.has_service(FAHRTENBUCH_DOMAIN, dienst):
+            return None
+        try:
+            r = await self.hass.services.async_call(FAHRTENBUCH_DOMAIN, dienst, {}, blocking=True, return_response=True)
+        except Exception as err:  # noqa: BLE001 – ohne Fahrtenbuch bleibt, was an den Buchungen steht
+            _LOGGER.debug("peBs Fahrtenbuch nicht abrufbar: %s", err)
+            return None
+        return r if isinstance(r, dict) and r.get("ok") else None
+
+    async def _tanken_holen(self) -> None:
+        """Tankungen und offene Tankzahlungen holen – nie unter der Sperre: Das Fahrtenbuch fragt dabei selbst nach
+        Buchungen."""
+        liste = await self._fahrtenbuch("liste")
+        offen = await self._fahrtenbuch("assistent_offen")
+        if liste is not None and isinstance(liste.get("tankungen"), list):
+            self._tankungen = liste["tankungen"]
+        if offen is not None:
+            self._tank_offen = [str(e.get("id")) for g in offen.get("gruppen") or [] if g.get("key") == "tankzahlungen"
+                                for e in g.get("eintraege") or [] if not e.get("art")]
+
+    @callback
+    def _tanken_geaendert(self, *_args: Any) -> None:
+        if self._tanken_nachlauf:  # läuft schon – Fahrten melden sich oft
+            return
+        self._tanken_nachlauf = async_call_later(self.hass, FAHRTENBUCH_NACHLAUF_S, self._tanken_neu)
+
+    async def _tanken_neu(self, _jetzt: Any = None) -> None:
+        self._tanken_nachlauf = None
+        await self._tanken_holen()
+        async with self._sperre:
+            geaendert = await self.hass.async_add_executor_job(tanken.anwenden, self.vorbereitet, self._tankungen,
+                                                               self._tank_offen)
+        if geaendert:
+            async_dispatcher_send(self.hass, SIGNAL_NEU)
+
     async def async_berechnen(self, grund: str, speichern: bool = True) -> dict[str, Any]:
+        await self._tanken_holen()
         async with self._sperre:
             bestell = await self._bestellungen_holen()
             bons = await self._einkaeufe_holen()

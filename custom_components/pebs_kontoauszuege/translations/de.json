@@ -269,6 +269,10 @@
           "name": "Umbuchung",
           "description": "Zwischen eigenen Konten – zählt nicht als Einnahme oder Ausgabe."
         },
+        "ohne_beleg": {
+          "name": "Kassenzettel gibt es nicht",
+          "description": "Ein: Zu dieser Zahlung gibt es keinen Kassenzettel (mehr) – sie gilt nicht mehr als „Kassenzettel fehlt“."
+        },
         "zuruecksetzen": {
           "name": "Zurücksetzen",
           "description": "Eigene Angaben löschen."

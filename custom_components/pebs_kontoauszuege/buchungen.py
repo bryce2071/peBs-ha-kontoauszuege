@@ -9,7 +9,7 @@ from collections import Counter
 from typing import Any
 
 from .finanzguru import ohne_iban
-from . import zweck
+from . import einkaeufe, tanken, zweck
 from .hilfen import kurz_id, monat, monate_zwischen, r2, text_norm
 from .verbund import deutung
 
@@ -285,7 +285,7 @@ def such_texte(b: dict[str, Any]) -> tuple[str, str]:
 
     Ab 1.52.3 an der Buchung gemerkt (``_such``): Vorher baute jede Suche die Texte aller Buchungen neu. Jede Auswertung
     bildet neue Buchungen, danach ändert sich nur noch ``_belege`` (``koordinator.async_belege`` setzt eine neue Liste) –
-    deshalb gilt das Gemerkte, solange dieselbe Liste daran hängt."""
+    deshalb gilt das Gemerkte, solange dieselbe Liste daran hängt (``tanken.anwenden`` wirft es selbst weg)."""
     gemerkt = b.get("_such")
     if gemerkt is not None and gemerkt[0] is b.get("_belege"):
         return gemerkt[1]
@@ -294,6 +294,8 @@ def such_texte(b: dict[str, Any]) -> tuple[str, str]:
     bon = b.get("_einkauf") or {}
     if bon:  # Artikel vom Kassenzettel: „milch“ findet den Einkauf
         belege += " kassenzettel " + " ".join(str(x) for x in bon.get("artikel") or [])
+    if b.get("_tankung"):  # ab 1.61.0
+        belege += f" tankung {tanken.text(b['_tankung'])}"
     best = b.get("_bestellung") or {}
     g = b.get("_google") or {}
     artikel = " ".join([*(best.get("artikel") or []), str(best.get("nr") or ""), str(best.get("warengruppe") or ""),
@@ -328,6 +330,8 @@ def _passt(b: dict[str, Any], f: dict[str, Any], woerter: list[tuple[bool, str, 
         if b.get("_bon_aufgeteilt") and f.get("kategorie"):
             return False
     if f.get("einkauf") == "mit" and not b.get("_einkauf") or f.get("einkauf") == "teile" and not b.get("_bon_teil"):
+        return False
+    if f.get("einkauf") == "fehlt" and not einkaeufe.beleg_fehlt(b):  # ab 1.61.0: Zahlung im Laden ohne Bon
         return False
     if f.get("konto") and b["konto"] != f["konto"]:
         return False
@@ -449,6 +453,10 @@ def kurz(b: dict[str, Any]) -> dict[str, Any]:
             # Kassenzettel aus peBs Einkäufe (ab 1.26.0): Bon an der Kartenzahlung, Teile nach Kategorien
             "einkauf": dict(b["_einkauf"]) if b.get("_einkauf") else None,
             "bon_teil": dict(b["_bon_teil"]) if b.get("_bon_teil") else None,
+            # ab 1.61.0: Zahlung im Laden ohne Kassenzettel („neu“, „alt“ oder „“), „gibt es nicht“ und die Tankung aus
+            # peBs Fahrtenbuch (tank_offen: dort noch zu entscheiden)
+            "beleg_fehlt": einkaeufe.beleg_fehlt(b), "ohne_beleg": bool(b.get("_ohne_beleg")),
+            "tankung": dict(b["_tankung"]) if b.get("_tankung") else None, "tank_offen": bool(b.get("_tank_offen")),
             "umbuchung_eigen": bool(b.get("_umbuchung_eigen")),
             # ab 1.32.0: Bestellnummer im Buchungstext (fremd = nicht in der Bestellliste), Mitgliedsbeitrag, Deutung
             "bestellnr": b.get("_bestellnr") or "", "bestellnr_fremd": bool(b.get("_bestellnr_fremd")),

@@ -6,7 +6,7 @@ from typing import Any
 
 DOMAIN = "pebs_kontoauszuege"
 NAME = "peBs Kontoauszüge"
-VERSION = "1.60.1"
+VERSION = "1.61.0"
 REPO = "https://github.com/bryce2071/peBs-ha-kontoauszuege"
 
 # Ändert sich das Lesen des Exports so, dass alte Ergebnisse falsch wären: erhöhen → alle Exporte neu lesen
@@ -66,6 +66,10 @@ EINKAEUFE_DOMAIN = "pebs_einkaeufe"
 EINKAEUFE_DIENST = "bons"
 EINKAEUFE_EREIGNIS = "pebs_einkaeufe_neu"
 EINKAEUFE_NACHLAUF_S = 20
+# peBs Fahrtenbuch (ab 1.61.0): Tankungen an der Abbuchung; meldet Änderungen über dieses Dispatcher-Signal
+FAHRTENBUCH_DOMAIN = "fahrtenbuch"
+FAHRTENBUCH_SIGNAL = "fahrtenbuch_aktualisiert"
+FAHRTENBUCH_NACHLAUF_S = 15
 PLAY_DOMAIN = "pebs_google_play"
 PLAY_KAEUFE = "kaeufe"
 PLAY_AKTUALISIEREN = "aktualisieren"

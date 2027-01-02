@@ -90,7 +90,7 @@ SCHEMA_BUCHUNGEN = vol.Schema({
     vol.Optional("gebuehren", default=False): cv.boolean,
     vol.Optional("beleg"): vol.Any(None, "", vol.In(("mit", "ohne"))),
     vol.Optional("bestellung"): vol.Any(None, "", vol.In(("mit", "ohne", "google", "google_ohne"))),
-    vol.Optional("einkauf"): vol.Any(None, "", vol.In(("mit", "teile"))),
+    vol.Optional("einkauf"): vol.Any(None, "", vol.In(("mit", "teile", "fehlt"))),
     vol.Optional("zweck"): vol.Any(None, "", vol.In(("unklar",))),
     # ab 1.49.0: Kennung einer IBAN (finanzguru.kennung) – nur die Prüfsumme, nie eine IBAN selbst
     vol.Optional("kennung"): vol.Any(None, "", vol.Match(r"^[0-9a-f]{12}$")),
@@ -108,7 +108,8 @@ SCHEMA_VERTRAG = vol.Schema({
 SCHEMA_BUCHUNG = vol.Schema({
     vol.Required("id"): cv.string, vol.Optional("kategorie"): _TEXT, vol.Optional("notiz"): _TEXT,
     vol.Optional("name"): _TEXT, vol.Optional("name_alle"): vol.Any(None, cv.boolean),
-    vol.Optional("umbuchung"): vol.Any(None, cv.boolean), vol.Optional("zuruecksetzen", default=False): cv.boolean,
+    vol.Optional("umbuchung"): vol.Any(None, cv.boolean), vol.Optional("ohne_beleg"): vol.Any(None, cv.boolean),
+    vol.Optional("zuruecksetzen", default=False): cv.boolean,
 })
 _BELEG = vol.Schema({
     vol.Optional("buchung"): _TEXT, vol.Required("quelle"): cv.string, vol.Required("id"): cv.string,

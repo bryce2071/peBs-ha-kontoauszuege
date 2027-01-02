@@ -269,6 +269,10 @@
           "name": "Transfer",
           "description": "Between own accounts – not income or expense."
         },
+        "ohne_beleg": {
+          "name": "No receipt available",
+          "description": "On: there is no receipt for this payment – it no longer counts as missing one."
+        },
         "zuruecksetzen": {
           "name": "Reset",
           "description": "Delete own settings."
