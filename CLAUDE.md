@@ -848,7 +848,7 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   deshalb zählt sie über `finanzguru._problem_kennung` (ohne Zeilennummer) nur einmal.
 - `finanzguru.lesen` liefert dazu `zeilen`, `probleme` (zeile wie in Excel, gruende, uebernommen, daten, kennung; höchstens
   `MAX_PROBLEME`), `probleme_anzahl`, `nicht_uebernommen`. Vorher fielen Zeilen ohne lesbaren Tag oder Betrag still weg. Strom &
-  Wasser und Versicherungen haben noch die Fassung davor – dort beim nächsten Release mitziehen (nur zusätzliche Felder).
+  Wasser (ab 2.11.0) und Versicherungen (ab 1.45.0) haben diese Fassung seit dem 2.1.2027 auch.
   `_datenzeile` verdeckt IBANs und Kontonummern – neue Spalten mit solchen Angaben dort ergänzen.
 - `koordinator`: `da`/`groesse`/`geaendert` je Datei bei jedem gelungenen Auflisten; `fehler` (mit `fehler_verbindung`) bei
   Misserfolg, wird jedes Mal neu versucht und zählt nur, wenn die Datei selbst unlesbar ist. `_nachpruefen` sieht Dateien aus der
@@ -881,8 +881,9 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   eine Lücke im Kontostand, ist der Betrag vorgeschlagen; die Lücke bekommt `lage` „zeile“ und fragt nicht selbst (jedes Thema nur
   einmal, `pruefungen.luecken_einordnen(…, zeilen)`).
 - `teil` geht nie an die Karte (Prüfsummen der Konten). Karte: `berater|<Kennung>|import_zeilen`, Marke „von dir ergänzt“ (`von_hand`).
-- Strom & Wasser und Versicherungen haben noch die ältere `finanzguru.py`, die solche Zeilen still überspringt – beim nächsten Release
-  dort mitziehen; gefragt wird nur hier.
+- Strom & Wasser (ab 2.11.0) und Versicherungen (ab 1.45.0) lesen seit dem 2.1.2027 ebenso und zählen unlesbare Zeilen in ihrer Karte;
+  gefragt wird nur hier. Offen (dem Nutzer vorgeschlagen, Antwort steht aus): Einkäufe, Gehaltsabrechnungen, Krankenkassenleistungen und
+  Bestellliste auf still weggelassene Zeilen durchsehen; Hinweis, sobald ein Konto im Export nicht mehr aktualisiert wird.
 - Tests: `tests/test_importe.py`.
 
 ## Volle Breite
