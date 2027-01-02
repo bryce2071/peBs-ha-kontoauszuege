@@ -14,8 +14,8 @@ vielen Auswertungen, Gegenprüfungen, Diagrammen und Vorschlägen.
 - **Automatischer Import:** Ein Ordner in Synology Drive (WebDAV) wird regelmäßig geprüft. Liegt dort ein neuer
   Export (`…-Export-Alle_Buchungen.xlsx`), werden die Buchungen übernommen – ohne Doppelte, über beliebig viele
   Exporte hinweg. Ältere Buchungen bleiben gespeichert, auch wenn ein späterer Export kürzer ist.
-- **Import nachkontrollieren (ab 1.64):** Nach jedem Import zählt eine Zahl am Reiter „Import“ die Buchungen, die wirklich
-  neu dazukamen – bis „Gesehen“. „Buchungen ansehen“ klappt sie dort auf. Je Datei: neu, insgesamt in der Datei, Ergebnis.
+- **Import nachkontrollieren (ab 1.64):** Jede wirklich neue Buchung trägt die Marke „neu“ und zählt hoch: Buchung →
+  Konto → Reiter „Buchungen“ (ab 1.67) – bis „Gesehen“, einzeln, je Konto oder alle. Im Tab „Import“ je Datei: neu, insgesamt in der Datei, Ergebnis.
   Zeilen, die nicht lesbar waren, stehen mit Zeilennummer, Grund und Datenzeile (IBANs verdeckt) da.
 - **Keine Zeile geht still verloren (ab 1.65):** Fehlt einer Zeile ein lesbarer Buchungstag oder Betrag, bleibt sie eine Frage
   im peBs Assistenten, bis sie beantwortet ist – als Buchung übernehmen (Fehlendes ergänzen; passt eine Lücke im Kontostand,

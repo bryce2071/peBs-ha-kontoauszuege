@@ -77,6 +77,10 @@
           "name": "Problems",
           "description": "Only these problems (ids as returned by the service daten, part import_probleme, field kennung)."
         },
+        "buchungen": {
+          "name": "Bookings",
+          "description": "Only these new bookings (ids as in the service daten, part neu, field ids)."
+        },
         "rueckgaengig": {
           "name": "Undo",
           "description": "Show the given imports and problems as new again."

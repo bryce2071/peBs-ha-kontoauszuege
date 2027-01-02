@@ -71,7 +71,7 @@ TEILE = ("kennzahlen", "konten", "gesamtsaldo", "monate", "monate_konten", "jahr
          "empfaenger_namen", "haendler",
          "muster", "monatsverlauf", "prognose", "vertraege", "vertraege_zusammenfassung", "termine", "kalender",
          "hinweise", "pruefungen", "steuer", "erstattungen", "auszuege", "quellen", "status", "ablage", "importe",
-         "dateien", "import_probleme", "anpassungen", "einstellungen", "bestellungen", "google", "paypal", "einkaeufe")
+         "dateien", "import_probleme", "neu", "anpassungen", "einstellungen", "bestellungen", "google", "paypal", "einkaeufe")
 STANDARD_TEILE = tuple(t for t in TEILE if t != "kalender")
 
 SCHEMA_IMPORT = vol.Schema({vol.Optional("datei"): cv.string, vol.Optional("neu_lesen", default=True): cv.boolean})
@@ -79,6 +79,7 @@ SCHEMA_IMPORT = vol.Schema({vol.Optional("datei"): cv.string, vol.Optional("neu_
 SCHEMA_IMPORT_GESEHEN = vol.Schema({
     vol.Optional("importe"): vol.All(cv.ensure_list, vol.Length(max=100), [cv.string]),
     vol.Optional("probleme"): vol.All(cv.ensure_list, vol.Length(max=500), [cv.string]),
+    vol.Optional("buchungen"): vol.All(cv.ensure_list, vol.Length(max=2000), [cv.string]),  # ab 1.67.0
     vol.Optional("rueckgaengig", default=False): cv.boolean,
 })
 SCHEMA_DATEN = vol.Schema({vol.Optional("teile"): vol.All(cv.ensure_list, [vol.In(TEILE)])})
@@ -204,7 +205,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def _import_gesehen(call: ServiceCall) -> ServiceResponse:
         return await _ka(hass).async_import_gesehen(call.data.get("importe"), call.data.get("probleme"),
-                                                    call.data["rueckgaengig"])
+                                                    call.data["rueckgaengig"], call.data.get("buchungen"))
 
     async def _daten(call: ServiceCall) -> ServiceResponse:
         ka = _ka(hass)
@@ -221,6 +222,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             # live (ab 1.64.0) – „gesehen“ und das Nachprüfen ändern sie ohne neue Auswertung
             if t == "importe":
                 return importe.uebersicht(ka.daten)
+            if t == "neu":  # ab 1.67.0: neue Buchungen je Konto, bis sie angesehen sind
+                return importe.neue(ka.daten)
             if t == "dateien":
                 return importe.dateien(ka.daten)
             if t == "import_probleme":

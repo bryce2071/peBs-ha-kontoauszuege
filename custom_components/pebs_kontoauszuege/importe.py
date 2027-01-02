@@ -1,7 +1,8 @@
 """Importe zum Nachkontrollieren (ab 1.64.0, ohne Home Assistant): welche Buchungen neu waren, was in einer Datei nicht
 lesbar war – und was davon der Nutzer schon gesehen hat.
 
-- Neue Buchungen zählen je Import, bis sie als gesehen markiert sind (``gesehen`` am Import, ``uids`` = die neuen Buchungen).
+- Neue Buchungen zählen je Import, bis sie als gesehen markiert sind (``gesehen`` am Import, ``uids`` = die neuen Buchungen;
+  ab 1.67.0 auch einzeln: ``gesehen_uids``). ``neue`` gibt sie je Konto – so zählt die Karte hoch: Buchung → Konto → Reiter.
 - Probleme hängen an der Datei (``daten["dateien"][Pfad]``). Jeder Export enthält alle Buchungen von Anfang an; dieselbe Zeile
   steht also in jedem wieder drin und zählt über ihre Kennung nur einmal (``daten["import_gesehen"]`` = angesehene Kennungen).
 - Grundregel des Nutzers (2.1.2027, ab 1.65.0): Eine Zeile, aus der keine Buchung wurde, wird nie still weggelassen. Sie lässt
@@ -16,6 +17,7 @@ from typing import Any
 
 from . import buchungen as bu
 from . import finanzguru
+from .hilfen import text_norm
 
 MAX_UIDS = 1000  # mehr neue Buchungen auf einmal: der erste Import überhaupt – der zählt nicht als „neu zum Ansehen“
 GESEHEN_MAX = 500
@@ -78,6 +80,22 @@ def _gueltige(daten: dict[str, Any], i: dict[str, Any]) -> list[str]:
     return [u for u in i.get("uids") or [] if u in bestand and not bestand[u].get("entfernt")]
 
 
+def _ungesehen(daten: dict[str, Any], i: dict[str, Any]) -> list[str]:
+    """Neue Buchungen eines Imports, die noch nicht als gesehen markiert sind."""
+    weg = set(i.get("gesehen_uids") or [])
+    return [] if i.get("gesehen") else [u for u in _gueltige(daten, i) if u not in weg]
+
+
+def neue(daten: dict[str, Any]) -> list[dict[str, Any]]:
+    """Noch nicht angesehene neue Buchungen je Konto (ab 1.67.0), Konten von A bis Z: [{konto, ids, summe}]."""
+    bestand = daten.get("buchungen") or {}
+    je: dict[str, list[str]] = {}
+    for u in dict.fromkeys(u for i in daten.get("importe") or [] for u in _ungesehen(daten, i)):
+        je.setdefault(str(bestand[u].get("konto") or ""), []).append(u)
+    return [{"konto": k, "ids": ids, "summe": round(sum(bestand[u]["betrag"] for u in ids), 2)}
+            for k, ids in sorted(je.items(), key=lambda x: text_norm(x[0]))]
+
+
 def uebersicht(daten: dict[str, Any], anzahl: int = 15) -> list[dict[str, Any]]:
     """Die letzten Importe und alle noch nicht angesehenen für die Karte, neueste zuerst (``uids`` = nur noch gültige,
     ``ersetzt`` = inzwischen ersetzte)."""
@@ -85,7 +103,8 @@ def uebersicht(daten: dict[str, Any], anzahl: int = 15) -> list[dict[str, Any]]:
     aus = []
     for i in reversed([i for n, i in enumerate(alle) if n >= len(alle) - anzahl or not i.get("gesehen")]):
         uids = _gueltige(daten, i)
-        aus.append({**i, "id": kennung(i), "uids": uids, "ersetzt": len(i.get("uids") or []) - len(uids)})
+        aus.append({**{k: v for k, v in i.items() if k != "gesehen_uids"}, "id": kennung(i), "uids": uids,
+                    "offen": len(_ungesehen(daten, i)), "ersetzt": len(i.get("uids") or []) - len(uids)})
     return aus
 
 
@@ -146,23 +165,36 @@ def datei_kennung(pfad: str, e: dict[str, Any]) -> str:
 
 def offen(daten: dict[str, Any]) -> dict[str, int]:
     """Was noch anzusehen ist: neue Buchungen und Probleme."""
-    return {"neu": sum(len(_gueltige(daten, i)) for i in daten.get("importe") or [] if not i.get("gesehen")),
+    return {"neu": sum(len(x["ids"]) for x in neue(daten)),
             "probleme": len(probleme_offen(daten))}
 
 
 def gesehen_setzen(daten: dict[str, Any], jetzt: str, importe: list[str] | None = None, probleme: list[str] | None = None,
-                   zurueck: bool = False) -> dict[str, list[str]]:
-    """Importe bzw. Probleme als gesehen markieren oder wieder zeigen. Ohne Angabe: alles, was offen ist. Gibt zurück, was
-    geändert wurde (für „Rückgängig“)."""
-    alles = importe is None and probleme is None
+                   zurueck: bool = False, buchungen: list[str] | None = None) -> dict[str, list[str]]:
+    """Importe, Probleme bzw. einzelne neue Buchungen (ab 1.67.0) als gesehen markieren oder wieder zeigen. Ohne Angabe:
+    alles, was offen ist. Gibt zurück, was geändert wurde (für „Rückgängig“)."""
+    alles = importe is None and probleme is None and buchungen is None
     if alles and zurueck:
-        return {"importe": [], "probleme": []}
-    geaendert: dict[str, list[str]] = {"importe": [], "probleme": []}
+        return {"importe": [], "probleme": [], "buchungen": []}
+    geaendert: dict[str, list[str]] = {"importe": [], "probleme": [], "buchungen": []}
     for i in daten.get("importe") or []:
         k = kennung(i)
         if (alles or k in (importe or [])) and bool(i.get("gesehen")) == zurueck:
             i["gesehen"] = None if zurueck else jetzt
             geaendert["importe"].append(k)
+        if buchungen and zurueck:
+            da = [u for u in i.get("gesehen_uids") or [] if u in buchungen]
+            if da:
+                i["gesehen_uids"] = [u for u in i["gesehen_uids"] if u not in da]
+                i["gesehen"] = None
+                geaendert["buchungen"] += da
+        elif buchungen:
+            da = [u for u in _ungesehen(daten, i) if u in buchungen]
+            if da:
+                i["gesehen_uids"] = [*(i.get("gesehen_uids") or []), *da]
+                geaendert["buchungen"] += da
+                if not _ungesehen(daten, i):  # die letzte – damit ist der ganze Import angesehen
+                    i["gesehen"] = jetzt
     merk = daten.setdefault("import_gesehen", [])
     if zurueck:
         geaendert["probleme"] = [k for k in probleme or [] if k in merk]

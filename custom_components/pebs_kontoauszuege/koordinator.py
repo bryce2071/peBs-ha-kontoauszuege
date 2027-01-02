@@ -453,11 +453,11 @@ class Kontoauszuege:
         if len(im.zeilen_offen(self.daten)) != vorher:  # Lücken im Kontostand den Zeilen zuordnen
             await self.async_berechnen("Zeilen nachgeprüft")
 
-    async def async_import_gesehen(self, importe: list[str] | None, probleme: list[str] | None, zurueck: bool
-                                   ) -> dict[str, Any]:
-        """Neue Buchungen eines Imports bzw. Probleme als gesehen markieren (ohne Angabe: alles Offene)."""
-        geaendert = im.gesehen_setzen(self.daten, self._jetzt(), importe, probleme, zurueck)
-        if geaendert["importe"] or geaendert["probleme"]:
+    async def async_import_gesehen(self, importe: list[str] | None, probleme: list[str] | None, zurueck: bool,
+                                   buchungen: list[str] | None = None) -> dict[str, Any]:
+        """Neue Buchungen (einzeln oder je Import) bzw. Probleme als gesehen markieren (ohne Angabe: alles Offene)."""
+        geaendert = im.gesehen_setzen(self.daten, self._jetzt(), importe, probleme, zurueck, buchungen)
+        if any(geaendert.values()):
             self._speichern_spaeter()
             async_dispatcher_send(self.hass, SIGNAL_NEU)
         return {"ok": True, **geaendert, "offen": im.offen(self.daten)}

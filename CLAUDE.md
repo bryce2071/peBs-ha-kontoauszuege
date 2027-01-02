@@ -843,7 +843,7 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   gab – dann mit Zeile und Datenzeile, sonst nichts davon.
 - Logik: `importe.py` (ohne Home Assistant). Neue Buchungen hängen am Import (`uids` aus `buchungen.zusammenfuehren`,
   `gesehen` = Zeit oder None); mehr als `MAX_UIDS` auf einmal ist der erste Import und zählt nicht. Ersetzt Finanzguru eine
-  davon, zählt sie nicht mehr (`ersetzt`). Probleme hängen an der Datei (`daten["dateien"][Pfad]`), angesehene Kennungen in
+  davon, zählt sie nicht mehr (`ersetzt`). Zählung seit 1.67.0 am Reiter „Buchungen“, siehe „Neue Buchungen hochzählen“. Probleme hängen an der Datei (`daten["dateien"][Pfad]`), angesehene Kennungen in
   `daten["import_gesehen"]`: Jeder Export enthält alle Buchungen von Anfang an, dieselbe Zeile steht im nächsten wieder drin –
   deshalb zählt sie über `finanzguru._problem_kennung` (ohne Zeilennummer) nur einmal.
 - `finanzguru.lesen` liefert dazu `zeilen`, `probleme` (zeile wie in Excel, gruende, uebernommen, daten, kennung; höchstens
@@ -855,9 +855,8 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   Zeit vor 1.64.0 einmal durch, ohne sie neu zu übernehmen – deshalb `LESER_VERSION` nicht erhöht (das hätte alle Exporte neu
   importiert). `importe.umstellen` trägt beim Laden die neuen Buchungen früherer Importe nach (über `erstmals`).
 - Dienst `import_gesehen` (importe, probleme, rueckgaengig; ohne Angabe alles); Teile `importe`, `dateien`, `import_probleme` von
-  `daten` sind live. Sensor `neue_buchungen` (Attribut `probleme`) – daraus liest peBs Menü-Zahlen (ab 2.19.0) zwei Unterpunkte am
-  Reiter „Import“ (`gruppe: "import"`), die Bereiche der Karte tragen dafür `data-anker="zg:importneu"`/`"zg:importprobleme"`.
-  Summe am Reiter = neue Buchungen + Probleme.
+  `daten` sind live. Sensor `neue_buchungen` (Attribut `probleme`) – daraus liest peBs Menü-Zahlen (ab 2.20.0) je einen Unterpunkt an
+  den Reitern „Buchungen“ und „Import“, die Bereiche der Karte tragen dafür `data-anker="zg:importneu"`/`"zg:importprobleme"`.
 - Karte: `_importNeu` (oben, nur wenn etwas offen ist), `_dateiZeile`, `_problemHtml`, `_neuZahl` (grün = neu, bewusst nicht orange:
   Orange zählt im Menü mit), Aktion `importbuchungen` klappt die neuen Buchungen an Ort und Stelle auf. „Letzter Import“ war nach
   jedem Neustart „–“ (stand nur im Arbeitsspeicher), kommt jetzt aus dem Verlauf.
@@ -898,3 +897,16 @@ In der Karte hinter dem Fragezeichen erklärt („Volle Breite“).
 - `_a_bondok` zeigt den Kassenzettel in der gemeinsamen Ansicht des Assistenten (`ansehen` mit `dokument`), statt dorthin zu springen;
   Feld `sprung` → Knopf „Im Assistenten“ in der Ansicht (ab Assistent 1.127.0). Der Titel einer zugeordneten Rechnung bleibt der
   Sprung in den Assistenten (Rechnung ↔ Buchung in beide Richtungen).
+
+## Neue Buchungen hochzählen (ab 1.67.0)
+
+- Wunsch des Nutzers (2.1.2027): Die neue Buchung selbst ist markiert, gibt das an ihr Konto weiter und dieses an den Reiter, „sodass das
+  einfach nach oben mitgezählt wird“. Kette: Marke „neu“ an der Buchung → Konto in „Neu dazugekommen“ (oben im Tab „Buchungen“) →
+  Reiter „Buchungen“ → Tab „Kontoauszüge“ → „Finanzen“ links. Jede Stufe ist die Summe darunter; gezählt wird nur auf diesem einen Weg
+  (im Tab „Import“ deshalb grün statt orange, dort zählen nur noch die Probleme).
+- `importe.neue(daten)` → Teil `neu` von `daten`: [{konto, ids, summe}], live, A bis Z. Einzeln gesehen: `gesehen_uids` am Import; mit der
+  letzten bekommt der Import `gesehen`. Dienst `import_gesehen` Feld `buchungen`, Antwort `buchungen` für „Rückgängig“. Je Import `offen`.
+- Karte: `_neu()` (Menge der Kennungen, daraus entsteht die Marke beim Zeichnen – kein Feld an der Buchung), `_neuAbschnitt`
+  (`.neu-ort`: Buchungen klappen auch im Tab „Buchungen“ dort auf statt die Liste zu filtern), `_a_neukonto`, `_a_neugesehen`,
+  `_gesehenSetzen` (gemeinsam mit dem Tab „Import“), `_neuKonto(name)` („3 neu“ an Kontonamen in Auszug, Kachel, Analysen).
+- Tests: `tests/test_importe.py`.

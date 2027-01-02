@@ -67,7 +67,7 @@
     },
     "import_gesehen": {
       "name": "Import als gesehen markieren",
-      "description": "Neue Buchungen eines Imports und Zeilen mit fehlender Angabe als gesehen markieren – sie zählen dann nicht mehr am Reiter „Import“. Ohne Angabe gilt es für alles Offene. Zeilen, aus denen keine Buchung wurde, bleiben offen, bis sie im peBs Assistenten beantwortet sind.",
+      "description": "Neue Buchungen eines Imports und Zeilen mit fehlender Angabe als gesehen markieren – sie zählen dann nicht mehr an den Reitern „Buchungen“ und „Import“. Ohne Angabe gilt es für alles Offene. Zeilen, aus denen keine Buchung wurde, bleiben offen, bis sie im peBs Assistenten beantwortet sind.",
       "fields": {
         "importe": {
           "name": "Importe",
@@ -76,6 +76,10 @@
         "probleme": {
           "name": "Probleme",
           "description": "Nur diese Probleme (Kennungen wie im Dienst daten, Teil import_probleme, Feld kennung)."
+        },
+        "buchungen": {
+          "name": "Buchungen",
+          "description": "Nur diese neuen Buchungen (Kennungen wie im Dienst daten, Teil neu, Feld ids)."
         },
         "rueckgaengig": {
           "name": "Rückgängig",

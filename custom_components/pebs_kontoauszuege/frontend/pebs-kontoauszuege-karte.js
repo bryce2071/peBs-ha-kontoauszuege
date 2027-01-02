@@ -11,7 +11,7 @@
  */
 (() => {
   const TAG = "pebs-kontoauszuege-karte";
-  const VERSION = "1.66.0";
+  const VERSION = "1.67.0";
   if (customElements.get(TAG)) return;
   const DOMAIN = "pebs_kontoauszuege";
   const HERKUNFT = "peBs Kontoauszüge";
@@ -140,7 +140,7 @@
   // Google-Belege aus dem Postfach (Google Play, PayPal): Art, Rhythmus, Symbol und wo man selbst nachsieht
   // Hinweise zu einem Vertrag, unter denen „Beendet“ steht (Dienst vertrag mit beendet: true) – Art → Text des Knopfs
   // Aktionen, die Buchungen (oder Einstellungen dazu) direkt darunter aufklappen – siehe _zuBuchungen
-  const EIN_AKTIONEN = new Set(["filterkat", "filtervertrag", "filtersuche", "filtersteuer", "filterbestellung", "filtereinkauf", "filterfehlt", "hinweisbuchungen", "zubestell", "zugoogle", "paarzeigen", "bonbuchung", "zweckzeigen", "kryptogegen", "kryptozeigen", "fremdzeigen", "paarezeigen", "paypalzeigen", "ppbelege", "kachelauszug", "lueckenbuchungen", "importbuchungen"]);
+  const EIN_AKTIONEN = new Set(["filterkat", "filtervertrag", "filtersuche", "filtersteuer", "filterbestellung", "filtereinkauf", "filterfehlt", "hinweisbuchungen", "zubestell", "zugoogle", "paarzeigen", "bonbuchung", "zweckzeigen", "kryptogegen", "kryptozeigen", "fremdzeigen", "paarezeigen", "paypalzeigen", "ppbelege", "kachelauszug", "lueckenbuchungen", "importbuchungen", "neukonto"]);
   const BEENDEN_HINWEISE = { ausgeblieben: "Beendet", weg: "Beendet", wieder_gebucht: "Trotzdem beendet" };
   const GOOGLE_ART = { kauf: "Kauf", abo: "Abo abgeschlossen", verlaengerung: "Abo verlängert", probe_ende: "Probeabo beendet – erste Zahlung", aenderung: "Abo geändert (anteiliger Betrag)", familie: "Kauf eines Familienmitglieds", zahlung: "Zahlung", karte: "Zahlung mit der PayPal Card", rueckzahlung: "Erstattung" };
   const RHYTHMUS = { Woche: "wöchentlich", Monat: "monatlich", Quartal: "vierteljährlich", Jahr: "jährlich" };
@@ -695,6 +695,10 @@
     .klein { font-size:.78rem; color:var(--secondary-text-color); }
     .leer { color:var(--secondary-text-color); font-size:.86rem; padding:10px 0; text-align:center; }
     .neu-zahl { display:inline-flex; align-items:center; justify-content:center; font:inherit; font-weight:700; font-size:.86rem; line-height:1; padding:4px 9px; border:0; border-radius:12px; background:#2e7d32; color:#fff; white-space:nowrap; } button.neu-zahl { cursor:pointer; }
+    .marke.neu { font:inherit; font-size:.72rem; font-weight:700; line-height:1.2; display:inline-flex; align-items:center; gap:2px; border:0; cursor:pointer; padding:2px 7px; background:var(--accent-color, #ff9800); color:var(--text-accent-color, #212121); } .marke.neu ha-icon { --mdc-icon-size:13px; }
+    .zeile.neu { background:color-mix(in srgb, var(--accent-color, #ff9800) 12%, transparent); border-left:4px solid var(--accent-color, #ff9800); padding-left:8px; }
+    .zeile.neu-konto { background:var(--card-background-color, #fff); border:1px solid var(--divider-color); border-radius:10px; padding:9px 11px; margin:8px 0 0; } .neu-konto .n { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .neu-weg { font:inherit; font-size:.82rem; display:inline-flex; align-items:center; gap:4px; border:1px solid var(--divider-color); border-radius:16px; padding:6px 11px; background:transparent; color:var(--primary-text-color); cursor:pointer; } .neu-weg ha-icon { --mdc-icon-size:17px; } .neu-ort .knoepfe { margin-top:10px; }
     .neu-zahl.null { background:transparent; color:var(--secondary-text-color); font-weight:400; padding:4px 0; }
     .imp-status td:first-child { white-space:nowrap; padding-right:16px; } .imp-status td:last-child { width:100%; overflow-wrap:anywhere; }
     .imp-zahlen { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:4px; }
@@ -4431,7 +4435,7 @@
       const el = this._klickEl;
       this._klickEl = null;
       const innen = el?.closest?.(".ein");
-      if (!el?.isConnected || (this._tab === "buchungen" && !innen && !el.closest(".det"))) {
+      if (!el?.isConnected || (this._tab === "buchungen" && !innen && !el.closest(".det, .neu-ort"))) {
         this._filterSetzen(werte || {});
         this._tab = "buchungen";
         this._ein.clear();
@@ -4523,7 +4527,7 @@
       if (!ort) return;
       for (const el of ort.querySelectorAll("[data-aktion]")) {
         if (!EIN_AKTIONEN.has(el.dataset.aktion.split("|")[0]) || el.classList.contains("pebs-klapp-fuss") || el.matches("[data-pebs-kopf], [data-pebs-auf], .kpi")) continue;
-        if (this._tab === "buchungen" && !el.closest(".ein, .det")) continue; // dort wird die Liste selbst gefiltert
+        if (this._tab === "buchungen" && !el.closest(".ein, .det, .neu-ort")) continue; // dort wird die Liste selbst gefiltert
         el.setAttribute(el.matches(".zeile, .hbz") ? "data-pebs-kopf" : "data-pebs-auf", "zu");
         el.setAttribute("aria-expanded", "false");
       }
@@ -5222,8 +5226,9 @@
       const offen = (d.hinweise || []).filter((h) => h.offen).length;
       // ab 1.50.0: Fragen an Claude am Reiter, an dem gefragt wurde (ältere ohne Reiter bei der Übersicht)
       const cz = PebsWeitergeben.claudeJeReiter(this, HERKUNFT, TABS.map((t) => t[0]), "uebersicht");
-      const neuImport = this._importOffen().anzahl; // ab 1.64.0: neue Buchungen und Import-Probleme, bis „Gesehen“
-      const tabs = TABS.map(([id, name, icon]) => `<button data-tab="${id}" class="${this._tab === id ? "an" : ""}"><ha-icon icon="${icon}"></ha-icon>${name}${id === "pruefungen" && offen ? ` <span class="zahl">${offen}</span>` : ""}${id === "import" && neuImport ? ` <span class="zahl">${zahlF(neuImport)}</span>` : ""}${PebsWeitergeben.claudeZahl(this, cz[id])}</button>`).join("");
+      // ab 1.67.0: neue Buchungen zählen bei „Buchungen“ (Buchung → Konto → Reiter), bei „Import“ nur noch die Probleme
+      const zahlen = { pruefungen: offen, buchungen: this._neu().anzahl, import: this._importOffen().probleme.length };
+      const tabs = TABS.map(([id, name, icon]) => `<button data-tab="${id}" class="${this._tab === id ? "an" : ""}"><ha-icon icon="${icon}"></ha-icon>${name}${zahlen[id] ? ` <span class="zahl">${zahlF(zahlen[id])}</span>` : ""}${PebsWeitergeben.claudeZahl(this, cz[id])}</button>`).join("");
       let inhalt = "";
       try {
         inhalt = this[`_tab_${this._tab}`]();
@@ -5282,7 +5287,7 @@
         "<b>Entscheiden im Persönlichen Assistenten (neu in 1.55):</b> Hinweise beantwortest du nicht mehr hier, sondern im peBs Assistenten unter „Zu tun“ › „Zu entscheiden“ („Kontoauszüge: Hinweise“). Hier – auf der Übersicht unter „Wichtig“ und im Tab „Prüfungen“ – steht je Hinweis nur noch eine Zeile mit <b>Im Berater entscheiden</b>; der Tipp springt direkt zu genau diesem Eintrag. Dort stehen der ganze Text und die Antworten: Erledigt, Nichts zu tun, Anders beantworten … (zu prüfen, zu klären, wartet auf Antwort, später, nein – mache ich nicht, ignoriert, mit Notiz). Fehlt die Zahlung eines Vertrags, gibt es dort zusätzlich <b>Vertrag ist beendet</b> – deshalb führt auch der Knopf an einer ausgebliebenen Zahlung unter „Nächste Zahlungen“ zu diesem Eintrag; das Thema steht im Berater nur einmal. Was du dort abhakst, verschwindet auch hier; „Zurück zu den Kontoauszügen“ führt wieder hierher. <b>Hier bleiben:</b> Details und Buchungen zu einem Hinweis zum Nachsehen, „Doch als Umbuchung“/„Doch mitzählen“ an der Buchung und alles an den Verträgen selbst (das sind Korrekturen, keine Fragen). Ohne den Assistenten (oder mit einer Fassung vor 1.114) bleibt alles wie bisher in dieser Karte.",
         "<b>Fragezeichen und Zahnrad (neu in 1.54):</b> Alle Erklärungen stehen jetzt hinter dem <b>Fragezeichen</b> rechts über der Karte – immer nur die zu dem, was gerade offen ist, und darunter „Allgemein“. Das <b>Zahnrad</b> daneben öffnet die Einstellungen; bei dieser Karte sind das die Schalter „Im Menü mitzählen“. Der Reiter „Import &amp; Hilfe“ heißt jetzt nur noch „Import“. Nur die beiden Zeichen öffnen. Der Bereich geht direkt darunter auf (Erklärungen grün, Einstellungen blau umrandet) und lässt sich oben und unten über die Zeile mit dem Pfeil schließen.",
         "<b>Auf- und Zuklappen (neu in 1.54):</b> Jede aufklappbare Zeile zeigt rechts einen Doppelpfeil und reagiert auf ganzer Breite. Ist sie offen, steht an ihrem Ende die Zeile „Zuklappen“; ein Tipp auf die offene Überschrift schließt sie ebenfalls. Neu in 1.54.1: Aufklappbare Zeilen sind hinterlegt (zugeklappt grau, offen hellgrün bzw. in den Einstellungen hellblau) und schmaler, in den Einstellungen gibt es keine Trennlinien und Leerräume mehr vor den Überschriften, und die Versionsnummer steht rechts in der Kopfzeile neben dem Pfeil.",
-        "<b>Neu importierte Buchungen (neu in 1.64):</b> Die orange Zahl am Reiter „Import“ sagt, wie viele Buchungen der letzte Export wirklich neu gebracht hat und ob es beim Einlesen Probleme gab – bis du dort auf „Gesehen“ tippst. Einzelheiten im Tab „Import“ hinter dem Fragezeichen.",
+        "<b>Neu importierte Buchungen (ab 1.67 im Tab „Buchungen“):</b> Die orange Zahl am Reiter „Buchungen“ sagt, wie viele Buchungen der letzte Export wirklich neu gebracht hat. Sie führt von oben nach unten: Menü → Tab → Reiter „Buchungen“ → Konto → Buchung mit der Marke „neu“. Mit „Gesehen“ zählt es auf jeder Stufe herunter.",
         "<b>Kacheln antippen und einstellen (neu in 1.52):</b> Jede Kachel der Übersicht lässt sich antippen – darunter steht, wie sich die Zahl zusammensetzt. Bei Kontostand, Einnahmen, Ausgaben, Fixkosten und laufendem Monat wählst du dort Konten bzw. Verträge an oder ab; gespeichert wird sofort und für alle Geräte. Genauer im Tab „Übersicht“ unter „So funktioniert's“.",
         "<b>Nach einem Neustart (neu in 1.43.3):</b> Neu eingelesen wird erst, wenn Home Assistant fertig gestartet ist – ein paar Minuten danach ist alles aktuell. So hält das Einlesen den Start nicht auf.",
         "<b>Verbindung getrennt (neu in 1.51.1):</b> Bricht die Verbindung zur NAS ab, wird es gleich noch zweimal versucht. Klappt es auch dann nicht, holt die Integration zehn Minuten später von selbst alles noch einmal, höchstens dreimal.",
@@ -5347,6 +5352,7 @@
         ],
         buchungen: [
           CLAUDE_HILFE,
+          "<b>Neue Buchungen (neu in 1.67):</b> Was der letzte Export neu gebracht hat, ist orange hinterlegt und trägt die Marke <b>neu</b> – hier, im Auszug und überall, wo die Buchung sonst noch steht. Oben steht „Neu dazugekommen“ mit einer Zeile je Konto und der Zahl dahinter; antippen klappt die neuen Buchungen dieses Kontos auf. Alle Konten zusammen ergeben die Zahl am Reiter „Buchungen“, und die zählt weiter am Tab und links bei „Finanzen“. Ein Tipp auf die Marke „neu ✓“ nimmt eine Buchung heraus, „Gesehen“ das ganze Konto, „Alle als gesehen markieren“ alles; jedes Mal mit „Rückgängig“. Im Tab „Auszug“ steht die Zahl auch in der Kontoauswahl. Abschalten lässt sich das Mitzählen hinter dem Zahnrad („Im Menü mitzählen“).",
           "<b>Krypto-Käufe und Wallet (neu in 1.48):</b> Führt Finanzguru dein Wallet (z. B. „Bitcoin Wallet“) als Konto, steht jeder Kauf zweimal da: als Zahlung an die Börse und als Gutschrift im Wallet. Finanzguru ordnete die Gutschrift als „Kapitalerträge“ ein – jeder Kauf zählte so auch als Einnahme, und aus den Gutschriften wurden eigene Verträge („Unbekannt“). Jetzt gehört die Gutschrift zum Kauf (gleicher Tag bzw. bis 5 Tage danach, Wert höchstens 10 % darunter oder 5 % darüber): Sie ist eine Umbuchung in „Sparen / Krypto“, gezählt wird der Kauf. Am Kauf steht „im … angekommen“, an der Gutschrift der Zweck „Gutschrift aus dem Kauf bei …“; aufgeklappt springst du zur anderen Buchung. Gutschriften ohne Kauf (z. B. Prämien) zählen weiter als Einnahme. War es doch kein Kauf: Gutschrift aufklappen und „Doch als Einnahme zählen“ tippen („Wieder automatisch“ nimmt das zurück).",
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
           "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
@@ -5377,6 +5383,7 @@
           "Einträge pro Seite (10 bis 500) unten unter der Liste; „Als Standard speichern“ legt das für alle Geräte fest. „Als CSV herunterladen“ exportiert die gefilterte Liste, mit Spalte „Eigener Name“.",
         ],
         auszug: [
+          "<b>Neue Buchungen (neu in 1.67):</b> Sie sind orange hinterlegt und tragen die Marke „neu“; in der Kontoauswahl steht, wie viele es je Konto sind. Ein Tipp auf „neu ✓“ heißt „gesehen“. Nach Konto gesammelt stehen sie oben im Tab „Buchungen“.",
           "Der Monatsauszug eines Kontos mit laufendem Kontostand – wie ein Kontoauszug der Bank.",
           "<b>Zweck unklar? (neu in 1.43):</b> Oft nennt die Bank nur den Laden, eine Nummer oder nichts. Dann sucht die Karte selbst, wofür die Buchung war: deine Notiz, Belege (Google, peBs Bestellliste, Bestellbestätigungen von Amazon, PayPal, GitHub, Kassenzettel, Rechnungen), der Name der Buchung, der erkannte Vertrag und zuletzt die Kategorie. Das steht farbig unter dem Empfänger, dahinter klein die Quelle, darunter grau der Text der Bank. „laut Kategorie“ heißt: Nur die Art ist bekannt, nicht was gekauft wurde. Findet sich nichts, steht „Zweck unklar“ mit dem Grund in Rot da. Weißt du es, trag es unter „Notiz“ ein und speichere – dann steht es dort. Alle unklaren zeigt der Filter „nur Zweck unklar“ und der Tab „Prüfungen“ (Wofür waren die Buchungen?); dazu kommt dort je Monat ein Hinweis.",
           "<b>Empfänger und Verwendungszweck immer sichtbar (neu in 1.42):</b> Bei jeder Buchung steht der Empfänger (bei Geldeingang der Absender) fett in einer eigenen Zeile, darunter farbig der Verwendungszweck. Nummern ohne Aussage, z. B. vom Kartenterminal, stehen klein und grau dahinter. Hat die Bank keinen Verwendungszweck geliefert, steht das in Rot da. Bei Kartenzahlungen liefert die Bank nur Laden, Ort und Uhrzeit. <b>Ganzer Text (neu in 1.45.1):</b> Verwendungszweck und Text der Bank stehen immer vollständig da, auch zugeklappt – nichts wird mehr abgekürzt. Aufgeklappt kommt das Kopier-Symbol dazu.",
@@ -5450,7 +5457,7 @@
           this._d?.ablage?.eingang && `<b>Über den Eingang:</b> Was du in „${esc(this._d.ablage.eingang.text.split(" › ").pop())}“ legst, sieht sich peBs Assistent an. Einen Finanzguru-Export (Name „…-Export-Alle_Buchungen.xlsx“ oder eine Excel-Datei mit dessen Spalten) erkennt er nach etwa ${this._d.ablage.eingang.ruhe_min || 5} Minuten, verschiebt ihn in den Finanzguru-Ordner und lässt ihn hier sofort einlesen – ohne Paperless und ohne Claude. Am Dokument im Assistenten steht danach, wie viele Buchungen neu waren.`,
           this._d?.ablage?.eingang && `Der <b>Finanzguru-Ordner</b> bleibt die Ablage aller Exporte, weil „Alle Exporte neu einlesen“ sie braucht. Hineinlegen kannst du dort weiterhin – dann prüft diese Integration selbst, alle ${this._d.ablage.intervall || 30} Minuten oder sofort mit „Jetzt prüfen“.`,
           "<b>Finanzguru-Ordner aus peBs Ordnerstruktur (neu in 1.13):</b> Ist nichts eingetragen, fragt diese Integration peBs Ordnerstruktur nach dem Ordner für Konten (gemeinsame Bereiche zuerst) – in einem Bereich, der dort noch keine Struktur hat (etwa ein gemeinsamer Ordner vor dem Aufräumen), nach dem vorhandenen Ordner, der zu Konten bzw. Finanzen passt. Liegt dort ein Unterordner mit „finanzguru“ im Namen oder schon ein Export, wird er die Ablage – so findet sie den Ordner auch, nachdem peBs Ordnerstruktur ihn beim Aufräumen verschoben hat. Sonst bleibt es beim bisher gefundenen Ordner; gibt es noch keinen, wird der Konten-Ordner aus peBs Ordnerstruktur die Ablage. Ein eingetragener Ordner geht immer vor.",
-          "<b>Neue Buchungen nachkontrollieren (neu in 1.64):</b> Nach jedem Import steht hier ganz oben „Neu importiert“ mit der Zahl der Buchungen, die wirklich neu dazukamen. Dieselbe Zahl steht orange am Reiter „Import“, oben am Tab und links bei „Finanzen“. „Buchungen ansehen“ klappt sie direkt darunter auf; mit <b>Gesehen</b> ist die Zahl weg (mit „Rückgängig“). Später findest du sie weiter unten über die grüne Zahl bei der Datei oder unter „Importe“ – antippen klappt sie auf. Abschalten lässt sich die orange Zahl hinter dem Zahnrad („Im Menü mitzählen“). Gemerkt werden die letzten 60 Importe.",
+          "<b>Neue Buchungen nachkontrollieren (neu in 1.64):</b> Nach jedem Import steht hier oben „Neu importiert“ mit der grünen Zahl der Buchungen, die wirklich neu dazukamen. „Buchungen ansehen“ klappt sie direkt darunter auf, <b>Gesehen</b> gilt für den ganzen Import (mit „Rückgängig“). Seit 1.67 zählen sie orange am Reiter „Buchungen“, hier zählen nur noch Zeilen mit Problem. Später findest du sie weiter unten über die grüne Zahl bei der Datei oder unter „Importe“. Gemerkt werden die letzten 60 Importe.",
           "<b>Dateien im Ordner (neu in 1.64):</b> Je Datei steht, wie viele Buchungen durch sie <b>neu</b> dazukamen (grün), wie viele insgesamt darin stehen (grau) und ob alles lesbar war. Jeder Export enthält alle Buchungen von Anfang an – deshalb sind von über 10.000 meist nur wenige neu. „geändert“ unter „Importe“ zählt Buchungen, die schon da waren und bei denen Finanzguru nur eine Angabe angepasst hat; darunter steht, welche.",
           "<b>Zeilen mit Problem (neu in 1.64):</b> Lässt sich eine Zeile nicht lesen, steht sie unter „Probleme beim Import“ und bei ihrer Datei: mit der Zeilennummer wie in Excel, dem Grund und der ganzen Datenzeile (IBANs verdeckt). Ist nur der Kontostand oder der Kontoname nicht lesbar, kommt die Buchung trotzdem herein, hier genügt „Gesehen“. Steht dieselbe Zeile im nächsten Export wieder, zählt sie nicht noch einmal. Ist eine ganze Datei nicht lesbar, steht sie ebenfalls dort. Dateien, die vor 1.64 eingelesen wurden, sieht die Integration einmal im Hintergrund nach. Je Datei bleiben die ersten 50 solcher Zeilen gespeichert, nur in Home Assistant.",
           "<b>Keine Zeile geht still verloren (neu in 1.65):</b> Ist Buchungstag oder Betrag nicht lesbar, wird daraus keine Buchung – und die Zeile bleibt als Frage im Berater stehen, bis du sie beantwortest (wegklicken geht nicht). Dort steht die ganze Zeile, und was lesbar war, ist im Formular schon eingetragen. Passt genau eine Lücke im Kontostand dazu, schlägt die Integration auch den Betrag vor. „Als Buchung übernehmen …“ legt die Buchung an (Marke „von dir ergänzt“), „Ist keine Buchung“ lässt die Zeile weg; beides lässt sich dort mit „Wieder öffnen“ zurücknehmen. Ist dieselbe Zeile im nächsten Export lesbar, gilt der Export, doppelt zählt nichts. Ob wirklich nichts fehlt, zeigt „Lücken im Export“ im Tab „Prüfungen“: Dort wird jeder Kontostand mit den Buchungen nachgerechnet.",
@@ -5861,7 +5868,7 @@
 
     _kz_kontostand(w) {
       const zeilen = w.kontostand.alle.map((k) => this._kzZeile({
-        an: w.kontostand.an.includes(k), aktion: `kachelkonto|kontostand|${(this._d.konten || []).indexOf(k)}`, name: k.name, unter: `${esc(k.typ)} · Stand ${datum(k.stand_datum)}`,
+        an: w.kontostand.an.includes(k), aktion: `kachelkonto|kontostand|${(this._d.konten || []).indexOf(k)}`, name: k.name, unter: `${esc(k.typ)} · Stand ${datum(k.stand_datum)}${this._neuKonto(k.name)}`,
         betrag: eur(k.kontostand, 2), klasse: k.kontostand < 0 ? "minus" : "", sprung: `kachelauszug|${(this._d.konten || []).indexOf(k)}`, icon: "mdi:file-document-outline", titel: "Auszug dieses Kontos",
       })).join("");
       const ohneStand = (this._d.konten || []).filter((k) => !ok(k.kontostand)).map((k) => k.name);
@@ -6115,6 +6122,7 @@
         ? `<button class="an" data-aktion="filterleeren" title="Filter zurücksetzen">${f.fluss ? "Kachel" : "Hinweis"}: ${esc(f.hinweis)}${f.ohne_konten ? ` · ohne ${f.ohne_konten.length === 1 ? "1 Konto" : `${f.ohne_konten.length} Konten`}` : ""}${Array.isArray(f.ids) ? ` · ${f.ids.length === 1 ? "diese Buchung" : `diese ${f.ids.length} Buchungen`}` : ""}${Array.isArray(f.vertraege) ? ` · ${f.vertraege.length === 1 ? "1 Vertrag" : `${f.vertraege.length} Verträge`}` : ""}${f.gebuehren ? " · nur Gebühren und Zinsen" : ""}${f.auswertung ? " · ohne Umbuchungen" : ""} ✕</button>`
         : "";
       return `
+        ${this._neuAbschnitt()}
         <div class="filter">
           <input class="suche" data-filter="suche" type="search" placeholder="Suchen: Händler, Zweck, Betrag … (mit -wort ausschließen)" value="${esc(f.suche)}">
           <select data-pebs-az data-filter="konto"><option value="">Alle Konten</option>${konten}</select>
@@ -6259,9 +6267,11 @@
       const id = `${this._einPre}b:${b.id}`;
       const auf = this._offen.has(id);
       this._gezeigt.set(b.id, b); // für „Kopieren“
+      const neu = this._neu().ids.has(b.id);
       const marken = [
         mitKonto ? `<span class="marke konto" title="Konto">${esc(b.konto)}</span>` : "", // Auszug „Alle Konten“ (ab 1.37)
         b.vertrag_name ? `<span class="marke">Vertrag</span>` : "",
+        neu ? `<button class="marke neu" data-aktion="neugesehen|buchung|${esc(b.id)}" title="Neu importiert – antippen heißt „gesehen“" aria-label="Neu – als gesehen markieren">neu<ha-icon icon="mdi:check"></ha-icon></button>` : "", // ab 1.67.0
         b.umbuchung ? `<span class="marke grau">Umbuchung</span>` : "",
         b.steuer ? `<span class="marke orange">Steuer</span>` : "",
         b.kategorie_quelle === "eigen" || b.kategorie_quelle === "regel" ? `<span class="marke gruen">eigene Kategorie</span>` : "",
@@ -6281,7 +6291,7 @@
       // Umbuchung (ab 1.23): Zeile grau und blass, Betrag in Klammern ohne Farbe – zählt in keiner Summe
       const umb = !!b.umbuchung;
       const imZweck = b.zweck_fund?.art === "beleg"; // Artikel aus dem Beleg stehen schon in der Zweck-Zeile (ab 1.43)
-      return `<div class="zeile klickbar${umb ? " umb" : ""}" data-aktion="umschalten|${esc(id)}"${PebsKlappen.kopf(auf, false, true)}>
+      return `<div class="zeile klickbar${umb ? " umb" : ""}${neu ? " neu" : ""}" data-aktion="umschalten|${esc(id)}"${PebsKlappen.kopf(auf, false, true)}>
         <div><div class="n">${esc(name)}${b.name_eigen ? `<ha-icon class="eigen" icon="mdi:pencil-outline" title="${esc(`Eigener Name – im Export: ${original}`)}"></ha-icon>` : ""}${marken}${this._cz(`buchung:${b.id}`)}</div><div class="u">${datum(b.datum)} · ${esc(b.kategorie)}${b.unterkategorie && b.unterkategorie !== b.kategorie ? ` / ${esc(b.unterkategorie)}` : ""}${mitKonto ? "" : ` · ${esc(b.konto)}`}</div>${this._empfaengerZeile(b)}${this._zweckZeile(b, auf)}${!imZweck && b.bestellung && (b.bestellung.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:cart-outline"></ha-icon>${esc(b.bestellung.artikel[0])}${b.bestellung.artikel.length + (b.bestellung.mehr || 0) > 1 ? ` <span class="klein">+${b.bestellung.artikel.length + (b.bestellung.mehr || 0) - 1}</span>` : ""}</div>` : ""}${b.google && imZweck && !googleKurz(b.google) ? "" : b.google ? `<div class="u best"><ha-icon icon="${googleSymbol(b.google)}"></ha-icon>${esc(b.google.produkt || "Google")}${googleKurz(b.google) ? ` <span class="klein">· ${esc(googleKurz(b.google))}</span>` : ""}</div>` : b.google_ohne_beleg && !b.umbuchung ? `<div class="u best grau"><ha-icon icon="mdi:google"></ha-icon>kein Beleg im Postfach</div>` : ""}${imZweck && b.paypal_beleg?.art !== "rate" ? "" : this._ppBelegZeile(b)}${this._paarZeile(b)}${this._kryptoZeile(b)}${!imZweck && b.einkauf && (b.einkauf.artikel || []).length ? `<div class="u best"><ha-icon icon="mdi:receipt-text-outline"></ha-icon>${esc(b.einkauf.artikel[0])}${(b.einkauf.anzahl || 0) > 1 ? ` <span class="klein">+${b.einkauf.anzahl - 1}</span>` : ""}</div>` : ""}${b.bon_teil ? `<div class="u best grau"><ha-icon icon="mdi:call-split"></ha-icon>Teil ${esc(b.bon_teil.nr)} von ${esc(b.bon_teil.anzahl)} · Kassenzettel ${esc(b.bon_teil.haendler || "")}</div>` : ""}</div>
         <div><div class="b ${umb ? "umbb" : betragFarbe(b.betrag)}" ${umb ? `title="Umbuchung zwischen deinen Konten – zählt nicht mit"` : ""}>${umb ? `(${eurVz(b.betrag)})` : eurVz(b.betrag)}</div><div class="bu">${mitStand && ok(b.stand) ? `Stand ${eur(b.stand)}` : esc(b.umsatzart || "")}</div></div>
         ${auf ? `<div class="det" data-aktion="nichts">
@@ -6802,6 +6812,7 @@
       const konto = alle ? "" : this._auszugKonto;
       const a = this._auszug;
       const ohneUmb = (x) => (x?.anzahl ? `ohne ${x.anzahl === 1 ? "1 Umbuchung" : `${zahlF(x.anzahl)} Umbuchungen`} (${eur(x.summe)})` : "");
+      const neuText = (n) => (n ? ` · ${zahlF(n)} neu` : "");
       const monate = this._auszugMonate(konto).map((m) => `<option value="${m.monat}" ${m.monat === this._auszugMonat ? "selected" : ""}>${monatL(m.monat)} (${m.anzahl})</option>`).join("");
       let tabelle = `<div class="lade">Auszug wird geladen …</div>`;
       if (a && a.fehler) tabelle = `<div class="fehler">${esc(a.fehler)}</div>`;
@@ -6817,7 +6828,7 @@
           ${a.buchungen.map((b) => this._buchungZeile(b, true, alle)).join("") || `<div class="leer">Keine Buchungen in diesem Monat</div>`}`;
       }
       return `<div class="filter">
-          <select data-pebs-az data-auszug="konto"><option value="" ${alle ? "selected" : ""}>Alle Konten</option>${liste.map((x) => `<option value="${esc(x.konto)}" ${x.konto === konto ? "selected" : ""}>${esc(x.konto)}</option>`).join("")}</select>
+          <select data-pebs-az data-auszug="konto"><option value="" ${alle ? "selected" : ""}>Alle Konten${neuText(this._neu().anzahl)}</option>${liste.map((x) => `<option value="${esc(x.konto)}" ${x.konto === konto ? "selected" : ""}>${esc(x.konto)}${neuText(this._neu().konten.find((k) => k.konto === x.konto)?.ids.length)}</option>`).join("")}</select>
           <select data-auszug="monat">${monate}</select>
         </div>${tabelle}`;
     }
@@ -7018,7 +7029,7 @@
       const d = this._d;
       const h = (d.haendler || []).slice(0, 15).map((x) => ({ label: x.name, wert: x.summe, farbe: x.fix ? "#5e35b1" : farbeFuer(x.kategorie), text: `${eur(x.summe, 0)} · ${x.anzahl}×`, tip: `<b>${esc(x.name)}</b><br>${eur(x.summe)} in ${x.anzahl} Buchungen<br>Ø ${eur(x.schnitt)} · zuletzt ${datum(x.letzte)}<br>${esc(x.kategorie)}`, klick: `filtersuche|${x.name.split(" ").slice(0, 2).join(" ")}` }));
       const jahre = (d.jahre || []).slice().reverse().map((j) => `<tr><td>${j.jahr}</td><td class="z plus">${eur(j.einnahmen, 0)}</td><td class="z minus">${eur(j.ausgaben, 0)}</td><td class="z">${eur(j.sparen, 0)}</td><td class="z ${vz(j.netto)}">${eurVz(j.netto, 0)}</td><td class="z">${pct(j.sparquote)}</td></tr>`).join("");
-      const konten = (d.konten || []).map((k) => `<div class="zeile"><div><div class="n">${esc(k.name)} <span class="marke grau">${esc(k.typ)}</span></div><div class="u">${zahlF(k.anzahl)} Buchungen · ${datum(k.von)} – ${datum(k.bis)}${k.negativ_tage ? ` · <span class="minus">${k.negativ_tage} Tage im Minus</span>` : ""}${k.luecken ? ` · ${k.luecken} Lücken` : ""}</div></div>
+      const konten = (d.konten || []).map((k) => `<div class="zeile"><div><div class="n">${esc(k.name)} <span class="marke grau">${esc(k.typ)}</span>${this._neuKonto(k.name)}</div><div class="u">${zahlF(k.anzahl)} Buchungen · ${datum(k.von)} – ${datum(k.bis)}${k.negativ_tage ? ` · <span class="minus">${k.negativ_tage} Tage im Minus</span>` : ""}${k.luecken ? ` · ${k.luecken} Lücken` : ""}</div></div>
           <div><div class="b">${ok(k.kontostand) ? eur(k.kontostand) : "–"}</div><div class="bu">${ok(k.veraenderung_30) ? `30 T: ${eurVz(k.veraenderung_30, 0)}` : ok(k.kontostand) ? "" : "ohne Kontostand"}</div></div>${k.verlauf ? `<div style="grid-column:1/-1">${spark(k.verlauf.slice(-26), BLAU, 220, 30)}</div>` : ""}</div>`).join("");
       return `
         <h3><ha-icon icon="mdi:calendar-blank-multiple"></ha-icon>Ausgaben je Tag (12 Monate, ohne Verträge)</h3>
@@ -7418,12 +7429,48 @@
         </div></div></div>`;
     }
 
-    /* Ab 1.64.0: neue Buchungen und Zeilen mit Problem nachkontrollieren (importe.py). Beides zählt am Reiter „Import“, bis es
-       als gesehen markiert ist; die Anker „zg:…“ braucht peBs Menü-Zahlen. */
+    /* Ab 1.64.0: neue Buchungen und Zeilen mit Problem nachkontrollieren (importe.py), bis sie als gesehen markiert sind. Ab
+       1.67.0 zählen die neuen am Reiter „Buchungen“ (_neuAbschnitt), hier stehen sie nur grün. Die Anker „zg:…“ braucht peBs
+       Menü-Zahlen. */
     _importOffen() {
-      const neu = (this._d?.importe || []).filter((i) => !i.gesehen && (i.uids || []).length);
-      const probleme = this._d?.import_probleme || [];
-      return { neu, probleme, anzahl: neu.reduce((n, i) => n + i.uids.length, 0) + probleme.length };
+      return { neu: (this._d?.importe || []).filter((i) => i.offen), probleme: this._d?.import_probleme || [] };
+    }
+
+    /* Neue Buchungen (ab 1.67.0, Wunsch vom 2.1.2027): Jede trägt die Marke „neu“, zählt an ihrem Konto, das Konto am Reiter
+       „Buchungen“ und der am Tab und im Menü (peBs Menü-Zahlen) – bis „Gesehen“. Daten: Teil „neu“ (importe.neue). */
+    _neu() {
+      const konten = this._d?.neu || [];
+      if (this._neuVon !== konten) { this._neuVon = konten; this._neuIds = new Set(konten.flatMap((k) => k.ids)); }
+      return { konten, ids: this._neuIds, anzahl: this._neuIds.size };
+    }
+
+    // „3 neu“ hinter einem Kontonamen (Auszug, Kacheln, Analysen)
+    _neuKonto(name) {
+      const n = this._neu().konten.find((k) => k.konto === name)?.ids.length;
+      return n ? `<span class="marke orange">${zahlF(n)} neu</span>` : "";
+    }
+
+    _neuAbschnitt() {
+      const { konten, anzahl } = this._neu();
+      if (!anzahl) return "";
+      return `<section class="g-bereich neu-ort" style="--f:${ORANGE}" data-anker="zg:importneu"><h3><ha-icon icon="mdi:playlist-plus"></ha-icon>Neu dazugekommen<span class="g-zahl">${zahlF(anzahl)}</span></h3>
+        ${konten.map((k) => { const kn = encodeURIComponent(k.konto); return `<div class="zeile klickbar neu-konto" data-aktion="neukonto|${kn}"><div><div class="n">${esc(k.konto)} <span class="g-zahl">${zahlF(k.ids.length)}</span></div><div class="u">${k.ids.length === 1 ? "1 neue Buchung" : `${zahlF(k.ids.length)} neue Buchungen`} · zusammen ${eurVz(k.summe, 2)}</div></div>
+          <div><button class="neu-weg" data-aktion="neugesehen|konto|${kn}" aria-label="Neue Buchungen von ${esc(k.konto)} als gesehen markieren"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div></div>`; }).join("")}
+        ${konten.length > 1 ? `<div class="knoepfe"><button data-aktion="neugesehen|alle"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>`;
+    }
+
+    _a_neukonto(kn) {
+      const k = this._neu().konten.find((x) => x.konto === decodeURIComponent(kn));
+      if (k) this._zuBuchungen({ ids: k.ids, zeitraum: "alle", hinweis: `Neu: ${k.konto}` });
+    }
+
+    // art: „buchung“ (wert = Kennung), „konto“ oder „alle“
+    _a_neugesehen(art, wert, knopf) {
+      const { konten, ids } = this._neu();
+      const k = art === "konto" && konten.find((x) => x.konto === decodeURIComponent(wert));
+      const weg = art === "buchung" ? [wert] : k ? k.ids : [...ids];
+      return this._gesehenSetzen({ importe: [], probleme: [], buchungen: weg }, knopf, weg.length === 1 ? "Buchung als gesehen markiert." : `${zahlF(weg.length)} Buchungen als gesehen markiert.`,
+        (e) => e.aktion?.startsWith("neukonto|") && art !== "buchung" && (art === "alle" || e.aktion === `neukonto|${wert}`));
     }
 
     // Zahl neuer Buchungen: grün hervorgehoben, antippen klappt sie darunter auf; keine neuen = blasse 0
@@ -7434,10 +7481,11 @@
 
     _importNeu() {
       const { neu, probleme } = this._importOffen();
-      const anzahl = neu.reduce((n, i) => n + i.uids.length, 0);
+      const anzahl = neu.reduce((n, i) => n + i.offen, 0);
       const wort = (n) => (n === 1 ? "1 neue Buchung" : `${zahlF(n)} neue Buchungen`);
-      return `${neu.length ? `<section class="g-bereich" style="--f:${GRUEN}" data-anker="zg:importneu"><h3><ha-icon icon="mdi:playlist-plus"></ha-icon>Neu importiert<span class="g-zahl">${zahlF(anzahl)}</span></h3>
-          ${neu.map((i) => `<div class="imp-karte"><div><b>${wort(i.uids.length)}</b>${neu.length > 1 ? ` <span class="g-zahl">${zahlF(i.uids.length)}</span>` : ""}</div>
+      return `${neu.length ? `<section class="g-bereich" style="--f:${GRUEN}"><h3><ha-icon icon="mdi:playlist-plus"></ha-icon>Neu importiert<span class="neu-zahl">+${zahlF(anzahl)}</span></h3>
+          <div class="klein">Diese Buchungen zählen orange am Reiter „Buchungen“ und stehen dort oben nach Konto.</div>
+          ${neu.map((i) => `<div class="imp-karte"><div><b>${wort(i.uids.length)}</b>${i.offen < i.uids.length ? ` <span class="klein">· davon ${zahlF(i.offen)} noch nicht angesehen</span>` : ""}</div>
             <div class="klein">aus ${esc(i.datei)} · eingelesen ${zeit(i.zeit)} · ${inDatei(i)}${ok(i.probleme) ? (i.probleme ? ` · <span class="minus">${i.probleme === 1 ? "1 Zeile" : `${zahlF(i.probleme)} Zeilen`} mit Problem</span>` : ` · <span class="plus">✓ ohne Probleme</span>`) : ""}</div>
             <div class="knoepfe"><button class="haupt" data-aktion="importbuchungen|${esc(i.id)}|neu"><ha-icon icon="mdi:format-list-bulleted"></ha-icon>${i.uids.length === 1 ? "Buchung" : "Buchungen"} ansehen</button><button data-aktion="importgesehen|${esc(i.id)}"><ha-icon icon="mdi:check"></ha-icon>Gesehen</button></div></div>`).join("")}
           ${neu.length > 1 ? `<div class="knoepfe"><button data-aktion="importgesehen|alle"><ha-icon icon="mdi:check-all"></ha-icon>Alle als gesehen markieren</button></div>` : ""}</section>` : ""}
@@ -7483,14 +7531,20 @@
     async _a_importgesehen(id, art, knopf) {
       const { neu, probleme } = this._importOffen();
       const ids = id !== "alle" ? [id] : art === "problem" ? probleme.map((p) => p.kennung) : neu.map((i) => i.id);
-      const daten = art === "problem" ? { importe: [], probleme: ids } : { importe: ids, probleme: [] };
+      await this._gesehenSetzen(art === "problem" ? { importe: [], probleme: ids } : { importe: ids, probleme: [] }, knopf,
+        art === "problem" ? "Als gesehen markiert. Die Zeilen stehen weiter unter „Dateien im Ordner“." : "Als gesehen markiert. Die Buchungen stehen weiter unter „Importe“.",
+        (e) => e.aktion?.startsWith("importbuchungen|") && e.aktion.endsWith("|neu"));
+    }
+
+    // Dienst import_gesehen mit „Rückgängig“; zu(e) = diese aufgeklappten Bereiche gehen mit weg
+    async _gesehenSetzen(daten, knopf, text, zu) {
       await this._sp.speichern(knopf, async () => {
         try {
           const r = await this._dienst("import_gesehen", daten);
-          for (const [k, e] of this._ein) if (e.aktion?.startsWith("importbuchungen|") && e.aktion.endsWith("|neu")) this._ein.delete(k);
-          this._impZurueck = { importe: r?.importe || [], probleme: r?.probleme || [] };
+          for (const [k, e] of this._ein) if (zu(e)) this._ein.delete(k);
+          this._impZurueck = { importe: r?.importe || [], probleme: r?.probleme || [], buchungen: r?.buchungen || [] };
           await this._laden();
-          this._meldung(art === "problem" ? "Als gesehen markiert. Die Zeilen stehen weiter unter „Dateien im Ordner“." : "Als gesehen markiert. Die Buchungen stehen weiter unter „Importe“.", { aktion: "importzurueck", text: "Rückgängig" });
+          this._meldung(text, { aktion: "importzurueck", text: "Rückgängig" });
         } catch (e) {
           this._meldung(`Speichern fehlgeschlagen: ${e.message || e}`);
           throw e;

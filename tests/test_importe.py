@@ -91,11 +91,34 @@ def test_neue_buchungen_zaehlen_bis_gesehen():
     assert [x["neu"] for x in im.dateien(d)] == [1, 2]  # je Datei, auch nach erneutem Einlesen
     # einzeln, rückgängig, alles
     weg = im.gesehen_setzen(d, "jetzt", importe=[zweite["id"]])
-    assert weg == {"importe": [zweite["id"]], "probleme": []} and im.offen(d)["neu"] == 2
+    assert weg == {"importe": [zweite["id"]], "probleme": [], "buchungen": []} and im.offen(d)["neu"] == 2
     im.gesehen_setzen(d, "jetzt", importe=weg["importe"], probleme=[], zurueck=True)
     assert im.offen(d)["neu"] == 3
     assert len(im.gesehen_setzen(d, "jetzt")["importe"]) == 2 and im.offen(d) == {"neu": 0, "probleme": 0}
     assert erste["id"] in {im.kennung(i) for i in d["importe"]}
+
+
+def test_neue_buchungen_je_konto_und_einzeln_gesehen():
+    """Ab 1.67.0: Buchung → Konto → Reiter; jede Stufe ist die Summe der Stufe darunter."""
+    d = _leer()
+    erg = _datei(z("2026-12-02", -9.0, "Musterkino"))
+    erg["buchungen"][0]["konto"] = "Karte"
+    _import(d, 1, erg, "2026-12-01T10:00:00+01:00")
+    je = im.neue(d)
+    assert [(x["konto"], len(x["ids"])) for x in je] == [("Karte", 1), ("Musterbank Giro", 2)]
+    assert sum(len(x["ids"]) for x in je) == im.offen(d)["neu"] == im.uebersicht(d)[0]["offen"] == 3
+    assert je[1]["summe"] == round(sum(d["buchungen"][u]["betrag"] for u in je[1]["ids"]), 2)
+    # eine Buchung, dann das ganze Konto, dann der Rest: erst danach gilt der Import als angesehen
+    eine = je[1]["ids"][0]
+    assert im.gesehen_setzen(d, "jetzt", buchungen=[eine])["buchungen"] == [eine] and im.offen(d)["neu"] == 2
+    assert not im.uebersicht(d)[0]["gesehen"] and "gesehen_uids" not in im.uebersicht(d)[0]
+    im.gesehen_setzen(d, "jetzt", buchungen=je[0]["ids"])
+    assert [x["konto"] for x in im.neue(d)] == ["Musterbank Giro"]
+    weg = im.gesehen_setzen(d, "jetzt", buchungen=je[1]["ids"])
+    assert weg["buchungen"] == je[1]["ids"][1:] and im.neue(d) == [] and im.uebersicht(d)[0]["gesehen"]
+    # Rückgängig holt genau die letzten zurück
+    im.gesehen_setzen(d, "jetzt", [], [], True, weg["buchungen"])
+    assert [u for x in im.neue(d) for u in x["ids"]] == weg["buchungen"] and not im.uebersicht(d)[0]["gesehen"]
 
 
 def test_ersetzte_buchung_zaehlt_nicht_mehr():

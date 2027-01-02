@@ -205,7 +205,8 @@ class Hinweise(Basis):
 
 
 class NeueBuchungen(Basis):
-    """Ab 1.64.0: neu importierte Buchungen, die noch nicht als gesehen markiert sind (Zahl am Reiter „Import“)."""
+    """Ab 1.64.0: neu importierte Buchungen, die noch nicht als gesehen markiert sind (ab 1.67.0 Zahl am Reiter
+    „Buchungen“, Attribut ``konten`` = je Konto; ``probleme`` = Zahl am Reiter „Import“)."""
 
     def __init__(self, ka: Kontoauszuege) -> None:
         super().__init__(ka, "neue_buchungen", "Neue Buchungen", "mdi:playlist-plus")
@@ -223,7 +224,8 @@ class NeueBuchungen(Basis):
         letzter = (self.ka.daten.get("importe") or [{}])[-1]
         return {"probleme": importe.offen(self.ka.daten)["probleme"], "datei": letzter.get("datei"),
                 "zeit": letzter.get("zeit"), "neu_im_letzten_import": letzter.get("neu"),
-                "buchungen_in_der_datei": letzter.get("gesamt")}
+                "buchungen_in_der_datei": letzter.get("gesamt"),
+                "konten": {x["konto"]: len(x["ids"]) for x in importe.neue(self.ka.daten)}}
 
 
 class LetzterImport(Basis):
